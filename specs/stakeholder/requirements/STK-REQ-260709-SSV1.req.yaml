@@ -1,0 +1,31 @@
+id: STK-REQ-260709-SSV1
+version: 1
+status: review
+priority: shall
+category: functional
+req_type: guarantee
+component: ssv_network
+description: >
+  As a cluster owner / DVT staker / operator, I need SSV Network on-chain
+  accounting for fees, cluster balances, operator earnings, and cSSV staking
+  to conserve value and resist unprivileged theft, freezes, and griefing that
+  would qualify under the Immunefi SSV Network program (Medium+ smart-contract
+  impacts).
+rationale: >
+  External adversarial audit ledger for SSV Network Immunefi-scope smart contracts.
+tags: [ssv, defi, staking, immunefi]
+acceptance_criteria:
+  - id: AC-001
+    text: Unprivileged callers cannot steal or permanently freeze user/operator SSV balances without corresponding authorized state transitions.
+    testable: true
+  - id: AC-002
+    text: Fee, burn, and protocol revenue paths do not create or destroy SSV outside documented fee math.
+    testable: true
+  - id: AC-003
+    text: Staking/cSSV mint/burn and EB oracle paths preserve share accounting under empty and partial deposit states.
+    testable: true
+history:
+  created_by: human:audit-session
+  created_at: "2026-07-09T23:20:00Z"
+  last_modified_by: human:audit-session
+  last_modified_at: "2026-07-09T23:20:00Z"

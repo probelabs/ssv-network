@@ -1,0 +1,32 @@
+id: SYS-REQ-260709-VAL
+version: 1
+status: review
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the ssv_network shall always satisfy validator_lifecycle_bound
+description: >
+  Validator register/remove and bulk paths shall bind operators, cluster
+  capacity, and fee accounting so validators cannot be registered without
+  solvent clusters or removed leaving unpaid fee debt unaccounted.
+formalization_strategy: fretish
+component: validators
+rationale: Validator lifecycle for SSVValidators module.
+tags: [ssv, validator]
+traces:
+  satisfies:
+    - STK-REQ-260709-SSV1
+  implemented_by:
+    - contracts/modules/SSVValidators.sol
+    - contracts/libraries/ValidatorLib.sol
+obligation_checklist:
+  - state_transition_preconditions_reviewed
+  - protocol_accounting_invariants_preserved
+  - access_control_state_mutation
+verification:
+  assurance_level: B
+history:
+  created_by: human:audit-session
+  created_at: "2026-07-09T23:20:00Z"
+  last_modified_by: human:audit-session
+  last_modified_at: "2026-07-09T23:20:00Z"

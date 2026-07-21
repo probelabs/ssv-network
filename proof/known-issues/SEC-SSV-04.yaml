@@ -1,0 +1,53 @@
+id: SEC-SSV-04
+title: liquidate() does not require latest EB root — stale low EB delays forced liquidation / underpays period fees
+description: >-
+  MANUAL AUDIT. contracts/modules/SSVClusters.sol liquidate() settles fees and
+  checks isLiquidatableWithEB using getVUnits(clusterId) which may be a stale
+  explicit snapshot or implicit baseline, without requiring
+  updateClusterBalance against seb.latestCommittedBlock.
+
+  Contrast: permissionless updateClusterBalance enforces MustUseLatestRoot and
+  may auto-liquidate after applying new EB. A cluster that is liquidatable only
+  under the latest (higher) EB can remain non-liquidatable on the direct
+  liquidate() path until someone pushes EB — operators/DAO accrue on their
+  snapshots while cluster residual may already be thin (related pool-shortfall
+  family / Quantstamp SSV-18 residual).
+
+  Unprivileged liquidators prefer updateClusterBalance when a high-EB proof
+  exists; stale-low EB is mainly operator revenue lag / delayed liquidation
+  (grief), not a free theft path.
+
+  Severity: low (borderline medium only if combined with long EB lag + thin
+  collateral). Immunefi eligible: weak / likely no (Low).
+severity: low
+severity_basis: risk
+risk: correctness
+mitigation: >-
+  liquidate() should optionally require latest EB when an ebRoot exists for
+  the cluster, or recompute liquidatable with max(stored, proof) when proof
+  supplied.
+evidence:
+  - contracts/modules/SSVClusters.sol:31
+  - contracts/modules/SSVClusters.sol:51
+  - contracts/modules/SSVClusters.sol:435
+  - contracts/libraries/ClusterLib.sol:67
+origin: external audit (manual pass)
+obligation: protocol_accounting_invariants_preserved
+affected_requirements:
+  - SYS-REQ-260709-CLST
+reachability: remote_unauthenticated (liquidator) / depends on stale EB
+owner: external audit
+review_date: "2026-07-09"
+release_disposition: ship_with_known_issue
+status: open
+cve_surface: none
+immunefi:
+  eligible: false
+  program: ssv-network
+  impact_class: low
+  notes: Residual SSV-18 class; temporary fee lag not principal theft.
+reproducer_verified: false
+history:
+  - at: "2026-07-09T23:45:00Z"
+    by: human:audit-session
+    action: created

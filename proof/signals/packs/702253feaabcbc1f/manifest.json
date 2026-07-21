@@ -1,0 +1,18 @@
+{
+  "schema_version": "proof.signal_packs.v1",
+  "proof_version": "0.1.0-dev",
+  "pack_ref": "builtin:solidity/default",
+  "pack_hash": "sha256:702253feaabcbc1ff3a1aaae4eb31b5286b7bf7a6b806f68337943d2250f3e3f",
+  "files": [
+    {
+      "source_path": "data/solidity/defi.yaml",
+      "path": "defi.yaml",
+      "sha256": "sha256:cb1f11270769ab03d4adc36e48aab6d66dd5242f75106ed7bbfb9d8462082fbe"
+    },
+    {
+      "source_path": "data/solidity/security.yaml",
+      "path": "security.yaml",
+      "sha256": "sha256:79e71345ee7bafc5feedecb1eaf3fb75e81b38bf12e3e79ba0cb776ce4311411"
+    }
+  ]
+}

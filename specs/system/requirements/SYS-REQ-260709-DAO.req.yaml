@@ -1,0 +1,31 @@
+id: SYS-REQ-260709-DAO
+version: 1
+status: review
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the ssv_network shall always satisfy dao_parameter_bounds
+description: >
+  DAO/network fee, liquidate threshold, and protocol parameter updates shall
+  be authority-gated and bounded so mis-set parameters cannot silently brick
+  all clusters or drain protocol revenue without governance.
+formalization_strategy: fretish
+component: dao
+rationale: Privileged parameter surface — Immunefi often excludes pure admin;
+  still track for completeness and non-admin interaction edges.
+tags: [ssv, dao, governance]
+traces:
+  satisfies:
+    - STK-REQ-260709-SSV1
+  implemented_by:
+    - contracts/modules/SSVDAO.sol
+obligation_checklist:
+  - access_control_state_mutation
+  - governance_parameter_bounds_reviewed
+verification:
+  assurance_level: B
+history:
+  created_by: human:audit-session
+  created_at: "2026-07-09T23:20:00Z"
+  last_modified_by: human:audit-session
+  last_modified_at: "2026-07-09T23:20:00Z"

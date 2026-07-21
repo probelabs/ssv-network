@@ -1,0 +1,936 @@
+# Verifies: SYS-REQ-1253
+rules:
+  - id: solidity.tx-origin-authz
+    message: Solidity authorization depends on tx.origin; require msg.sender/role/signature authorization evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.tx_origin_authz
+        provider: opengrep
+        tags: [tx_origin_authz]
+        obligations: [no_tx_origin_authz]
+        confidence: high
+    pattern-either:
+      - pattern: tx.origin
+    providers:
+      - provider: slither
+        rule_ids: [tx-origin]
+
+  - id: solidity.low-level-call
+    message: Solidity low-level EVM call requires checked failure handling and call-order evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.low_level_call
+        provider: opengrep
+        tags: [low_level_call]
+        obligations: [low_level_call_checked]
+        confidence: medium
+    pattern-either:
+      - pattern: $TARGET.call(...)
+      - pattern: $TARGET.staticcall(...)
+      - pattern: $TARGET.send(...)
+      - pattern: $TARGET.transfer(...)
+    providers:
+      - provider: slither
+        rule_ids: [low-level-calls, unchecked-lowlevel]
+
+  - id: solidity.zero-address
+    message: Solidity address inputs that control value flow or privileges require zero-address validation evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.zero_address
+        provider: opengrep
+        tags: [zero_address]
+        obligations: [address_zero_checked]
+        confidence: medium
+    pattern-either:
+      - pattern: require($ADDR != address(0), ...)
+      - pattern-regex: 'address\\s+[A-Za-z0-9_]+'
+    providers:
+      - provider: slither
+        rule_ids: [missing-zero-check]
+
+  - id: solidity.delegatecall
+    message: Solidity delegatecall requires trusted-target and storage-layout evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.delegatecall
+        provider: opengrep
+        tags: [delegatecall]
+        obligations: [delegatecall_audited]
+        confidence: high
+    pattern-either:
+      - pattern: $TARGET.delegatecall(...)
+    providers:
+      - provider: slither
+        rule_ids: [controlled-delegatecall, delegatecall-loop]
+
+  - id: solidity.assembly
+    message: Solidity inline assembly requires a reviewed memory/storage/call-safety invariant.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.assembly
+        provider: opengrep
+        tags: [evm_assembly]
+        obligations: [assembly_audited]
+        confidence: medium
+    pattern-regex: '\bassembly\s*\{'
+    providers:
+      - provider: slither
+        rule_ids: [assembly]
+
+  - id: solidity.selfdestruct
+    message: Solidity selfdestruct/suicide behavior requires destructive-lifecycle authorization evidence or prohibition.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.selfdestruct
+        provider: opengrep
+        tags: [destructive_operation]
+        obligations: [no_selfdestruct]
+        confidence: high
+    pattern-either:
+      - pattern: selfdestruct(...)
+      - pattern: suicide(...)
+    providers:
+      - provider: slither
+        rule_ids: [suicidal]
+
+  - id: solidity.solc-floating-pragma
+    message: Solidity floating compiler pragma requires a pinned compiler version or explicit release rationale.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.floating_pragma
+        provider: opengrep
+        tags: [solc_version_pinned]
+        obligations: [solc_version_pinned]
+        confidence: medium
+    pattern-regex: 'pragma\s+solidity\s+[^;]*(\^|~|>=|<=|>|<)[^;]*;'
+    providers:
+      - provider: slither
+        rule_ids: [solc-version, incorrect-versions]
+
+  - id: solidity.eth-value-flow
+    message: Solidity native ETH value flow requires accounting, authorization, failure-handling, and reentrancy evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.eth_value_flow
+        provider: opengrep
+        tags: [eth_value_flow]
+        obligations: [eth_value_handled]
+        confidence: medium
+    pattern-either:
+      - pattern: msg.value
+      - pattern: '$TARGET.call{value: $VALUE}(...)'
+      - pattern: $TARGET.transfer(...)
+      - pattern: $TARGET.send(...)
+    providers:
+      - provider: slither
+        rule_ids: [arbitrary-send-eth, locked-ether, unchecked-send]
+
+  - id: solidity.reentrancy-boundary
+    message: Solidity external-call path requires reentrancy strategy evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.reentrancy_boundary
+        provider: opengrep
+        tags: [reentrancy_boundary]
+        obligations: [reentrancy_protected]
+        confidence: medium
+    pattern-either:
+      - pattern: $TARGET.call(...)
+      - pattern: '$TARGET.call{value: $VALUE}(...)'
+      - pattern: $TARGET.delegatecall(...)
+    providers:
+      - provider: slither
+        rule_ids: [reentrancy-eth, reentrancy-no-eth, reentrancy-benign, reentrancy-events]
+
+  - id: solidity.access-control-state-mutation
+    message: Solidity sensitive state mutation requires explicit access-control requirement and negative evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.access_control_state_mutation
+        provider: opengrep
+        tags: [access_control]
+        obligations: [access_control_state_mutation]
+        confidence: medium
+    pattern-either:
+      - pattern-regex: 'function\s+(set|upgrade|pause|unpause|mint|burn|grant|revoke)[A-Za-z0-9_]*\s*\('
+      - pattern-regex: '\bonlyOwner\b'
+      - pattern-regex: '\bhasRole\s*\('
+    providers:
+      - provider: slither
+        rule_ids: [protected-vars, unprotected-upgrade]
+
+  - id: solidity.unchecked-block
+    message: Solidity unchecked arithmetic requires a documented range invariant and boundary evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.unchecked_block
+        provider: opengrep
+        tags: [unchecked_arithmetic]
+        obligations: [unchecked_block_audited]
+        confidence: high
+    pattern: |
+      unchecked { ... }
+
+  - id: solidity.block-dependence
+    message: Solidity block-environment dependence requires audit of timing/randomness/fairness assumptions.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.block_dependence
+        provider: opengrep
+        tags: [block_environment_dependence]
+        obligations: [block_dependence_audited]
+        confidence: medium
+    pattern-either:
+      - pattern: block.timestamp
+      - pattern: block.number
+      - pattern: block.coinbase
+      - pattern: block.prevrandao
+      - pattern: block.difficulty
+      - pattern: block.basefee
+      - pattern: blockhash(...)
+    providers:
+      - provider: slither
+        rule_ids: [timestamp, weak-prng]
+
+  - id: solidity.storage-pointer-initialized
+    message: Solidity storage pointer or state initialization finding requires explicit initialization/aliasing evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.storage_pointer
+        provider: opengrep
+        tags: [storage_pointer]
+        obligations: [storage_pointer_initialized]
+        confidence: medium
+    pattern-regex: '\bstorage\s+[A-Za-z0-9_]+\s*;'
+    providers:
+      - provider: slither
+        rule_ids: [uninitialized-storage, uninitialized-state, uninitialized-local]
+
+  - id: solidity.erc20-value-flow
+    message: ERC20 value flow requires supply, balance, event, and failure-handling evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.erc20_value_flow
+        provider: opengrep
+        tags: [erc20_value_flow, token_accounting]
+        obligations: [erc20_value_conserved]
+        confidence: medium
+    pattern-either:
+      - pattern: $TOKEN.transfer(...)
+      - pattern: $TOKEN.transferFrom(...)
+      - pattern: $TOKEN.safeTransfer(...)
+      - pattern: $TOKEN.safeTransferFrom(...)
+      - pattern: _mint(...)
+      - pattern: _burn(...)
+    providers:
+      - provider: slither
+        rule_ids: [erc20-interface, erc20-indexed]
+
+  - id: solidity.erc20-allowance-authority
+    message: ERC20 delegated spending requires allowance, infinite-allowance, and permit authorization evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.erc20_allowance_authority
+        provider: opengrep
+        tags: [erc20_allowance, delegated_spend]
+        obligations: [erc20_allowance_authorized]
+        confidence: medium
+    pattern-either:
+      - pattern: $TOKEN.approve(...)
+      - pattern: $TOKEN.allowance(...)
+      - pattern: $TOKEN.transferFrom(...)
+      - pattern: _spendAllowance(...)
+      - pattern: permit(...)
+
+  - id: solidity.permit-signature-nonce
+    message: EIP-2612/EIP-712 permit paths require nonce, deadline, domain, and signature evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.permit_signature_nonce
+        provider: opengrep
+        tags: [permit_signature, eip712, nonce]
+        obligations: [permit_nonce_domain_checked]
+        confidence: high
+    pattern-either:
+      - pattern: PERMIT_TYPEHASH
+      - pattern: _useNonce(...)
+      - pattern: nonces(...)
+      - pattern: _hashTypedDataV4(...)
+      - pattern: DOMAIN_SEPARATOR(...)
+
+  - id: solidity.erc721-ownership-flow
+    message: ERC721 ownership or approval flow requires unique-owner, approval, receiver-callback, and event evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.erc721_ownership_flow
+        provider: opengrep
+        tags: [erc721_ownership, nft_approval]
+        obligations: [erc721_ownership_consistent]
+        confidence: medium
+    pattern-either:
+      - pattern: ownerOf(...)
+      - pattern: _safeMint(...)
+      - pattern: _transfer(...)
+      - pattern: setApprovalForAll(...)
+      - pattern: onERC721Received(...)
+    providers:
+      - provider: slither
+        rule_ids: [erc721-interface]
+
+  - id: solidity.erc1155-batch-flow
+    message: ERC1155 batch flow requires per-id accounting, array-shape, callback, and acceptance evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.erc1155_batch_flow
+        provider: opengrep
+        tags: [erc1155_batch, multi_token_accounting]
+        obligations: [erc1155_batch_shape_checked]
+        confidence: medium
+    pattern-either:
+      - pattern: safeBatchTransferFrom(...)
+      - pattern: balanceOfBatch(...)
+      - pattern: onERC1155BatchReceived(...)
+      - pattern: _updateWithAcceptanceCheck(...)
+
+  - id: solidity.erc4626-vault-accounting
+    message: ERC4626 vault accounting requires rounding, preview/max consistency, donation/inflation, and asset/share conservation evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.erc4626_vault_accounting
+        provider: opengrep
+        tags: [erc4626_vault, token_accounting, rounding]
+        obligations: [erc4626_rounding_inflation_reviewed]
+        confidence: high
+    pattern-either:
+      - pattern: totalAssets(...)
+      - pattern: convertToShares(...)
+      - pattern: convertToAssets(...)
+      - pattern: previewDeposit(...)
+      - pattern: previewMint(...)
+      - pattern: previewWithdraw(...)
+      - pattern: previewRedeem(...)
+
+  - id: solidity.proxy-upgrade-path
+    message: Proxy or upgrade path requires authorization, implementation-slot, initializer, and storage-layout evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.proxy_upgrade_path
+        provider: opengrep
+        tags: [proxy_upgrade, delegatecall]
+        obligations: [proxy_upgrade_authorized, delegatecall_audited]
+        confidence: high
+    pattern-either:
+      - pattern: upgradeTo(...)
+      - pattern: upgradeToAndCall(...)
+      - pattern: _authorizeUpgrade(...)
+      - pattern: ERC1967Utils.$METHOD(...)
+      - pattern: Initializable
+
+  - id: solidity.flash-loan-callback
+    message: Flash-loan flow requires callback, repayment, allowance, and atomic rollback evidence.
+    languages: [solidity]
+    severity: ERROR
+    metadata:
+      proof:
+        signal_id: solidity.flash_loan_callback
+        provider: opengrep
+        tags: [flash_loan, callback_boundary]
+        obligations: [flash_loan_callback_atomic]
+        confidence: high
+    pattern-either:
+      - pattern: flashLoan(...)
+      - pattern: onFlashLoan(...)
+      - pattern: CALLBACK_SUCCESS
+      - pattern: IERC3156FlashBorrower
+
+  - id: solidity.governance-parameter-bounds
+    message: Privileged configuration setter persists caller-provided data; require governance parameter bounds and initialization evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.governance_parameter_bounds
+        provider: opengrep
+        tags: [governance, parameter_bounds]
+        obligations: [governance_parameter_bounds_reviewed, boundary]
+        confidence: high
+    patterns:
+      - pattern-inside: |
+          function file(bytes32 $WHAT, $TYPE $DATA) external auth {
+            ...
+          }
+      - pattern-either:
+          - pattern: $FIELD = $DATA
+          - pattern: $FIELD = $CAST($DATA)
+
+  - id: solidity.oracle-denominator-bound
+    message: Oracle-derived denominator participates in division; require nonzero, scale, stale-oracle, and manipulation evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.oracle_denominator_bound
+        provider: opengrep
+        tags: [oracle, fixed_point]
+        obligations: [oracle_bound_manipulation_reviewed, overflow_safety]
+        confidence: high
+    pattern-either:
+      - pattern: $A / (uint256($PIP.read()) * $RAY / $SPOTTER.par())
+      - pattern: uint256($PIP.read()) / $DIVISOR
+      - pattern: $A / $ORACLE.latestAnswer()
+      - pattern: $A / uint256($ORACLE.latestAnswer())
+
+  - id: solidity.fixed-point-split-rounding
+    message: Fixed-point split or residual arithmetic can move dust between protocol paths; require rounding and dust evidence.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.fixed_point_split_rounding
+        provider: opengrep
+        tags: [fixed_point, rounding]
+        obligations: [fixed_point_rounding_reviewed]
+        confidence: medium
+    pattern-either:
+      - pattern: $TOT * $BURN / $RAD
+      - pattern: $TOT / $RAY - $LOT
+      - pattern: $TOT * $BPS / $WAD
+      - pattern: $TOT * $BPS / $RAY
+
+  - id: solidity.amm-token0-orientation
+    message: AMM pair token0 orientation drives reserve or output mapping; require both token-order branches and pair-asset sanity evidence.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.amm_token0_orientation
+        provider: opengrep
+        tags: [amm, token_order]
+        obligations: [amm_reserve_orientation_reviewed]
+        confidence: high
+    pattern-either:
+      - pattern: $FLAG = $PAIR.token0() == $TOKEN
+      - pattern: "$PAIR.token0() == $TOKEN ? $A : $B"
+      - pattern: $PAIR.getReserves()
+
+  - id: solidity.indirect-emergency-stop
+    message: Emergency stop changes cadence/configuration rather than directly flipping live/paused state; require stop-effectiveness evidence.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.indirect_emergency_stop
+        provider: opengrep
+        tags: [emergency_stop]
+        obligations: [emergency_stop_effectiveness_reviewed]
+        confidence: medium
+    pattern-either:
+      - pattern: $TARGET.file("hop", type(uint256).max)
+      - pattern: $TARGET.file("ttl", type(uint256).max)
+      - pattern: $TARGET.setDelay(type(uint256).max)
+
+  - id: solidity.signed-unsigned-threshold
+    message: Signed threshold is mixed with unsigned balances or amounts; require cast-overflow and negative-threshold boundary evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.signed_unsigned_threshold
+        provider: opengrep
+        tags: [signed_arithmetic, threshold]
+        obligations: [signed_unsigned_threshold_reviewed, overflow_safety, boundary]
+        confidence: medium
+    pattern-either:
+      - pattern: $A >= $B + $C + $SIGNED
+      - pattern: int256($A) >= int256($B) + int256($C) + $SIGNED
+      - pattern: $CAST($A) >= $CAST($B) + $CAST($C) + $SIGNED
+
+  - id: solidity.external-receiver-custody
+    message: Assets, bought tokens, LP tokens, or rewards are sent to a configured receiver; require custody and receiver-validity evidence.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.external_receiver_custody
+        provider: opengrep
+        tags: [asset_custody, receiver]
+        obligations: [external_receiver_custody_reviewed]
+        confidence: medium
+    pattern-either:
+      - pattern: $PAIR.mint($RECEIVER)
+      - pattern: $PAIR.swap($A, $B, $RECEIVER, $C)
+      - pattern: $TOKEN.transfer($RECEIVER, $AMOUNT)
+      - pattern: $TOKEN.safeTransfer($RECEIVER, $AMOUNT)
+
+  - id: solidity.unsafe-narrow-cast-reviewed
+    message: Narrow integer cast can truncate or change range; require SafeCast-style preconditions and boundary evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.unsafe_narrow_cast_reviewed
+        provider: opengrep
+        tags: [casts, overflow, boundary]
+        obligations: [unsafe_narrow_cast_reviewed, overflow_safety, boundary]
+        confidence: high
+    patterns:
+      - pattern-either:
+          - pattern: uint8($X)
+          - pattern: uint16($X)
+          - pattern: uint32($X)
+          - pattern: uint40($X)
+          - pattern: uint48($X)
+          - pattern: uint64($X)
+          - pattern: uint96($X)
+          - pattern: uint120($X)
+          - pattern: uint128($X)
+          - pattern: uint160($X)
+          - pattern: int8($X)
+          - pattern: int16($X)
+          - pattern: int32($X)
+          - pattern: int40($X)
+          - pattern: int48($X)
+          - pattern: int64($X)
+          - pattern: int96($X)
+          - pattern: int120($X)
+          - pattern: int128($X)
+      - pattern-not-inside: |
+          library SafeCast {
+            ...
+          }
+
+  - id: solidity.authorization-target-reviewed
+    message: Authorization, ownership, role, or approval target changes privileged reachability; require target and lifecycle evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.stale_authorization_reviewed
+        provider: opengrep
+        tags: [authorization, custody]
+        obligations: [stale_authorization_reviewed, access_control_state_mutation]
+        confidence: medium
+    pattern-either:
+      - pattern: $TARGET.rely($WHO)
+      - pattern: $TARGET.deny($WHO)
+      - pattern: $TARGET.hope($WHO)
+      - pattern: $TOKEN.approve($SPENDER, $AMOUNT)
+      - pattern: $TARGET.transferOwnership($OWNER)
+      - pattern: $TARGET.setOwner($OWNER)
+      - pattern: _grantRole($ROLE, $ACCOUNT)
+      - pattern: _setRoleAdmin($ROLE, $ADMIN)
+
+  - id: solidity.init-sanity-surface
+    message: Deployment/init/check path consumes or validates external configuration; require complete deployment sanity evidence.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.deployment_init_sanity_complete
+        provider: opengrep
+        tags: [deployment, initialization]
+        obligations: [deployment_init_sanity_complete, invariant_preservation]
+        confidence: medium
+    pattern-either:
+      - pattern-regex: 'function\s+\w*(?:init|Init|deploy|Deploy|check|Check|configure|Configure|setup|Setup|setPotData)\w*\s*\('
+      - pattern: require($TARGET.stakingToken() == $EXPECTED, $MSG)
+      - pattern: require($TARGET.rewardsToken() == $EXPECTED, $MSG)
+      - pattern: require($TARGET.owner() == $EXPECTED, $MSG)
+      - pattern: require($TARGET.wards($WHO) == $EXPECTED, $MSG)
+      - pattern: require($TARGET.live() == $EXPECTED, $MSG)
+      - pattern: require($TARGET.divisor() == $EXPECTED, $MSG)
+      - pattern: require($TARGET.gem() == $EXPECTED, $MSG)
+      - pattern: require($TARGET.rewardRate() == $EXPECTED, $MSG)
+
+  - id: solidity.cross-contract-token-compatibility
+    message: Reward, staking, vesting, or token transfer integration requires token-identity compatibility evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.cross_contract_token_compatibility_reviewed
+        provider: opengrep
+        tags: [token, rewards, integration]
+        obligations: [cross_contract_token_compatibility_reviewed, invariant_preservation]
+        confidence: high
+    pattern-either:
+      - pattern: $FARM.notifyRewardAmount($AMOUNT)
+      - pattern: $FARM.rewardsToken()
+      - pattern: $FARM.stakingToken()
+      - pattern: $VEST.gem()
+      - pattern: $TOKEN.transfer($TO, $AMOUNT)
+      - pattern: $TOKEN.transferFrom($FROM, $TO, $AMOUNT)
+
+  - id: solidity.reward-schedule-liveness
+    message: Reward schedule update can create liveness, dust, or zero-staker loss issues; require duration and reward accounting evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.reward_schedule_liveness_reviewed
+        provider: opengrep
+        tags: [rewards, liveness, rounding]
+        obligations: [reward_schedule_liveness_reviewed, fixed_point_rounding_reviewed]
+        confidence: high
+    pattern-either:
+      - pattern: require(block.timestamp > periodFinish, $MSG)
+      - pattern: require(block.timestamp >= periodFinish, $MSG)
+      - pattern: rewardRate = $REWARD / rewardsDuration
+      - pattern: rewardRate = ($REWARD + $LEFTOVER) / rewardsDuration
+      - pattern: periodFinish = block.timestamp + rewardsDuration
+      - pattern: if (_totalSupply == 0) { ... }
+
+  - id: solidity.fixed-point-rate-math-reviewed
+    message: Fixed-point rate math can round, overflow, or diverge across exact/approximation paths; require scale and approximation evidence.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.fixed_point_rate_math_reviewed
+        provider: opengrep
+        tags: [fixed_point, rate_math, rounding]
+        obligations: [fixed_point_rounding_reviewed, overflow_safety]
+        confidence: medium
+    pattern-either:
+      - pattern: $A * $B / RAY
+      - pattern: $A / RAY
+      - pattern: $A * $B / WAD
+      - pattern: $A / WAD
+      - pattern: $A / rewardsDuration
+
+  - id: solidity.cross-chain-oracle-freshness
+    message: Cached cross-chain oracle/rate data can be stale, reordered, uninitialized, or sandwichable; require freshness and ordering evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.cross_chain_oracle_freshness_reviewed
+        provider: opengrep
+        tags: [oracle, cross_chain, freshness]
+        obligations: [cross_chain_oracle_freshness_reviewed, oracle_bound_manipulation_reviewed]
+        confidence: medium
+    pattern-either:
+      - pattern-regex: 'function\s+(?:setPotData|getConversionRate|getConversionRateBinomialApprox|getConversionRateLinearApprox|latestRoundData|latestAnswer|latestTimestamp)\s*\('
+      - pattern: $ENDPOINT.send(...)
+      - pattern: $ENDPOINT.quote(...)
+
+  - id: solidity.uninitialized-oracle-state
+    message: Zero or uninitialized oracle state may produce valid-looking reads; require pre-initialization behavior evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.uninitialized_oracle_state_reviewed
+        provider: opengrep
+        tags: [oracle, initialization]
+        obligations: [uninitialized_oracle_state_reviewed, boundary]
+        confidence: medium
+    pattern-either:
+      - pattern: if ($DATA.rho == 0) { ... }
+      - pattern: if ($DATA.rho != 0) { ... }
+      - pattern: if ($DATA.chi == 0) { ... }
+      - pattern: if ($DATA.ssr == 0) { ... }
+
+  - id: solidity.low-level-call-intent
+    message: Low-level call semantics affect mutability, reentrancy, and return typing; require call/staticcall/delegatecall intent evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.low_level_call_intent_reviewed
+        provider: opengrep
+        tags: [low_level_call, external_call]
+        obligations: [low_level_call_intent_reviewed, low_level_call_checked]
+        confidence: high
+    pattern-either:
+      - pattern: $TARGET.call($DATA)
+      - pattern: $TARGET.staticcall($DATA)
+      - pattern: $TARGET.delegatecall($DATA)
+      - pattern: abi.encodeWithSelector($SEL, ...)
+      - pattern: abi.encodeWithSignature($SIG, ...)
+
+  - id: solidity.allowance-race-reviewed
+    message: Allowance mutation can race or deliberately preserve ERC20 approval semantics; require safe-update or accepted-risk evidence.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.allowance_race_reviewed
+        provider: opengrep
+        tags: [allowance, approvals]
+        obligations: [allowance_race_reviewed, erc20_allowance_authorized]
+        confidence: medium
+    pattern-either:
+      - pattern-regex: 'function\s+approve\s*\('
+      - pattern: $ALLOWANCE[$OWNER][$TOKEN][$SPENDER] = $VALUE
+      - pattern: $ALLOWANCE[$OWNER][$SPENDER] = $VALUE
+      - pattern: $NONCES[$OWNER][$TOKEN][$SPENDER] = $VALUE
+
+  - id: solidity.signature-replay-domain-reviewed
+    message: Signature/domain/replay logic requires domain, nonce, deadline, malleability, and witness ambiguity evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.signature_replay_domain_reviewed
+        provider: opengrep
+        tags: [signature, eip712, replay]
+        obligations: [signature_replay_domain_reviewed, permit_nonce_domain_checked]
+        confidence: high
+    pattern-either:
+      - pattern: DOMAIN_SEPARATOR()
+      - pattern: $THIS.DOMAIN_SEPARATOR()
+      - pattern: ecrecover($HASH, $V, $R, $S)
+      - pattern: $SIG.length == 64
+      - pattern: $SIG.length == 65
+      - pattern: keccak256(abi.encodePacked(...))
+      - pattern-regex: 'function\s+(?:permit|permitWitnessTransferFrom|verify)\s*\('
+
+  - id: solidity.zero-address-recipient-semantics
+    message: Zero-address recipient is special-cased; require consistency across single, batch, and fallback transfer paths.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.zero_address_recipient_semantics_reviewed
+        provider: opengrep
+        tags: [recipient, zero_address]
+        obligations: [zero_address_recipient_semantics_reviewed, address_zero_checked]
+        confidence: medium
+    pattern-either:
+      - pattern: "to == address(0) ? $A : $B"
+      - pattern: "recipient == address(0) ? $A : $B"
+      - pattern: if (to == address(0)) { ... }
+      - pattern: if (recipient == address(0)) { ... }
+      - pattern: require(to != address(0), $MSG)
+      - pattern: require(recipient != address(0), $MSG)
+
+  - id: solidity.compiler-warning
+    message: Solidity compiler warning requires ownership, review, or explicit suppression.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.compiler_warning
+        provider: opengrep
+        tags: [compiler_warning]
+        obligations: [compiler_warning_reviewed]
+        confidence: medium
+    pattern-regex: 'Warning:'
+    providers:
+      - provider: solc
+        rule_ids: [solc-*]
+      - provider: foundry
+        rule_ids: [solc-*]
+
+  - id: solidity.approval-not-reset-after-external-deposit
+    message: >-
+      Token approval is granted then an external deposit is called with no reset
+      to zero in the same function; a malicious/partially-consuming spender
+      leaves a residual allowance. Reset the allowance to 0 after the external
+      call.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: sol.approval_not_reset_after_external_call
+        provider: opengrep
+        tags: [erc20_allowance, approvals]
+        obligations: [erc20_allowance_authorized]
+        confidence: medium
+        notes: |
+          Anchored on the approval statement (broadened to safeApproveWithRetry /
+          safeApprove / forceApprove / approve so the rule reaches OZ/Solady/plain
+          ERC20 helpers) and sink-coupled to an in-function external `.deposit(...)`;
+          suppressed when the same function resets the allowance to zero
+          (safeApprove / approve / forceApprove with a 0 amount), which holds the
+          false-positive rate at zero.
+    patterns:
+      - pattern-either:
+          - pattern: $TOK.safeApproveWithRetry($SPENDER, $AMT);
+          - pattern: $TOK.safeApprove($SPENDER, $AMT);
+          - pattern: $TOK.forceApprove($SPENDER, $AMT);
+          - pattern: $TOK.approve($SPENDER, $AMT);
+      - pattern-inside: |
+          function $F(...) {
+            ...
+            $VAULT.deposit(...);
+            ...
+          }
+      - pattern-not-inside: |
+          function $F(...) {
+            ...
+            $TOK.safeApprove($SPENDER, 0);
+            ...
+          }
+      - pattern-not-inside: |
+          function $F(...) {
+            ...
+            $TOK.approve($SPENDER, 0);
+            ...
+          }
+      - pattern-not-inside: |
+          function $F(...) {
+            ...
+            $TOK.forceApprove($SPENDER, 0);
+            ...
+          }
+
+  - id: solidity.narrow-type-in-assembly-unmasked
+    message: >-
+      A narrow-type (sub-256-bit) function parameter is consumed by an inline
+      assembly arithmetic/comparison op without first masking its high bits.
+      Solidity makes no guarantee about the unused upper bits of narrow types
+      (uint24, uint160, address, bool), so dirty bits can corrupt a comparison
+      or arithmetic performed in assembly. Mask with and($P, 0xff..) before use.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: sol.narrow_type_in_assembly_unmasked
+        provider: opengrep
+        tags: [evm_assembly, casts]
+        obligations: [assembly_audited]
+        confidence: medium
+        notes: |
+          Sink-coupled + suppressed, engineered low-FP (0 FP measured across
+          openzeppelin-contracts, permit2, xchain-ssr, dss-flappers, star-guard,
+          proof-solidity-demo - ~27 KLOC incl. assembly-heavy Uniswap code).
+          Three opengrep facts make this expressible where a naive rule cannot:
+          (1) a typed narrow-param header `function $F(..., uint160 $P, ...)`
+          parses and binds $P; (2) opengrep error-recovery exposes the Yul
+          call-ops (lt/gt/xor/mul/div/mod) inside an otherwise-unparsed
+          `assembly { }` block as ordinary call nodes, so the sink is matchable;
+          (3) the mask is suppressible per-$P via a function-body
+          `pattern-not-inside` carrying `and($P, $MASK);` as a semicolon
+          expression-statement (the Yul `:=` assignment itself does NOT parse as
+          a pattern, so the RHS expression form is used). Fires only when the
+          SAME narrow param that reaches an unmasked op is not masked elsewhere
+          in the function, so partial masking still flags the unmasked param and
+          wide (uint256) params never match.
+    patterns:
+      - pattern-either:
+          - pattern: lt($P, $Q)
+          - pattern: lt($Q, $P)
+          - pattern: gt($P, $Q)
+          - pattern: gt($Q, $P)
+          - pattern: xor($P, $Q)
+          - pattern: mul($P, $Q)
+          - pattern: div($P, $Q)
+          - pattern: mod($P, $Q)
+      - pattern-either:
+          - pattern-inside: |
+              function $F(..., uint24 $P, ...) { ... }
+          - pattern-inside: |
+              function $F(..., uint40 $P, ...) { ... }
+          - pattern-inside: |
+              function $F(..., uint48 $P, ...) { ... }
+          - pattern-inside: |
+              function $F(..., uint96 $P, ...) { ... }
+          - pattern-inside: |
+              function $F(..., uint128 $P, ...) { ... }
+          - pattern-inside: |
+              function $F(..., uint160 $P, ...) { ... }
+      - pattern-not-inside: |
+          function $G(..., $TY $P, ...) {
+            ...
+            and($P, $MASK);
+            ...
+          }
+
+  - id: solidity.unprotected-initializer
+    message: >-
+      A public/external initialize function has no initializer-family or
+      access-control modifier, so any account can call it (front-run the real
+      deployment initialization) and set proxy/implementation storage with
+      chosen parameters. Guard it with the initializer/reinitializer/
+      onlyInitializing modifier or a privileged-role modifier, and disable
+      initializers on the implementation contract.
+    languages: [solidity]
+    severity: WARNING
+    paths:
+      exclude:
+        - "*mock*"
+        - "*Mock*"
+        - "*test*"
+        - "*Test*"
+        - "*.t.sol"
+        - "mocks/**"
+        - "test/**"
+        - "tests/**"
+    metadata:
+      proof:
+        signal_id: sol.unprotected_initializer
+        provider: opengrep
+        tags: [proxy_upgrade, initialization]
+        obligations: [proxy_upgrade_authorized, deployment_init_sanity_complete]
+        confidence: high
+        notes: |
+          Anchored on a public/external function whose name starts with
+          initialize/reinitialize (metavariable-regex on $F), then suppressed by
+          a set of header pattern-not clauses covering every guarding modifier
+          (initializer, reinitializer(...), onlyInitializing) and common
+          access-control modifiers (onlyOwner, onlyRole(...), onlyProxy,
+          onlyGovernance, restricted). opengrep absorbs a trailing modifier list
+          into the base `function $F(...) public { ... }` header, so a single
+          pattern-not per modifier reliably removes correctly-guarded OZ-style
+          initializers while the truly unguarded ones remain. Test/mock/dummy
+          contracts (which deliberately ship unprotected initializers as proxy
+          fixtures) are path-excluded. Measured 0 FP on openzeppelin-contracts
+          and xchain-ssr-oracle-proof.
+    patterns:
+      - pattern-either:
+          - pattern: function $F(...) public { ... }
+          - pattern: function $F(...) external { ... }
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(initialize|reinitialize)
+      - pattern-not: function $F(...) initializer { ... }
+      - pattern-not: function $F(...) reinitializer(...) { ... }
+      - pattern-not: function $F(...) onlyInitializing { ... }
+      - pattern-not: function $F(...) onlyOwner { ... }
+      - pattern-not: function $F(...) onlyRole(...) { ... }
+      - pattern-not: function $F(...) onlyProxy { ... }
+      - pattern-not: function $F(...) onlyGovernance { ... }
+      - pattern-not: function $F(...) restricted { ... }

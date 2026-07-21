@@ -40,3 +40,6 @@ abis/std*.json
 
 # internal review workspace
 ssv-review/
+
+# ReqProof runtime cache (governance moved to proof/ in layout v2).
+.proof/
