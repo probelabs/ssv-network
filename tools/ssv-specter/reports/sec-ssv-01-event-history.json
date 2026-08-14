@@ -1,0 +1,290 @@
+{
+  "source": "blockscout getLogs with apikey",
+  "fromBlock": 24919770,
+  "upgrade_ts": 1776672000,
+  "counts": {
+    "OperatorFeeExecuted": 131,
+    "OperatorFeeDeclared": 4,
+    "OperatorFeeDeclarationCancelled": 2,
+    "ClusterMigratedToETH": 335
+  },
+  "unique_ops_executed": 114,
+  "unique_ops_declared": 3,
+  "unique_ops_cancelled": 2,
+  "exec_after_upgrade": 131,
+  "decl_after_upgrade": 4,
+  "migrate_total": 335,
+  "migrate_zero_eth_deposit": 0,
+  "op695_timeline": {
+    "declares": [
+      {
+        "block": 24971923,
+        "tx": "0xe43ef041a213e4c5249a1e2ad1c5ae60e9a3b35e8d68551afd6172f24bafc383",
+        "ts": 1777299467,
+        "ts_iso": "2026-04-27T14:17:47+00:00"
+      },
+      {
+        "block": 25266720,
+        "tx": "0x29e10f26512f4517f437eeab00a8a4b3921be2369d393f5cfb7c4a28c939d0fd",
+        "ts": 1780849799,
+        "ts_iso": "2026-06-07T16:29:59+00:00"
+      }
+    ],
+    "executes": [
+      {
+        "block": 24971923,
+        "tx": "0xe43ef041a213e4c5249a1e2ad1c5ae60e9a3b35e8d68551afd6172f24bafc383",
+        "ts": 1777299467,
+        "ts_iso": "2026-04-27T14:17:47+00:00"
+      }
+    ],
+    "cancels": []
+  },
+  "verdict_695": {
+    "had_post_upgrade_execute": true,
+    "had_second_declare_window_unused": true,
+    "note": "Second declare expired without execute per storage scan; first execute may be normal path"
+  },
+  "live_executable_now": false,
+  "sample_post_exec": [
+    {
+      "op": 2224,
+      "block": 24920789,
+      "tx": "0x5597dec84a3dbdeddbae350965a5174c8ecd641d4da9bdcdb5694e829d65f7d6",
+      "ts": 1776684251,
+      "ts_iso": "2026-04-20T11:24:11+00:00"
+    },
+    {
+      "op": 2227,
+      "block": 24920789,
+      "tx": "0x5597dec84a3dbdeddbae350965a5174c8ecd641d4da9bdcdb5694e829d65f7d6",
+      "ts": 1776684251,
+      "ts_iso": "2026-04-20T11:24:11+00:00"
+    },
+    {
+      "op": 2223,
+      "block": 24920792,
+      "tx": "0x26136c505e25df23dd6580119802e9d38dc1a548a677e9b7803d46177c6f93bd",
+      "ts": 1776684287,
+      "ts_iso": "2026-04-20T11:24:47+00:00"
+    },
+    {
+      "op": 2225,
+      "block": 24920792,
+      "tx": "0x26136c505e25df23dd6580119802e9d38dc1a548a677e9b7803d46177c6f93bd",
+      "ts": 1776684287,
+      "ts_iso": "2026-04-20T11:24:47+00:00"
+    },
+    {
+      "op": 2199,
+      "block": 24920875,
+      "tx": "0x65bcdcd91bf07b9243969807ad4f16e70d0cc080b2953d7be18458f7a3a642f4",
+      "ts": 1776685283,
+      "ts_iso": "2026-04-20T11:41:23+00:00"
+    },
+    {
+      "op": 2200,
+      "block": 24920875,
+      "tx": "0x65bcdcd91bf07b9243969807ad4f16e70d0cc080b2953d7be18458f7a3a642f4",
+      "ts": 1776685283,
+      "ts_iso": "2026-04-20T11:41:23+00:00"
+    },
+    {
+      "op": 2201,
+      "block": 24920875,
+      "tx": "0x65bcdcd91bf07b9243969807ad4f16e70d0cc080b2953d7be18458f7a3a642f4",
+      "ts": 1776685283,
+      "ts_iso": "2026-04-20T11:41:23+00:00"
+    },
+    {
+      "op": 2202,
+      "block": 24920875,
+      "tx": "0x65bcdcd91bf07b9243969807ad4f16e70d0cc080b2953d7be18458f7a3a642f4",
+      "ts": 1776685283,
+      "ts_iso": "2026-04-20T11:41:23+00:00"
+    },
+    {
+      "op": 2209,
+      "block": 24920875,
+      "tx": "0xcbabbb580987c3cbb61c987c9c75ff891552bcfd338c8786ac17d2b6a7df2d2b",
+      "ts": 1776685283,
+      "ts_iso": "2026-04-20T11:41:23+00:00"
+    },
+    {
+      "op": 2208,
+      "block": 24920905,
+      "tx": "0x9f25292cde6b7549181cc6d3a033820670f7892a4d38412f818941c7ef875d89",
+      "ts": 1776685643,
+      "ts_iso": "2026-04-20T11:47:23+00:00"
+    },
+    {
+      "op": 2221,
+      "block": 24920992,
+      "tx": "0x8799592a860a69f98db6d1952bd27c7a88f785f4d3fd7686bc53a1469e7a903e",
+      "ts": 1776686687,
+      "ts_iso": "2026-04-20T12:04:47+00:00"
+    },
+    {
+      "op": 2235,
+      "block": 24921011,
+      "tx": "0x11f72dbca1515a98428de523ae14f7e4ec7fc9ba0bd9c06daf4cf87a7e4abcc8",
+      "ts": 1776686915,
+      "ts_iso": "2026-04-20T12:08:35+00:00"
+    },
+    {
+      "op": 2236,
+      "block": 24921011,
+      "tx": "0x11f72dbca1515a98428de523ae14f7e4ec7fc9ba0bd9c06daf4cf87a7e4abcc8",
+      "ts": 1776686915,
+      "ts_iso": "2026-04-20T12:08:35+00:00"
+    },
+    {
+      "op": 2237,
+      "block": 24921011,
+      "tx": "0x11f72dbca1515a98428de523ae14f7e4ec7fc9ba0bd9c06daf4cf87a7e4abcc8",
+      "ts": 1776686915,
+      "ts_iso": "2026-04-20T12:08:35+00:00"
+    },
+    {
+      "op": 2210,
+      "block": 24921046,
+      "tx": "0xe4c95846ce6f7e66fbf537783d54f4e6d33d33fab8986bce838aca26fc333a75",
+      "ts": 1776687335,
+      "ts_iso": "2026-04-20T12:15:35+00:00"
+    }
+  ],
+  "all_post_exec_ops": [
+    1,
+    5,
+    6,
+    7,
+    8,
+    10,
+    11,
+    12,
+    13,
+    15,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    29,
+    43,
+    44,
+    45,
+    47,
+    48,
+    49,
+    62,
+    66,
+    71,
+    75,
+    79,
+    80,
+    83,
+    87,
+    88,
+    90,
+    111,
+    121,
+    123,
+    131,
+    132,
+    133,
+    157,
+    159,
+    168,
+    185,
+    204,
+    205,
+    235,
+    239,
+    256,
+    259,
+    262,
+    282,
+    356,
+    423,
+    424,
+    425,
+    426,
+    427,
+    468,
+    474,
+    475,
+    476,
+    477,
+    492,
+    666,
+    667,
+    670,
+    671,
+    672,
+    673,
+    674,
+    675,
+    681,
+    682,
+    688,
+    695,
+    737,
+    742,
+    749,
+    825,
+    826,
+    833,
+    838,
+    1303,
+    1304,
+    1336,
+    1337,
+    1338,
+    1339,
+    1348,
+    1397,
+    1762,
+    1809,
+    1917,
+    2123,
+    2199,
+    2200,
+    2201,
+    2202,
+    2208,
+    2209,
+    2210,
+    2221,
+    2223,
+    2224,
+    2225,
+    2227,
+    2231,
+    2232,
+    2233,
+    2235,
+    2236,
+    2237,
+    2262
+  ],
+  "forensics_op695": {
+    "current_fee": 1778800000,
+    "declared_fee": 1950000000,
+    "increase_pct": 9.62,
+    "increase_limit_bps": 1000,
+    "within_declare_increase_limit": true,
+    "second_declare_tx": "0x29e10f26512f4517f437eeab00a8a4b3921be2369d393f5cfb7c4a28c939d0fd",
+    "second_declare_only_event": "OperatorFeeDeclared",
+    "execute_of_second_declare": null,
+    "conclusion": "Only pass-guard storage residual was a normal ~9.6% increase, not SEC-SSV-01 worst-case bypass; window expired unexecuted"
+  },
+  "api": "blockscout with apikey (env BS_API_KEY)",
+  "certainty_summary": {
+    "code_bug": true,
+    "lab_poc": true,
+    "live_open_window_now": false,
+    "proven_onchain_increase_limit_bypass": false
+  }
+}

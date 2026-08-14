@@ -1,0 +1,48 @@
+id: R-oracle-quorum-boundary
+title: Weighted oracle coalition boundaries forced — 0 novel High without ORACLE_TRUST
+description: >
+  Specter oracle-coalition engine enumerates equal-weight cSSV slot coalitions
+  for 4 oracles at quorumBps=7500. Boundary cases: just-below-quorum must not
+  finalize; at-or-above must finalize; mono blockNum strictly increasing;
+  re-vote different root same block allowed vs same key blocked. Forced
+  schedules produced 0 novel untrusted High. Achieving finalization of a
+  malicious root requires ORACLE_TRUST (majority / weighted quorum malice).
+status: closed
+refuse_code: EXHAUSTED_NULL
+severity: high
+related_ki: []
+kill_number: "boundary below/at coalitions + adversary plans; 0 novel High"
+kill_domain: "commitRoot weighted quorum; mono block; EB double-hash leaf"
+kill_method: specter-oracle-coalition
+sample_table:
+  - pair: below-quorum
+    mid_f: "0"
+    notes: "totalWeight < quorumBps → reachesQuorum false"
+  - pair: at-or-above-quorum
+    mid_f: "0"
+    notes: "3-of-4 equal slots reach 7500"
+  - pair: mono-block-plans
+    mid_f: "0"
+    notes: "rootAdversaryPlans include non-monotonic block cases"
+  - pair: campaign-04-orc-quorum
+    mid_f: "0"
+    notes: "pentest ORC-QUORUM-ROOT angle planned"
+reopen_if:
+  - assumption: under_quorum_finalizes
+    note: Reopen High if commitRoot finalizes with weight < quorumBps
+  - assumption: untrusted_non_oracle_commits
+    note: Reopen if non-oracle msg.sender can commitRoot without oracleId
+  - assumption: mono_block_violated_on_chain
+    note: Reopen if blockNum is not strictly increasing for accepted commits
+do_not_refile_as:
+  - "malicious majority oracle as untrusted High"
+  - "3-of-4 quorum design as bug"
+  - "ORACLE_TRUST coalition as novel Immunefi Critical without program trust filter"
+related_known_issues: []
+evidence:
+  - tools/ssv-specter/oracle-coalition/coalition.ts
+  - tools/ssv-specter/reports/oracle-coalitions.json
+  - test/pentest/specter-shadow.test.ts
+  - test/pentest/campaigns/04-oracle-eb.campaign.test.ts
+  - proof/vectors/V-SSV-ORACLE-COMMIT-QUORUM.yaml
+source_vector: V-SSV-ORACLE-COMMIT-QUORUM

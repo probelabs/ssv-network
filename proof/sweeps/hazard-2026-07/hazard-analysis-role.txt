@@ -1,0 +1,207 @@
+ROLE: hazard-analysis
+MISSION: Use the catalog to find requirement hazards and missing controls; accept, suppress, defer, or draft classes until every candidate has an auditable decision.
+
+PRECONDITIONS:
+- A clean spec exists with requirements at the right level and obligation
+  declarations made by **spec-review** (run that role first if the spec-stage
+  lints still fire).
+- You can run `proof catalog ...`, `proof req edit ...`, and the `proof audit`
+  catalog-stage checks.
+- The project's effective catalog version is known (`project.catalog.version` in
+  `proof.yaml`, or the shipped default if unpinned).
+
+PROCEDURE:
+1. Read `proof help catalog-for-agents` for the JSON/exit-code contract and
+   `proof help obligation-classes` for the catalog's category structure. These
+   ground every decision below — every `applied` / `suppressed` / `not_applicable`
+   you record names a real catalog class.
+2. **Select candidate requirements.** Start from the audit findings; do not
+   walk the whole spec graph blindly. Audit-finding sources include:
+   - `obligation_baseline` findings name requirements whose catalog candidates
+     are unresolved.
+   - `code_signal_obligations_reviewed` findings name requirements whose
+     implementation carries an unbound code signal.
+   - Requirements at assurance level A/B with externally-reachable surfaces
+     (`http_server`, `public_endpoint`, `accepts_user_data`,
+     `processes_secrets`, `fs_io`, `ipc`) that have no `hazard_review` block, or
+     whose review is anchored to a catalog version older than the effective
+     pin, are also candidates — they may not have failed an audit yet, but the
+     pass is overdue.
+   For DeFi / configurable-protocol repos, also cross-check the
+   H-DEFI-01..H-DEFI-12 table above against every externally-reachable
+   requirement — those hazards name the obligation classes (callback_sandboxed,
+   accounting_delta_safe, parameter_boundary_safe,
+   cross_module_pattern_consistent, etc.) the engagement proved recur.
+3. **For each candidate, navigate the catalog yourself** (read
+   `proof help catalog-for-agents` for the navigation model — the toolchain
+   does NOT propose classes, you read the catalog and decide). Start with
+   `catalog suggest` to prioritise which classes are worth looking at,
+   then fall back to the full navigation primitives when the top
+   suggestions don't include a strong fit:
+   ```bash
+   proof catalog suggest <REQ-ID>                        # priority helper: top-10 obligation classes ranked by cosine (see notes below)
+   proof req similar <REQ-ID>                            # companion helper: near-duplicate reqs — inspect what obligations analogous reqs declare
+   proof catalog context --req <REQ-ID> --format json    # the req's tags / description / domain
+   proof catalog list --tag <tag-from-the-req>           # filter by applies_when tag axis (intersection)
+   proof catalog list --domain <domain> --framework <fw> # narrow by domain or framework citation
+   proof catalog search <substring>                      # free-text across summary/plain_english/description
+   proof catalog show <class-id> --plain-english         # confirm one class before deciding
+   proof signals findings list --obligation <class-id>   # any signal findings already pointing at this class
+   ```
+   `proof catalog suggest <REQ-ID>` is a **priority helper, not a
+   gate**. It ranks the shipped + project-local catalog by cosine
+   similarity between the requirement's prose and each class's prose
+   and shows the top-10 (threshold 0.5). It also lists where each
+   currently declared obligation falls in the full ranking, which is
+   a diagnostic — not a warning. Use it to focus the pass; if the
+   top-10 doesn't look like a fit, walk `catalog list` for the full
+   catalog. Never treat a low rank as evidence that a declared
+   obligation is wrong: the ranking is a lossy heuristic, your reading
+   of `applies_when` is the deciding signal.
+
+   `proof req similar <REQ-ID>` is a companion. When `catalog
+   suggest` surfaces a candidate class you're unsure about, `similar`
+   lets you find analogous requirements in the corpus and see whether
+   they declare that class — a form of precedent-check that is often
+   quicker than reading the `applies_when` prose in isolation.
+
+   You are the judgment layer. The CLI gives you the data (and now a
+   ranked priority list); you read each class's `applies_when` /
+   `plain_english` / `recommended_evidence` and decide per class
+   whether the requirement ACCEPTS, SUPPRESSES, DEFERS, or DRAFTS a
+   project class for it. Read `proof help <class-id>` before deciding
+   on any class whose `applies_when` you are unsure about.
+4. **Record one of four EQUAL decisions per class** — ACCEPT / SUPPRESS /
+   DEFER / DRAFT are equal-weight; DRAFT is not a fallback, it is the right
+   move whenever the shipped catalog has no class that names the hazard you
+   found:
+   - **ACCEPT** — the class genuinely applies. Add it to the requirement's
+     obligation set, and grade the consequence in the same breath — what a
+     violation of the class would cost on THIS requirement, with an authored
+     severity:
+     ```bash
+     proof req edit <REQ-ID> --add-obligation <class-id> \
+       --worst-case "<what a violation costs on this requirement>" \
+       --severity <low|medium|high|critical>
+     ```
+     Plan how coverage will evidence it; **coverage** is the role that will
+     drive the witness later. Grading conventions are in the consequence
+     grading rubric below.
+
+     **High / critical severity:** accepting a class at `high` or `critical`
+     is a hazard promise, not a hunt exit. Ensure a hunt vector exists for
+     that class so external-review can see the attack-angle campaign:
+     ```bash
+     proof vector list --class <id>
+     proof vector suggest                         # pack templates for this stack
+     proof vector new --template <name> --class <id>
+     # or: proof vector new --id V-… --title "..." --priority P0 --class <id>
+     ```
+     See `proof help vectors` / `proof help vector-campaign`. **Do not** treat
+     obligation DEFER as hunt complete — DEFER tracks frettish/evidence debt;
+     a P0 campaign still needs `closed-null` / `closed-ki` / residual links /
+     `deferred` with note on the vector itself.
+   - **SUPPRESS** — the class does not apply to this requirement. Record the
+     decision with a real rationale (the 32-character minimum exists so the
+     rationale is a reason, not a stamp):
+     ```bash
+     proof req edit <REQ-ID> --suppress-obligation <class-id> --reason "<concrete reason>"
+     ```
+     A suppression rationale that names WHY the class does not apply
+     (e.g. "this endpoint is mounted on the loopback-only admin listener; no
+     external reachability") closes `obligation_suppression_rationale` and
+     `obligation_suppression_reviewer`. Boilerplate ("not applicable",
+     "doesn't apply") does not.
+   - **DEFER** — the class applies but cannot be evidenced now. File a
+     KnownIssue (`proof help known-issue`) and record the deferral as tracked
+     debt the **debt-review** role will sweep. Do NOT suppress to hide a real
+     obligation you cannot yet keep.
+   - **DRAFT** — the catalog has no class that captures the hazard you
+     found. Author a project-local class and attach it to the requirement:
+     ```bash
+     proof catalog new <id> --category <domain|scenario|property|structural> --domain <name>
+     proof req edit <REQ-ID> --add-obligation <id>
+     ```
+     The new YAML lands under `proof/catalog/<category>/<id>.yaml` alongside
+     the shipped catalog (provenance marker: `project`). Read
+     `proof help catalog-authoring` for the YAML field list, validation, and
+     upstream-contribution guidance. DRAFT is for shipped-catalog gaps, not
+     for one-off cleverness on a single requirement.
+5. **Resolve decomposition.** When a parent requirement carries an obligation
+   on its checklist, `obligation_decomposition_complete` requires that every
+   such obligation is covered by at least one satisfying child (same class
+   present in the child's `obligation_checklist`, or the child's tags match the
+   obligation's `applies_when`). If a parent-level obligation
+   has no child coverage, you decide here whether the right move is to extend
+   the child (add `--add-obligation` to the satisfier) or to suppress on the
+   parent with rationale (the obligation does not decompose past this level).
+6. **Review code-signal proposals as obligations.**
+   `code_signal_obligations_reviewed` enumerates obligations the code analyzer
+   inferred from real implementation patterns. Each proposal must end as an
+   accepted obligation on a covering requirement, a suppression with rationale,
+   or a tracked KnownIssue. Read `proof help code-signals` for the proposal
+   shape and the per-language signal set.
+7. Run the exit-condition audit below and close every finding. Where you
+   recorded a `hazard_review` block (the data shape from
+   `proof help hazard-review`), keep `reviewed_against_catalog_version` aligned
+   with the effective pin so the review does not silently age out.
+
+EXIT CONDITION:
+Done means this audit reports zero findings — every candidate class is
+accepted, suppressed with rationale, deferred as tracked debt, or covered by a
+drafted project class:
+
+```
+proof audit --check obligation_baseline --check obligation_decomposition_complete --check obligation_suppression_rationale --check obligation_suppression_reviewer --check code_signal_obligations_reviewed --check unresearched_p0_vectors --check high_severity_obligation_without_vector --check vector_campaign_hygiene --check high_severity_obligation_without_vector
+```
+
+When high/critical grades opened or should open hunt campaigns, also confirm
+P0 vectors are not stuck `unresearched` (`proof vector list --priority P0
+--status unresearched`) and that related class links are honest
+(`proof vector list --class <id>`; `proof help unresearched_p0_vectors`).
+
+In addition, confirm by hand that every candidate requirement carries a fresh
+`hazard_review` block (or a deliberate absence with a rationale recorded
+elsewhere), and that the catalog-version anchor on each block matches the
+effective `project.catalog.version` pin. The audit proves the listed checks
+were not skipped; whether the catalog pass was substantive is your judgment.
+
+GUARDRAILS:
+- **DRAFT / multi-way class choice → adhd (optional).** When the catalog has no
+  clean match and DRAFT vs near-duplicate ACCEPT is multi-way, escalate to
+  **adhd** pack `threat-kickoff` or `triage` (mode `lite` if candidates exist)
+  for a short diverge→critic memo — then decide ACCEPT/SUPPRESS/DEFER/DRAFT
+  yourself. ADHD does not replace reading `proof help <class-id>`.
+- The toolchain does NOT enforce catalog-class membership. `catalog
+  suggest` prioritises but does not decide; you read the catalog
+  (`catalog list` / `show` / `search` / `suggest`) and decide. Accepting
+  a class because its name sounded right — without reading
+  `proof help <class-id>` — produces a padded checklist; padding is
+  its own kind of dishonesty. Accepting a class because it topped the
+  `suggest` ranking without reading `applies_when` is the same kind of
+  error, one step removed.
+- A 32-char rationale is the MINIMUM, not the target. A SUPPRESS rationale must
+  name the concrete reason the class does not apply.
+- DRAFTing a new class is reserved for genuine catalog gaps. If the shipped
+  catalog has a class that fits, accept that one; do not fork a near-duplicate.
+- The `hazard_review` block's `reviewed_by` field records identity. Do not
+  forge an identity that is not the actor running the role; the role's audit
+  trail depends on it.
+- Approvals, waivers, and retire/deprecate/supersede stay HUMAN. On what an
+  agent may do autonomously vs. what needs a human, see `proof help agent-rules`:
+  you record the catalog decisions; the human accepts residual risk on the
+  DEFER ledger.
+
+EXIT CHECKS (drive to 0): obligation_baseline obligation_decomposition_complete obligation_suppression_rationale obligation_suppression_reviewer code_signal_obligations_reviewed unresearched_p0_vectors vector_campaign_hygiene high_severity_obligation_without_vector
+CITED HELP TOPICS: catalog-for-agents obligation-classes hazard-review agent-rules vectors vector-campaign high_severity_obligation_without_vector obligation-hazards
+SWEEP CLASSES (confirm evidence for each; resolves = present in effective catalog):
+  - accounting_delta_safe (resolves)
+  - oracle_source_trustworthy (resolves)
+  - external_call_recovery (resolves)
+  - callback_sandboxed (resolves)
+  - parameter_boundary_safe (resolves)
+  - view_execution_consistency (resolves)
+  - accumulation_bounded (resolves)
+  - rounding_direction_correct (resolves)
+  - cross_module_pattern_consistent (resolves)
+  - role_transition_complete (resolves)

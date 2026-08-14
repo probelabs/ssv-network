@@ -1,0 +1,6 @@
+component: whitelist
+variables:
+    - name: operator_whitelist_private_mode
+      type: bool
+      direction: output
+      description: True when private-mode operator registration is gated by whitelist membership

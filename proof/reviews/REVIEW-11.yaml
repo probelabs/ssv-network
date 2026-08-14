@@ -1,0 +1,23 @@
+id: REVIEW-11
+kind: obligation_evidence
+reviewer: agent:coverage
+reviewed_at: "2026-07-21T22:15:00Z"
+subject: SYS-REQ-260709-0PS1
+decision: approved
+comment: >-
+  Operator earnings and fee-bound surface review for remaining obligations.
+  accounting_input_verified: withdrawOperatorEarnings takes a caller amount but
+  clamps/settles against on-chain ethSnapshot.balance (and reverts
+  InsufficientBalance when amount exceeds accrued snapshot); payout uses snapshot
+  delta, not an unchecked caller figure. parameter_boundary_safe /
+  semi_trusted_bound_enforced: register/declare operator fee paths enforce
+  MINIMAL_OPERATOR_ETH_FEE, maximumOperatorFee, operatorMaxFeeIncrease, and
+  ETH_DEDUCTED_DIGITS precision — semi-trusted operator owners cannot exceed
+  documented fee caps on declare/execute paths.
+citations:
+  - contracts/modules/SSVOperators.sol@withdrawOperatorEarnings
+  - contracts/modules/SSVOperators.sol@declareOperatorFee
+  - contracts/modules/SSVOperators.sol@registerOperator
+  - test/unit/SSVOperators/withdrawOperatorEarnings.test.ts
+  - test/unit/SSVOperators/declareOperatorFee.test.ts
+  - test/unit/SSVOperators/registerOperator.test.ts

@@ -60,6 +60,10 @@ describe("SSVNetwork Integration - Staking (Enhanced)", () => {
 
   describe("Balance Delta Assertions - Token Movements", async function() {
 
+    // Verifies: INT-REQ-260722-SCS1
+
+    // INT-REQ-260722-SCS1:integration:integration
+
     it("stake: SSV transferred from staker to contract, cSSV minted 1:1", async function() {
       const { network, views, ssvToken, cssvToken } = await networkHelpers.loadFixture(deployFullSSVNetworkFixture);
 
@@ -432,6 +436,7 @@ describe("SSVNetwork Integration - Staking (Enhanced)", () => {
 
   describe("Invariant Checks - Staking Consistency", async function() {
 
+    // STK-REQ-260709-SSV1:AC-003:acceptance
     it("Invariant: cSSV totalSupply always equals total staked across all users", async function() {
       const { network, views, ssvToken, cssvToken } = await networkHelpers.loadFixture(deployFullSSVNetworkFixture);
       expect(await cssvToken.totalSupply()).to.equal(0n);

@@ -60,6 +60,13 @@ describe("SSVStaking solvency invariant (cSSV supply <= SSV backing)", async () 
     return connection.ethers.getSigner(address);
   };
 
+  // SYS-REQ-260709-STK:protocol_accounting_invariants_preserved:nominal
+  // SYS-REQ-260709-STK:shared_pool_liability_fully_backed:nominal
+  // SYS-REQ-260709-STK:attacker_capability_composition_reviewed:nominal
+  // SYS-REQ-260709-STK:derivative_mint_requires_backing:nominal
+  // STK-REQ-260709-SSV1:shared_pool_liability_fully_backed:nominal
+  // STK-REQ-260709-SSV1:derivative_mint_requires_backing:nominal
+  // STK-REQ-260709-SSV1:protocol_accounting_invariants_preserved:nominal
   it("holds before and after stake/requestUnstake ordering for a single user", async function () {
     const { staking, ssvToken, cssvToken } = await networkHelpers.loadFixture(deployStakingFixture);
 

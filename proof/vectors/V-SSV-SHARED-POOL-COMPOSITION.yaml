@@ -1,0 +1,32 @@
+id: V-SSV-SHARED-POOL-COMPOSITION
+title: Shared-pool liability and attacker capability composition (Immunefi Med+)
+description: Hunt unprivileged composition of self-owned operators, sticky EB, and migrate/withdraw paths that extract shared ETH beyond entitlement (SEC-SSV-05 class).
+priority: P0
+status: closed-ki
+threat_model:
+    - U
+related_obligation_classes:
+    - shared_pool_liability_fully_backed
+    - attacker_capability_composition_reviewed
+    - protocol_accounting_invariants_preserved
+    - eth_value_handled
+    - sticky_state_cleared_on_empty_transition
+stacks:
+    - solidity
+    - evm
+program_kinds:
+    - staking
+related_known_issues:
+    - SEC-SSV-05
+    - SEC-SSV-03
+    - SEC-SSV-01
+close_note: 'COMPOSITION PASS 2026-07-21: Multi-step public lattice re-verified. Trees: (1) SEC-SSV-05 sticky-EB empty-SSV-remove → migrate{0} → phantom operatorEthVUnits/daoTotalEthVUnits → withdrawAllOperatorEarnings drains shared ETH (U-High, Scenario A self-ops). (2) SEC-SSV-03 ETH empty zeros EB → re-register implicit 32 → fee/liq undercharge until oracle (U-Med). (3) SEC-SSV-01 executeOperatorFee skips FeeExceedsIncreaseLimit when beginTime>UPGRADE_TIMESTAMP (U-Med conditional). Amplification (not new KI): 05+01 max-fee execute accelerates phantom accrual within [min,max]; 05+02 empty cSSV orphans phantom network-fee share to stakers while operators still claim; 05+04 irrelevant (vc=0 not liquidatable). Eligible U count stays SEC-SSV-05 High + 01/03 Med; no NEW independent Med+. Reproducers re-stamped. See docs/audit/role-attack-composition-audit.md.'
+campaign_log:
+    - at: "2026-07-21T20:01:22Z"
+      status: closed-ki
+      note: Campaign closed against filed KIs SEC-SSV-05 (high sticky-EB phantom vUnits shared-pool drain) and SEC-SSV-03 (EB reset undercharge). Reproducer tests under test/integration/audit/. No NEW Med+ beyond tracked KIs in this composition lattice; residual ship_with_known_issue disposition.
+      actor: human:hazard-analysis
+    - at: "2026-07-21T20:31:01Z"
+      status: closed-ki
+      note: 'COMPOSITION PASS 2026-07-21: Multi-step public lattice re-verified. Trees: (1) SEC-SSV-05 sticky-EB empty-SSV-remove → migrate{0} → phantom operatorEthVUnits/daoTotalEthVUnits → withdrawAllOperatorEarnings drains shared ETH (U-High, Scenario A self-ops). (2) SEC-SSV-03 ETH empty zeros EB → re-register implicit 32 → fee/liq undercharge until oracle (U-Med). (3) SEC-SSV-01 executeOperatorFee skips FeeExceedsIncreaseLimit when beginTime>UPGRADE_TIMESTAMP (U-Med conditional). Amplification (not new KI): 05+01 max-fee execute accelerates phantom accrual within [min,max]; 05+02 empty cSSV orphans phantom network-fee share to stakers while operators still claim; 05+04 irrelevant (vc=0 not liquidatable). Eligible U count stays SEC-SSV-05 High + 01/03 Med; no NEW independent Med+. Reproducers re-stamped. See docs/audit/role-attack-composition-audit.md.'
+      actor: agent:attack-composition-audit

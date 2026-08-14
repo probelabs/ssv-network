@@ -1,0 +1,20 @@
+{
+  "candidate": "C7",
+  "skeptic": "S2",
+  "classification": "intended_design",
+  "severity": null,
+  "confidence": 0.92,
+  "evidence": [
+    "docs/FLOWS.md:629-644 — Removed Operator Detection table: different predicates (block==0, owner, isActive) documented as consistent; getSSVBurnRate uses owner!=0 because 'removed operators pass this but contribute zero fee (fee already zeroed)'; postconditions: owner preserved, all fees/snapshots zeroed",
+    "docs/SPEC.md:162-163 — operator.snapshot.block==0 && ethSnapshot.block==0 means removed (_resetOperatorState zeroed all fields except owner); skipped during cluster ops",
+    "docs/SPEC.md:134-135 — removed operators skipped on reactivation/migration; reduced coverage intentional; fees excluded from reactivation calc",
+    "contracts/libraries/OperatorLib.sol:249-250 comments: 'only update active operators (block != 0)'; 'removed operators have block == 0 and contribute their preserved index'",
+    "contracts/modules/SSVOperators.sol:356-366 _resetOperatorState intentionally leaves owner (and frozen index via not clearing index after pre-reset updateSnapshotSt) so historical identity and last settled index remain",
+    "contracts/libraries/OperatorLib.sol:125-136 ensureETHDefaults: first ETH touch sets ethSnapshot.block=block.number before optional ethFee=DEFAULT — fee never activated while block stays 0",
+    "contracts/modules/SSVOperators.sol:55-57 registerOperator sets owner, ethFee, and ethSnapshot.block together; executeOperatorFee (170-172) and reduceOperatorFee (202-212) only after checkOwner (requires a live block) and/or ensureETHDefaults",
+    "contracts/modules/SSVClusters.sol:218-230 withdraw uses the same ungated view-style index/fee loop as isLiquidatable — consistent with frozen-fee post-remove math",
+    "Operator owner is never assigned address(0) after register (only write: SSVOperators.sol:55); getBurnRate’s owner!=0 gate therefore never drops a live fee-bearing operator"
+  ],
+  "refutation_or_confirm": "REFUTE as novel defect. The three inclusion predicates are intentional (or at least co-designed) with removeOperator postconditions, not an accidental ACL-style inconsistency. Mutation paths correctly treat “active ETH operator” as ethSnapshot.block!=0 so they do not re-accrue or mutate removed operators; views may omit the block gate because ethFee is contractually zero after removal, making `(block-0)*0` and `+=0` safe; getBurnRate’s owner!=0 filter matches historical SSV burn-rate style and FLOWS explicitly notes removed ops still pass that check but add zero fee. Claiming a security bug from “three different predicates” ignores the documented invariant that makes them extensionally equal for burn contribution. Residual code-hygiene (unify gates) is style/maintainability, not an economically material liquidation hazard under current write paths.",
+  "realistic_reachability": "Design is fully live: every removeOperator leaves owner set, fees zero, blocks zero, index frozen; every liquidate/isLiquidatable/getBurnRate on mixed active+removed sets exercises the triple. Behavior matches FLOWS/SPEC expectations. Only a future regression that sets ethFee without setting ethSnapshot.block (or zeroes owner without zeroing fee) would resurrect a real divergence — that is a different bug to gate on review of new writers, not a present C7 exploit."
+}

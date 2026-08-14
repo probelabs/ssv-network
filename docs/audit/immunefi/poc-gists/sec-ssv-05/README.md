@@ -11,7 +11,7 @@
 | File | Purpose |
 |------|---------|
 | `README.md` | This file — setup and run instructions |
-| `sec-ssv-05-sticky-eb-phantom-vunits.test.ts` | Hardhat integration PoC (6 tests) |
+| `sec-ssv-05-sticky-eb-phantom-vunits.test.ts` | Hardhat integration PoC (8 tests) |
 
 Do **not** treat this gist as the full audit report or known-issue YAML. Attach the report/KI in the Immunefi form or keep them private outside the gist.
 
@@ -61,15 +61,17 @@ The test imports existing helpers under `test/setup/`, `test/common/`, and `test
 npx hardhat test test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
 ```
 
-**Expected:** **6 passing**.
+**Expected:** **8 passing**.
 
 ```text
 ✔ SSV bulkRemove leaves sticky clusterEB.vUnits when empty
 ✔ zero-value empty migrate accepted (not liquidatable at vc==0)
+✔ PARTIAL: SSV remove-one leaves sticky vUnits; migrate overstates deviation
 ✔ empty migrate injects full sticky vUnits as DAO/operator deviation
 ✔ WORST CASE: MAX_EB sticky units → phantom operator earnings without cluster collateral
 ✔ CONFIDENCE: phantom earnings withdraw drains shared ETH funded by victim cluster
 ✔ PRODUCTION E2E: legacy upgrade + real EB proof + distinct-operator victim + production withdrawal
+✔ PRODUCTION E2E PARTIAL: remove-one sticky + migrate overcharge + production withdraw
 ```
 
 ### One-liner (if gist files are already on disk)
@@ -98,7 +100,8 @@ cd /path/to/ssv-network && \
 
 1. **Harness:** SSV empty remove leaves sticky `clusterEB.vUnits`.
 2. **Harness:** `migrateClusterToETH{value:0}` allowed when `validatorCount == 0`.
-3. **Harness:** Full sticky units become DAO + operator deviation (no ETH validator count from empty migrate).
+3. **Harness PARTIAL:** remove-one leaves sticky; migrate overstates deviation
+4. **Harness:** Full sticky units become DAO + operator deviation (no ETH validator count from empty migrate).
 4. **Harness:** MAX_EB (`640_000` vUnits) phantom accrual with no cluster collateral for that window.
 5. **Harness:** Shared-pool drain via withdraw helper (same `CoreLib.transferBalance` pattern as production).
 6. **Production E2E:** pre-v2 SSV-scale operator fee (`OP_SSV_FEE_UNPACKED = 10e9`), real upgrade, real EB root, empty remove + migrate, **victim on a different operator set**, production `withdrawAllOperatorEarnings`.
@@ -117,3 +120,9 @@ cd /path/to/ssv-network && \
 
 Smart Contract · SSV Network proxy · impact **theft of unclaimed yield** (and optional temporary freeze of claims).  
 Program: https://immunefi.com/bug-bounty/ssvnetwork/scope/
+
+
+## Live mainnet (honest)
+
+- Empty path: fixed by hotfix modules (2026-05-06).
+- PARTIAL path: still open — companion suite `sec-ssv-05-partial-live-hotfix-bytecode.test.ts` etches live runtime codehashes.

@@ -1,0 +1,19 @@
+{
+  "candidate": "C4",
+  "skeptic": "S3",
+  "classification": "already_known",
+  "severity": null,
+  "confidence": 0.95,
+  "evidence": [
+    "docs/audit/signal-manual-checklist.md:79 — FP_SAFE disposition on SSVViews.sol:363: view-only `uint64(burnRate)` into PackedSSV wrap; misreport only if astronomical validators (not fund path)",
+    "docs/audit/role-signals-manual-review.md:114 — listed under 'Not recommended as new Med+ filings from sensors alone': View-only getBurnRateSSV uint64 wrap truncation under extreme validator counts",
+    "Liquidator / bot impact surface: ISSVViews exposes both isLiquidatableSSV (authoritative boolean used to mirror liquidateSSV) and getBurnRateSSV (optional rate for ETA/threshold UX)",
+    "contracts/modules/SSVClusters.sol:97-107: third-party liquidator success depends solely on ClusterLib.isLiquidatable after updateBalanceSSV — false burn-rate view cannot open ClusterNotLiquidatable bypass or block a truly liquidatable cluster",
+    "If a bot schedules liquidations from getBurnRateSSV alone (balance / burnRate blocks remaining), extreme truncation would wrap modulo 2^64 (not saturate), yielding garbage ETAs — still does not change when liquidateSSV succeeds; isLiquidatableSSV remains correct under same domain where cast is still exact",
+    "Within realistic domain, getBurnRateSSV return equals unpack((Σ op.fee + networkFee) * validatorCount) and matches the per-block component of isLiquidatable's threshold formula (threshold = minBlocks * that packed rate), so bots using either API agree until overflow fantasyland",
+    "Legacy SSV path is sunset-oriented (migrate to ETH, liquidateSSV, remove); new economic surface is ETH getBurnRate without this cast — reduces ongoing liquidator exposure to SSV view packaging",
+    "proof/sweeps/hazard-2026-07/verify/CANDIDATES.md C4 claim medium delayed-liq — same issue already closed as FP_SAFE / non-filing in role-signals review"
+  ],
+  "refutation_or_confirm": "REFUTE novelty and practical liquidator severity. Prior internal audit already classified the exact line (SSVViews getBurnRateSSV uint64 cast) as FP_SAFE view-only noise and explicitly advised against Med+ filings. Liquidator bots that matter for protocol safety must satisfy isLiquidatable inside liquidateSSV; that gate does not consult getBurnRateSSV. Using the view for off-chain burn estimates is optional UX: under all mainnet-plausible fee×validator products the cast is a pure no-op (value already fits uint64), so there is no systematic underreport that delays liquidations. Classification already_known + false operational impact — not real_novel.",
+  "realistic_reachability": "View is publicly callable; truncation branch is only theoretical at extreme V/fees. Liquidator false-safety (thinking cluster safe while isLiquidatable is true, or vice versa) does not occur in the non-overflow domain because both APIs share the same fee sum × validatorCount packed rate. On overflow domain, isLiquidatable reverts on checked mul while getBurnRateSSV may return a wrapped value — a bot that only used the broken view might mis-estimate, but on-chain liquidateSSV still uses isLiquidatable (revert vs true/false), and such params are not mainnet-reachable. No credible delayed-liquidation profit path from this cast."
+}

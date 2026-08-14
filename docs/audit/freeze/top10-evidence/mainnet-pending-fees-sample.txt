@@ -1,0 +1,18 @@
+# FULL SCAN operators 1..2300 (max owner id ~2287)
+# now=1784719223 (2026-07-22T11:20:23+00:00) block=25587933 upgrade=1776672000
+# declared=15 open_now=0 verdict=CODE_BUG_REAL; LIVE_EXECUTE_WINDOW_NONE_ON_FULL_SCAN
+{'id': 50, 'fee': 0, 'begin': 1700520263, 'end': 1701125063, 'classification': 'blocked_legacy_guard', 'begin_iso': '2023-11-20T22:44:23+00:00', 'end_iso': '2023-11-27T22:44:23+00:00'}
+{'id': 164, 'fee': 21040000000, 'begin': 1754900075, 'end': 1755504875, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-08-11T08:14:35+00:00', 'end_iso': '2025-08-18T08:14:35+00:00'}
+{'id': 165, 'fee': 21040000000, 'begin': 1754900027, 'end': 1755504827, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-08-11T08:13:47+00:00', 'end_iso': '2025-08-18T08:13:47+00:00'}
+{'id': 166, 'fee': 21040000000, 'begin': 1754899895, 'end': 1755504695, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-08-11T08:11:35+00:00', 'end_iso': '2025-08-18T08:11:35+00:00'}
+{'id': 167, 'fee': 21040000000, 'begin': 1754899931, 'end': 1755504731, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-08-11T08:12:11+00:00', 'end_iso': '2025-08-18T08:12:11+00:00'}
+{'id': 169, 'fee': 446160000000, 'begin': 1709417387, 'end': 1710022187, 'classification': 'blocked_legacy_guard', 'begin_iso': '2024-03-02T22:09:47+00:00', 'end_iso': '2024-03-09T22:09:47+00:00'}
+{'id': 190, 'fee': 0, 'begin': 1709770499, 'end': 1710375299, 'classification': 'blocked_legacy_guard', 'begin_iso': '2024-03-07T00:14:59+00:00', 'end_iso': '2024-03-14T00:14:59+00:00'}
+{'id': 283, 'fee': 229580000000, 'begin': 1749221255, 'end': 1749826055, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-06-06T14:47:35+00:00', 'end_iso': '2025-06-13T14:47:35+00:00'}
+{'id': 288, 'fee': 231490000000, 'begin': 1749221387, 'end': 1749826187, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-06-06T14:49:47+00:00', 'end_iso': '2025-06-13T14:49:47+00:00'}
+{'id': 695, 'fee': 1950000000, 'begin': 1782059399, 'end': 1782664199, 'classification': 'pass_guard_expired', 'begin_iso': '2026-06-21T16:29:59+00:00', 'end_iso': '2026-06-28T16:29:59+00:00'}
+{'id': 1131, 'fee': 143110000000, 'begin': 1748509727, 'end': 1749114527, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-05-29T09:08:47+00:00', 'end_iso': '2025-06-05T09:08:47+00:00'}
+{'id': 1132, 'fee': 101010000000, 'begin': 1748509811, 'end': 1749114611, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-05-29T09:10:11+00:00', 'end_iso': '2025-06-05T09:10:11+00:00'}
+{'id': 1133, 'fee': 101010000000, 'begin': 1748509859, 'end': 1749114659, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-05-29T09:10:59+00:00', 'end_iso': '2025-06-05T09:10:59+00:00'}
+{'id': 1302, 'fee': 994870000000, 'begin': 1736692475, 'end': 1737297275, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-01-12T14:34:35+00:00', 'end_iso': '2025-01-19T14:34:35+00:00'}
+{'id': 2022, 'fee': 511880000000, 'begin': 1758450791, 'end': 1759055591, 'classification': 'blocked_legacy_guard', 'begin_iso': '2025-09-21T10:33:11+00:00', 'end_iso': '2025-09-28T10:33:11+00:00'}

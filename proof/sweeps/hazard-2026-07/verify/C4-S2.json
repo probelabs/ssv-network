@@ -1,0 +1,19 @@
+{
+  "candidate": "C4",
+  "skeptic": "S2",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.92,
+  "evidence": [
+    "contracts/modules/SSVViews.sol:362-363: `uint128 burnRate = PackedSSV.unwrap(aggregateFee.add(networkFee)) * cluster.validatorCount` then `uint64(burnRate)` — truncation only if feeSum_packed * V > 2^64-1 ≈ 1.844e19",
+    "test/common/constants.ts:33,36,47: NETWORK_FEE SSV ≈ 3.8264e11 wei → packed NF = 38264 (÷ DEDUCTED_DIGITS=1e7); VALIDATORS_PER_OPERATOR_LIMIT=3000 bounds operator capacity and practical cluster.validatorCount",
+    "contracts/libraries/ValidatorLib.sol:14 MAX_OPERATORS_LENGTH=13 — max operators per cluster; fee sum is uint64-checked PackedSSV.add chain (0.8.24 reverts on sum overflow before the mul)",
+    "Numerical headroom (network-only): V_overflow > 2^64/38264 ≈ 4.8e14 validators — impossible vs uint32 field and 3000 ops limit",
+    "Numerical headroom (extreme paid ops): even feeSum_packed=1e12 (~10 SSV/block packed aggregate) needs V > 1.84e7 to truncate; at V=3000 need feeSum_packed ≳ 6.15e15 (~6.15e22 wei/block ≈ 61500 SSV/block) — far above any mainnet/historical SSV fee scale",
+    "contracts/libraries/ClusterLib.sol:50-52 isLiquidatable multiplies minBlocks*(burnRate+NF)*V as uint64: if feeSum*V already exceeds 2^64, then with minimumBlocksBeforeLiquidationSSV≫1 the liquidation product overflows first and reverts under checked arithmetic — opposite of silent underreport on the write path",
+    "C1 panel / docs residual: SSV uint64 products already classified parameter-bounded; same fee×validator domain applies here with one fewer minBlocks factor on the view intermediate",
+    "docs/audit/signal-manual-checklist.md:79 — prior FP_SAFE note: misreport only if astronomical validators (not fund path)"
+  ],
+  "refutation_or_confirm": "REFUTE as a realistic underreport hazard. The intermediate is computed in uint128 so the mul itself does not wrap; only the explicit uint64 cast can drop high bits. Under protocol-scale packed fees and validator counts (NF≈38264, V≤~3000, modest operator SSV fees post-legacy freeze of SSV fee mutation in v2), feeSum*V sits many orders of magnitude below 2^64. Reaching truncation requires either governance-absurd fee levels or validator counts outside operator limits. Even in that fantasy regime, ClusterLib.isLiquidatable would hit checked uint64 overflow on its larger product rather than silently accept a wrong threshold. Claim of systematic underreported burn enabling delayed liquidations fails the numerical bound.",
+  "realistic_reachability": "Not practically reachable on mainnet or hoodi-scale params. Example: 4 ops + NF at packed 1e6 each → product at V=3000 is 1.2e10 ≪ 1.84e19. Overflow of the cast would need feeSum*V ≳ 1.84e19; incompatible with VALIDATORS_PER_OPERATOR_LIMIT=3000 and observed SSV fee packing without first reverting earlier PackedSSV.add or isLiquidatable products. Residual only if DAO sets unbounded fees and raises validator limits far beyond current constants — out of current threat model for this candidate."
+}

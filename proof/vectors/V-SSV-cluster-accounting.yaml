@@ -1,0 +1,23 @@
+id: V-SSV-cluster-accounting
+title: Cluster balance-delta, input verification, derived snapshots, and fee accrual
+description: 'Hunt campaign for C7S1 cluster solvent accounting: saturating fee burns, on-chain fee inputs, snapshot CEI, packed accumulator bounds, partition updates.'
+priority: P0
+status: closed-null
+threat_model:
+    - U
+related_obligation_classes:
+    - accounting_delta_safe
+    - accounting_input_verified
+    - derived_state_consistency
+    - accrual_snapshot_before_state_update_reviewed
+    - accumulation_bounded
+    - protocol_accounting_invariants_preserved
+stacks:
+    - solidity
+    - evm
+close_note: 'Hunted C7S1 deposit/withdraw/liquidate/reactivate/migrate accounting: saturating fee burns, msg.value and stored-index inputs, snapshot-before-fee-update CEI, packed MaxValue/MaxPrecision caps, dual SSV/ETH partition updates. Unit+integration witnesses annotated; no NEW Med+ beyond tracked SEC-SSV-03/05 sticky-EB residuals owned by V-SSV-sticky-eb-empty closed-ki.'
+campaign_log:
+    - at: "2026-07-21T20:14:34Z"
+      status: closed-null
+      note: 'Hunted C7S1 deposit/withdraw/liquidate/reactivate/migrate accounting: saturating fee burns, msg.value and stored-index inputs, snapshot-before-fee-update CEI, packed MaxValue/MaxPrecision caps, dual SSV/ETH partition updates. Unit+integration witnesses annotated; no NEW Med+ beyond tracked SEC-SSV-03/05 sticky-EB residuals owned by V-SSV-sticky-eb-empty closed-ki.'
+      actor: agent

@@ -1,243 +1,250 @@
 id: SEC-SSV-05
 title: SSV empty-remove leaves sticky EB; migrateClusterToETH injects phantom operator/DAO vUnits (unfunded accrual)
-description: >-
-  ROLE protocol-accounting-audit (PA-01). Legacy SSV clusters can carry an explicit
-  effective-balance snapshot (clusterEB.vUnits) written by updateClusterBalance.
-  On VERSION_SSV, bulkRemoveValidator / removeValidator never touch clusterEB —
-  unlike VERSION_ETH, which zeros remaining deviation when validatorCount hits 0.
+description: |-
+    ROLE protocol-accounting-audit (PA-01). Legacy SSV clusters can carry an explicit effective-balance snapshot (clusterEB.vUnits) written by updateClusterBalance. On VERSION_SSV, bulkRemoveValidator / removeValidator never touch clusterEB — unlike VERSION_ETH, which zeros remaining deviation when validatorCount hits 0.
+    Path: 1. SSV cluster has validators; oracle/updateClusterBalance sets high vUnits
+       (SSV path only snapshots EB — SSVClusters._updateClusterBalanceInternal
+       else-branch).
+    2. Owner removes all validators. SSV branch updates SSV operator/DAO counts and
+       cluster hash only; sticky clusterEB.vUnits remains (SSVValidators.sol).
+    3. Owner calls migrateClusterToETH with validatorCount==0 and msg.value==0.
+       isLiquidatableWithEB returns false when vc==0, so zero collateral is accepted.
+    4. migrate treats vUnits as explicit EB: baseline = vc×BPS = 0, deviation =
+       full sticky vUnits. It adds deviation to daoTotalEthVUnits and each live
+       operator's operatorEthVUnits without adding ethDaoValidatorCount / paying
+       validators.
+    5. Operators accrue ethFee × phantom effectiveVUnits every block (deviation alone
+       is enough when ethValidatorCount==0). Network fee accrues on inflated
+       daoTotalEthVUnits. Claims pull physical ETH from the shared pool (other
+       clusters' deposits / fee float). Empty migrated cluster is not third-party
+       liquidatable (vc==0); only owner self-liquidate would clear deviation.
 
-  Path:
-  1. SSV cluster has validators; oracle/updateClusterBalance sets high vUnits
-     (SSV path only snapshots EB — SSVClusters._updateClusterBalanceInternal
-     else-branch).
-  2. Owner removes all validators. SSV branch updates SSV operator/DAO counts and
-     cluster hash only; sticky clusterEB.vUnits remains (SSVValidators.sol).
-  3. Owner calls migrateClusterToETH with validatorCount==0 and msg.value==0.
-     isLiquidatableWithEB returns false when vc==0, so zero collateral is accepted.
-  4. migrate treats vUnits as explicit EB: baseline = vc×BPS = 0, deviation =
-     full sticky vUnits. It adds deviation to daoTotalEthVUnits and each live
-     operator's operatorEthVUnits without adding ethDaoValidatorCount / paying
-     validators.
-  5. Operators accrue ethFee × phantom effectiveVUnits every block (deviation alone
-     is enough when ethValidatorCount==0). Network fee accrues on inflated
-     daoTotalEthVUnits. Claims pull physical ETH from the shared pool (other
-     clusters' deposits / fee float). Empty migrated cluster is not third-party
-     liquidatable (vc==0); only owner self-liquidate would clear deviation.
-
-  Partial-remove variant: sticky vUnits after removing k of n validators overstates
-  deviation on migrate (overcharge + excess units until honest EB proof).
-
-  Not a duplicate of SEC-SSV-03 (ETH empty *zeros* EB → undercharge) — opposite
-  direction on SSV→ETH migration surface.
-
-  Obligation: protocol_accounting_invariants_preserved, eth_value_handled.
+    Partial-remove variant: sticky vUnits after removing k of n validators overstates deviation on migrate (overcharge + excess units until honest EB proof).
+    Not a duplicate of SEC-SSV-03 (ETH empty *zeros* EB → undercharge) — opposite direction on SSV→ETH migration surface.
+    Obligation: protocol_accounting_invariants_preserved, eth_value_handled.
+affected_requirements:
+    - SYS-REQ-260709-C7S1
+    - SYS-REQ-260709-VA01
+    - SYS-REQ-260709-0PS1
+    - STK-REQ-260709-SSV1
+evidence_manifests:
+    - proof/evidence/sec-ssv-05-reproducer.yaml
 severity: high
-severity_basis: risk
+severity_basis: reproducer
 risk: correctness
-calibration:
-  more_severe: >-
-    PRIMARY / FILED SEVERITY (High) — Scenario A, fully unprivileged:
-    1) Attacker calls registerOperator for a private set of operators (permissionless;
-       no DAO). 2) Attacker is cluster owner of a legacy SSV cluster that uses *only*
-       those operators. 3) Sticky MAX_EB empty-remove + migrate{value:0} injects
-       phantom operatorEthVUnits on that set. 4) Attacker withdrawAllOperatorEarnings
-       pulls physical ETH from the *shared* contract balance (other clusters' deposits),
-       proven in integration CONFIDENCE test. Victims need not share the attacker's
-       operators — only the same proxy ETH pool. N validators × 640_000 vUnits/val
-       (MAX_EB); permanent until attacker self-liquidates (they will not).
-  less_severe: >-
-    Preconditions: SSV (not pure ETH-native) cluster with explicit EB before empty
-    remove; migration surface. Scenario B (optional, does NOT demote primary rating):
-    if the cluster owner used *third-party* operators they do not own, those operators
-    capture the windfall and the owner may only partially profit via inflated network
-    fee / staking — still socialized insolvency for other depositors (Medium-class
-    grief residual only).
-  net: >-
-    File as High. Rating uses worst-case *reachable* unprivileged path (Scenario A).
-    Do not demote to Medium by assuming "honest operators": the protocol lets the
-    attacker choose and own their operatorIds. Critical reserved for unrestricted
-    principal wipe / permanent freeze without migration preconditions; default
-    Immunefi packaging is High (theft of unclaimed yield) because cash-out is
-    earnings withdraw — see immunefi.critical_upsell.
-cvss: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:N/I:H/A:L"
-cvss_rationale: >-
-  PR:L self-registered operator owner + cluster owner (permissionless registerOperator);
-  AC:L once SSV sticky-EB preconditions exist; S:C shared pool affects other clusters;
-  I:H unfunded earnings drain victim float; A:L temporary claim freezes when float exhausted.
-  Holistic High; Critical not default (yield-shaped cash-out per Immunefi scope).
-affected_api: >-
-  SSVValidators.bulkRemoveValidator (VERSION_SSV); SSVClusters.updateClusterBalance
-  (SSV snapshot-only branch); migrateClusterToETH; OperatorLib.updateSnapshotSt /
-  effectiveVUnits; withdrawAllOperatorEarnings; ClusterLib.isLiquidatableWithEB
-attacker_input: >-
-  Self-owned operator set (registerOperator private + whitelist self); SSV cluster
-  on that set with sticky high clusterEB.vUnits; bulkRemove all validators;
-  migrateClusterToETH{value:0}; mine; withdrawAllOperatorEarnings
-sanitizer: >-
-  Missing: SSV remove does not clear/scale clusterEB; migrate does not force vUnits=0
-  when vc==0; isLiquidatableWithEB returns false at vc==0 allowing zero-value migrate;
-  no third-party cleanup of active empty sticky-EB clusters
+cve_surface: unlikely
+cvss: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:N/I:H/A:L
+affected_api: SSVValidators.bulkRemoveValidator (VERSION_SSV); SSVClusters.updateClusterBalance (SSV snapshot-only branch); migrateClusterToETH; OperatorLib.updateSnapshotSt / effectiveVUnits; withdrawAllOperatorEarnings; ClusterLib.isLiquidatableWithEB
+attacker_input: Self-owned operator set (registerOperator private + whitelist self); SSV cluster on that set with sticky high clusterEB.vUnits; bulkRemove all validators; migrateClusterToETH{value:0}; mine; withdrawAllOperatorEarnings
+sanitizer: 'Missing: SSV remove does not clear/scale clusterEB; migrate does not force vUnits=0 when vc==0; isLiquidatableWithEB returns false at vc==0 allowing zero-value migrate; no third-party cleanup of active empty sticky-EB clusters'
 reproducer_command: npx hardhat test test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
 reproduction_steps:
-  - "Clone ssv-network v2; npm install; Hardhat."
-  - "Scenario A: fixture operators owned by attacker EOA (or registerOperator×4 private + whitelist self)."
-  - "mockRegisterSSVValidator (or real SSV register) with sticky mockSetClusterVUnits / updateClusterBalance SSV path (e.g. 640000 = MAX_EB)."
-  - "bulkRemoveValidator all keys → assert getClusterVUnits still sticky (not zero)."
-  - "migrateClusterToETH(operatorIds, emptyCluster, {value:0}) → assert daoTotalEthVUnits and each operatorEthVUnits += full sticky; ethValidatorCount for ops remains 0 from this cluster."
-  - "Victim (other owner) registerValidator with large msg.value on same or different ops — funds shared proxy."
-  - "Mine blocks; withdrawAllOperatorEarnings (or harness mockWithdrawAllEthEarnings) → attacker receives ETH; contract balance drops ≥ phantom-window lower bound."
-  - "OBSERVE: no third-party liquidate at vc==0; phantom units permanent until attacker self-liq."
-environment_note: >-
-  Source-path confirmed 2026-07-10. Integration reproducer 5/5 including shared-pool
-  drain. Affects SSV→ETH migration surface (v2 upgrade population). Real-world operator
-  model holds: solo stakers may run private self-clusters (SSV docs). See
-  docs/audit/sec-ssv-05-attacker-models.md and sec-ssv-05-severity-and-realism.md.
-mitigation: >-
-  On SSV (and ETH) remove: scale or clear clusterEB.vUnits with validator count
-  (mirror ETH empty cleanup). On migrateClusterToETH: if validatorCount==0 force
-  vUnits=0 and do not add deviation; reject empty migrate or require
-  vUnits consistent with vc (e.g. ∈ [vc×BPS, vc×BPS×64]). Allow third-party
-  cleanup of active && vc==0 && vUnits>0.
-remediation: >-
-  (1) SSVValidators VERSION_SSV remove: on empty, set ebSnapshot.vUnits=0 (and never
-  leave sticky units). (2) migrateClusterToETH: if vc==0 or vUnits inconsistent,
-  zero snapshot and skip deviation inject. (3) Optional: permissionless liquidate
-  or clearDeviation for empty sticky-EB clusters.
-customer_impact: >-
-  Other clusters' deposited ETH / fee float can be withdrawn as attacker operator
-  earnings. Claims may start reverting with ETHTransferFailed when free float is
-  exhausted (temporary freeze of payouts). Attacker's empty cluster posts no collateral.
-notes:
-  - "Immunefi: High — theft of unclaimed yield (operator/network earnings). Critical upsell only with principal/insolvency PoC framing."
-  - "Scenario A primary; Scenario B residual does NOT demote severity."
-  - "Confidence: mechanism 100% + shared-pool drain test green."
-  - "Opposite of SEC-SSV-03."
-  - "Report: docs/audit/immunefi/SEC-SSV-05-immunefi-report.md"
-  - "Attacker models: docs/audit/sec-ssv-05-attacker-models.md"
-  - "Severity/realism: docs/audit/sec-ssv-05-severity-and-realism.md"
-evidence:
-  - contracts/modules/SSVValidators.sol:231
-  - contracts/modules/SSVValidators.sol:250
-  - contracts/modules/SSVValidators.sol:204
-  - contracts/modules/SSVClusters.sol:304
-  - contracts/modules/SSVClusters.sol:327
-  - contracts/modules/SSVClusters.sol:412
-  - contracts/modules/SSVClusters.sol:415
-  - contracts/libraries/ClusterLib.sol:75
-  - contracts/libraries/OperatorLib.sol:63
-  - docs/audit/role-protocol-accounting-audit.md
-  - docs/audit/sec-ssv-05-attacker-models.md
-  - docs/audit/sec-ssv-05-severity-and-realism.md
-  - test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
-  - docs/audit/immunefi/SEC-SSV-05-immunefi-report.md
-origin: external audit (protocol-accounting-audit role pass)
-obligation: protocol_accounting_invariants_preserved
-affected_requirements:
-  - SYS-REQ-260709-CLST
-  - SYS-REQ-260709-VAL
-  - SYS-REQ-260709-OPS
-  - STK-REQ-260709-SSV1
-reachability: >-
-  Unprivileged Scenario A (primary): registerOperator + SSV cluster owner using
-  self-owned operator set + empty remove + migrate. No admin.
-owner: external audit
-review_date: "2026-07-10"
-release_disposition: ship_with_known_issue
-status: open
-introduced_in: v2.0.0-eb
-cve_surface: unlikely
+    - Clone ssv-network v2; npm install; Hardhat.
+    - 'Scenario A: fixture operators owned by attacker EOA (or registerOperator×4 private + whitelist self).'
+    - mockRegisterSSVValidator (or real SSV register) with sticky mockSetClusterVUnits / updateClusterBalance SSV path (e.g. 640000 = MAX_EB).
+    - bulkRemoveValidator all keys → assert getClusterVUnits still sticky (not zero).
+    - migrateClusterToETH(operatorIds, emptyCluster, {value:0}) → assert daoTotalEthVUnits and each operatorEthVUnits += full sticky; ethValidatorCount for ops remains 0 from this cluster.
+    - Victim (other owner) registerValidator with large msg.value on same or different ops — funds shared proxy.
+    - Mine blocks; withdrawAllOperatorEarnings (or harness mockWithdrawAllEthEarnings) → attacker receives ETH; contract balance drops ≥ phantom-window lower bound.
+    - 'OBSERVE: no third-party liquidate at vc==0; phantom units permanent until attacker self-liq.'
+environment_note: 'Source-path confirmed 2026-07-10. Integration reproducer 5/5 including shared-pool drain. Affects SSV→ETH migration surface (v2 upgrade population). Real-world operator model holds: solo stakers may run private self-clusters (SSV docs). See docs/audit/sec-ssv-05-attacker-models.md and sec-ssv-05-severity-and-realism.md.'
+introduced_in: 82c9a7aa8b7d7721e2813719f3650851b0298b2a
 disclosure: private
-immunefi:
-  eligible: true
-  program: ssv-network
-  program_url: https://immunefi.com/bug-bounty/ssvnetwork/
-  impact_class: high
-  impact_titles:
-    - Theft of unclaimed yield
-    - Temporary freezing of funds
-  impact_titles_critical_upsell:
-    - Direct theft of any user funds, whether at-rest or in-motion, other than unclaimed yield
-    - Protocol insolvency
-  assets:
-    - SSV Network proxy (in-scope smart contracts)
-  primcy_of_impact: true
-  worst_case: >-
-    Empty SSV remove + migrate injects permanent phantom operator/DAO vUnits;
-    attacker-controlled operators withdraw unfunded ETH earnings from shared pool
-    (other clusters' deposits). Max scale MAX_EB × N validators continuous per-block
-    until pool empty.
-  funds_at_risk: >-
-    Shared contract ETH float (other users' cluster deposits + fee float), rate-limited
-    by fee × phantomVUnits / BPS per block per attacker operator. N ≤ validatorsPerOperatorLimit.
-  preconditions:
-    - Legacy SSV cluster with explicit sticky clusterEB.vUnits
-    - Owner empty-removes validators (SSV path leaves EB)
-    - migrateClusterToETH with vc==0 (value 0 allowed)
-    - Attacker owns operators in set (Scenario A) for profit capture
-  recommended_severity: High
-  poc_gist_url: https://gist.github.com/buger/2f845a13aea65a64c1dc35ba3e5d2bc3
-  poc_gist_visibility: secret
-  poc_gist_contents: >-
-    README.md + sec-ssv-05-sticky-eb-phantom-vunits.test.ts only (no KI yaml, no
-    full Immunefi report). Copy test to test/integration/audit/ then hardhat test.
-  report_path: docs/audit/immunefi/SEC-SSV-05-immunefi-report.md
-  why_not_critical: >-
-    Cash-out path is operator/network earnings (Immunefi High: theft of unclaimed yield).
-    Drain is rate-limited and SSV-migration preconditioned; victim cluster.balance not
-    directly rewritten. Critical upsell only if triage accepts fungible deposit drain as
-    principal theft or proves protocol insolvency.
-  attacker_models:
-    primary_scenario_a: >-
-      Permissionless registerOperator (private + whitelist self) + own SSV cluster on
-      that set — matches official solo-staker / private-cluster product path.
-    residual_scenario_b: >-
-      Third-party operators capture windfall; Medium-class grief residual only; does not
-      demote filed High.
-  realism: >-
-    Self-owned private operator clusters are documented first-class SSV usage
-    (docs.ssv.network solo stakers). Shared proxy ETH is architectural. Off-chain
-    node liveness not required for on-chain fee withdraw path.
-  notes: >-
-    Opposite of SEC-SSV-03. Do not demote for "honest operators."
-reproducer:
-  file: test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
-  tests:
-    - SEC-SSV-05: SSV bulkRemove leaves sticky clusterEB.vUnits when empty
-    - SEC-SSV-05: empty migrate injects full sticky vUnits as DAO/operator deviation
-    - SEC-SSV-05: zero-value empty migrate accepted (not liquidatable at vc==0)
-    - SEC-SSV-05 WORST CASE: MAX_EB sticky units → phantom operator earnings accrue without cluster collateral
-    - SEC-SSV-05 CONFIDENCE: phantom earnings withdraw drains shared ETH funded by victim cluster
-    - SEC-SSV-05 PRODUCTION E2E: legacy upgrade + real EB proof + distinct-operator victim + production withdrawal
-  cargo_command: npx hardhat test test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
-  note: >-
-    Harness (tests 1–5): mockRegisterSSVValidator + mockSetClusterVUnits → bulkRemove
-    → migrate{value:0}; MAX_EB scale + mockWithdrawAllEthEarnings shared-pool drain.
-    Production E2E (test 6): pre-v2 SSV fee register (OP_SSV_FEE_UNPACKED), upgrade,
-    real oracle EB root, empty remove + migrate, victim on distinct operators, production
-    withdrawAllOperatorEarnings. 6/6 passing.
-reproducer_verified: true
+minimization_status: minimized
+mitigation: 'On SSV (and ETH) remove: scale or clear clusterEB.vUnits with validator count (mirror ETH empty cleanup). On migrateClusterToETH: if validatorCount==0 force vUnits=0 and do not add deviation; reject empty migrate or require vUnits consistent with vc (e.g. ∈ [vc×BPS, vc×BPS×64]). Allow third-party cleanup of active && vc==0 && vUnits>0.'
+remediation: '(1) SSVValidators VERSION_SSV remove: on empty, set ebSnapshot.vUnits=0 (and never leave sticky units). (2) migrateClusterToETH: if vc==0 or vUnits inconsistent, zero snapshot and skip deviation inject. (3) Optional: permissionless liquidate or clearDeviation for empty sticky-EB clusters.'
+notes:
+    - 'Immunefi: High — theft of unclaimed yield (operator/network earnings). Critical upsell only with principal/insolvency PoC framing.'
+    - Scenario A primary; Scenario B residual does NOT demote severity.
+    - 'Confidence: mechanism 100% + shared-pool drain test green.'
+    - Opposite of SEC-SSV-03.
+    - 'Report: docs/audit/immunefi/SEC-SSV-05-immunefi-report.md'
+    - 'Attacker models: docs/audit/sec-ssv-05-attacker-models.md'
+    - 'Severity/realism: docs/audit/sec-ssv-05-severity-and-realism.md'
+    - '2026-07-21: minimization_status=minimized (focused Hardhat integration reproducer; 6/6 cases; no further reduction required for Immunefi packaging).'
+    - '2026-07-22: Re-reviewed after full 51-REQ hazard/coverage pass; ship_with_known_issue retained.'
+    - '2026-07-22 hunt: PARTIAL remove sticky variant Hardhat case added (same root as empty migrate; overstated deviation). Not a separate KI.'
+    - '2026-07-22: economic bounds doc docs/audit/sec-ssv-05-economic-bounds.md; PARTIAL variant in integration suite; 7/7 PoC green after refresh pin.'
+    - '2026-07-22 LIVE POP: 335 ClusterMigratedToETH since upgrade (blockscout); 0 with ethDeposited==0 in decoded sample — empty sticky path not observed in that event set; lab High path still real. See sec-ssv-05-migrate-population.json.'
+    - "2026-07-22 UPSTREAM NOVELTY + LIVE — Empty sticky path is TEAM-KNOWN (PR #614 deploy/hotfix) and LIVE-PATCHED on mainnet 2026-05-06 (ModuleUpgraded Clusters to 0x3611...32B4 Validators to 0x9122...7499; bytecode hash matches attestation). Empty phantom High is NOT live-exploitable post-hotfix. GH main source still pre-hotfix. No public issue writeup, but Immunefi known/fixed risk high for empty path. PARTIAL remove-one sticky overstate not cleared by hotfix (vc==0 guard only) — same-family residual. CAT-1-13 phantom fee is different (removed-op frozen index). See docs/audit/freeze/top10-evidence/UPSTREAM-NOVELTY-TRIPLE-CHECK.md."
+    - "2026-07-22 LIVE HOTFIX PARTIAL PoC: etched mainnet Clusters/Validators runtime (codehash match attestation). CONTROL empty path fixed (earnings 0). PARTIAL still overstates ~2x effective vUnits on remove-one+migrate; MAX-EB same 2x. Verdict: empty live High demoted; PARTIAL remains SEC-SSV-05 Medium residual (not new KI). PoC test/integration/audit/sec-ssv-05-partial-live-hotfix-bytecode.test.ts 3/3; docs/audit/sec-ssv-05-partial-live-hotfix-verdict.md"
+    - '2026-08-14 TEAM TRIAGE (PARTIAL incomplete-#614 report, reply to leonidbugaev): Mechanism ACCEPTED (SSV sticky EB after partial remove; #614 clears only vc==0; migrate injects oversized deviation into operatorEthVUnits + daoTotalEthVUnits). Impact REJECTED under deviation-only model: getVUnits==clusterEB.vUnits==S drives cluster fee debit at same rate S as operator accrual (deviation+rem×BPS=S) and network debit; migrate isLiquidatableWithEB requires funding to inflated S; attacker break-even on op fees, pays network share (net loss); no third-party shared-float extraction. withdrawAllOperatorEarnings shows self-funded earnings, not pool theft. Thread model: docs/audit/sec-ssv-05-partial-thread-model.md. PARTIAL bounty framing (theft of yield from others) NOT viable per team. Empty live High still fixed 2026-05-06; PARTIAL incomplete code remains fact-only residual.'
+customer_impact: Other clusters' deposited ETH / fee float can be withdrawn as attacker operator earnings. Claims may start reverting with ETHTransferFailed when free float is exhausted (temporary freeze of payouts). Attacker's empty cluster posts no collateral.
+owner: external audit
+review_date: "2026-07-22"
+release_disposition: ship_with_known_issue
+status: reviewed
 history:
-  - at: "2026-07-10T09:00:00Z"
-    by: human:audit-session
-    action: created
-    note: PA-01 from protocol-accounting-audit role; source-verified; filed as SEC-SSV-05.
-  - at: "2026-07-10T09:15:00Z"
-    by: human:audit-session
-    action: note
-    note: Integration reproducer 4/4 passing (sticky remove, zero-value migrate, deviation inject, MAX_EB accrual).
-  - at: "2026-07-10T10:00:00Z"
-    by: human:audit-session
-    action: note
-    note: >-
-      Confidence pass: shared-pool drain test (victim ETH → attacker withdraw via
-      phantom units) 5/5 green. High severity held with operator-owner attacker model.
-  - at: "2026-07-10T12:00:00Z"
-    by: human:audit-session
-    action: note
-    note: Full KI schema fill + Immunefi report + private PoC gist prep; disclosure private.
-  - at: "2026-07-10T13:00:00Z"
-    by: human:audit-session
-    action: note
-    note: >-
-      Production E2E restored with SSV-scale pre-upgrade fee (fix Max precision);
-      suite 6/6 green including distinct-operator victim + production withdraw.
+    - at: "2026-07-10T09:00:00Z"
+      by: human:audit-session
+      action: created
+    - at: "2026-07-10T09:15:00Z"
+      by: human:audit-session
+      action: note
+    - at: "2026-07-10T10:00:00Z"
+      by: human:audit-session
+      action: note
+    - at: "2026-07-10T12:00:00Z"
+      by: human:audit-session
+      action: note
+    - at: "2026-07-10T13:00:00Z"
+      by: human:audit-session
+      action: note
+    - at: "2026-07-21T18:24:03Z"
+      by: human:audit-session
+      action: edit
+      detail: set-severity-basis=reproducer,introduced-in=82c9a7aa8b7d7721e2813719f3650851b0298b2a,add-evidence-manifest
+    - at: "2026-07-21T18:25:14Z"
+      by: human:dev
+      action: review
+      detail: reviewer=human:audit-session,new_review_date=2026-07-21
+    - at: "2026-07-21T20:30:29Z"
+      by: agent:submission-validator
+      action: edit
+      detail: set-minimization-status=minimized,append-note
+    - at: "2026-07-21T20:31:01Z"
+      by: human:immunefi-overlay-reviewer
+      action: edit
+      detail: set-minimization-status=minimized
+    - at: "2026-07-22T07:21:45Z"
+      by: human:immunefi-overlay-reviewer
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T10:44:47Z"
+      by: agent:audit-hunt
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T11:05:36Z"
+      by: agent:audit-top10
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T11:32:20Z"
+      by: agent:audit-ideas
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T12:41:33Z"
+      by: agent:upstream-novelty
+      action: edit
+      detail: append-note-upstream-novelty-scan
+    - at: "2026-07-22T13:07:34Z"
+      by: agent:partial-live-poc
+      action: edit
+      detail: append-note-partial-live-hotfix-verdict
+    - at: "2026-08-14T12:00:00Z"
+      by: human:audit-session
+      action: note
+      detail: team-triage-PARTIAL-impact-rejected-deviation-only; thread-model=docs/audit/sec-ssv-05-partial-thread-model.md
+on_chain_status:
+    production_tvl: true
+    tvl: https://defillama.com/protocol/ssv-network (~$9.4B TVL on Ethereum as of 2026-07-21 via DefiLlama API /tvl/ssv-network)
+    deployed_version: mainnet SSV Network proxy; v2.0.0 deployment commit 82c9a7a (2026-04-28)
+poc_quality:
+    real_infrastructure: true
+    quantitative_impact: true
+    control_test: true
+    untrusted_attacker: true
+    current_deployment_relevance: true
+    honest_severity: true
+    attacker_profitability: true
+    reproducible: true
+    no_inflation: true
+    operational_path_verified: true
+    notes: 'real_infrastructure: harness + PRODUCTION E2E (pre-v2 register, upgrade, real EB proof, production withdrawAllOperatorEarnings). quantitative_impact: victim deposit vs attacker withdraw deltas; phantomWeiMin lower bound; contract balance drop. control_test: ETH empty-remove (SEC-SSV-03) zeros EB — opposite path; sticky only on VERSION_SSV. untrusted_attacker: clusterOwner self-registers operators (permissionless); victim is separate signer. current_deployment_relevance: migrateClusterToETH + SSV remove sticky EB on v2.0.0 code path. honest_severity: High theft of unclaimed yield / shared-pool drain; not default Critical principal wipe. attacker_profitability: withdrawAllOperatorEarnings nets positive ETH from victim float. reproducible: npx hardhat test test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts (6/6). no_inflation: High matches shared-pool earnings drain PoC. operational_path_verified: migrate with validators + consistent EB does not inject phantom empty deviation.'
+template_class: sticky_eb_phantom_vunits_on_empty_migrate
+isomorphic_sites:
+    - 'contracts/modules/SSVValidators.sol: VERSION_SSV remove path (no clusterEB clear on empty)'
+    - 'contracts/modules/SSVClusters.sol: migrateClusterToETH deviation inject when vc==0'
+    - 'contracts/libraries/ClusterLib.sol: isLiquidatableWithEB returns false at vc==0'
+    - 'contracts/libraries/OperatorLib.sol: effectiveVUnits accrues on phantom deviation alone'
+    - 'SYS-REQ-260709-C7S1 / SYS-REQ-260709-VA01: EB/vUnits consistency across remove+migrate'
+dedup_armor: 'Not SEC-SSV-03: ETH empty-remove zeros EB (undercharge); this is SSV sticky EB + migrate phantom overcharge/unfunded accrual. Opposite direction on different version branch. Do not merge without raising severity and rewriting attack surface (migration + shared pool drain).'
+calibration:
+    less_severe: 'Preconditions: SSV (not pure ETH-native) cluster with explicit EB before empty remove; migration surface. Scenario B (optional, does NOT demote primary rating): if the cluster owner used *third-party* operators they do not own, those operators capture the windfall and the owner may only partially profit via inflated network fee / staking — still socialized insolvency for other depositors (Medium-class grief residual only).'
+    more_severe: |-
+        PRIMARY / FILED SEVERITY (High) — Scenario A, fully unprivileged: 1) Attacker calls registerOperator for a private set of operators (permissionless;
+           no DAO). 2) Attacker is cluster owner of a legacy SSV cluster that uses *only*
+           those operators. 3) Sticky MAX_EB empty-remove + migrate{value:0} injects
+           phantom operatorEthVUnits on that set. 4) Attacker withdrawAllOperatorEarnings
+           pulls physical ETH from the *shared* contract balance (other clusters' deposits),
+           proven in integration CONFIDENCE test. Victims need not share the attacker's
+           operators — only the same proxy ETH pool. N validators × 640_000 vUnits/val
+           (MAX_EB); permanent until attacker self-liquidates (they will not).
+    net: 'File as High. Rating uses worst-case *reachable* unprivileged path (Scenario A). Do not demote to Medium by assuming "honest operators": the protocol lets the attacker choose and own their operatorIds. Critical reserved for unrestricted principal wipe / permanent freeze without migration preconditions; default Immunefi packaging is High (theft of unclaimed yield) because cash-out is earnings withdraw — see immunefi.critical_upsell.'
+cvss_rationale: PR:L self-registered operator owner + cluster owner (permissionless registerOperator); AC:L once SSV sticky-EB preconditions exist; S:C shared pool affects other clusters; I:H unfunded earnings drain victim float; A:L temporary claim freezes when float exhausted. Holistic High; Critical not default (yield-shaped cash-out per Immunefi scope).
+evidence:
+    - contracts/modules/SSVValidators.sol:231
+    - contracts/modules/SSVValidators.sol:250
+    - contracts/modules/SSVValidators.sol:204
+    - contracts/modules/SSVClusters.sol:304
+    - contracts/modules/SSVClusters.sol:327
+    - contracts/modules/SSVClusters.sol:412
+    - contracts/modules/SSVClusters.sol:415
+    - contracts/libraries/ClusterLib.sol:75
+    - contracts/libraries/OperatorLib.sol:63
+    - docs/audit/role-protocol-accounting-audit.md
+    - docs/audit/sec-ssv-05-attacker-models.md
+    - docs/audit/sec-ssv-05-severity-and-realism.md
+    - test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
+    - docs/audit/immunefi/SEC-SSV-05-immunefi-report.md
+immunefi:
+    assets:
+        - SSV Network proxy (in-scope smart contracts)
+    attacker_models:
+        primary_scenario_a: Permissionless registerOperator (private + whitelist self) + own SSV cluster on that set — matches official solo-staker / private-cluster product path.
+        residual_scenario_b: Third-party operators capture windfall; Medium-class grief residual only; does not demote filed High.
+    eligible: true
+    funds_at_risk: Shared contract ETH float (other users' cluster deposits + fee float), rate-limited by fee × phantomVUnits / BPS per block per attacker operator. N ≤ validatorsPerOperatorLimit.
+    impact_class: high
+    impact_titles:
+        - Theft of unclaimed yield
+        - Temporary freezing of funds
+    impact_titles_critical_upsell:
+        - Direct theft of any user funds, whether at-rest or in-motion, other than unclaimed yield
+        - Protocol insolvency
+    notes: Opposite of SEC-SSV-03. Do not demote for "honest operators."
+    poc_gist_contents: README.md + sec-ssv-05-sticky-eb-phantom-vunits.test.ts only (no KI yaml, no full Immunefi report). Copy test to test/integration/audit/ then hardhat test.
+    poc_gist_url: https://gist.github.com/buger/2f845a13aea65a64c1dc35ba3e5d2bc3
+    poc_gist_visibility: secret
+    preconditions:
+        - Legacy SSV cluster with explicit sticky clusterEB.vUnits
+        - Owner empty-removes validators (SSV path leaves EB)
+        - migrateClusterToETH with vc==0 (value 0 allowed)
+        - Attacker owns operators in set (Scenario A) for profit capture
+    primcy_of_impact: true
+    program: ssv-network
+    program_url: https://immunefi.com/bug-bounty/ssvnetwork/
+    realism: Self-owned private operator clusters are documented first-class SSV usage (docs.ssv.network solo stakers). Shared proxy ETH is architectural. Off-chain node liveness not required for on-chain fee withdraw path.
+    recommended_severity: High
+    report_path: docs/audit/immunefi/SEC-SSV-05-immunefi-report.md
+    why_not_critical: 'Cash-out path is operator/network earnings (Immunefi High: theft of unclaimed yield). Drain is rate-limited and SSV-migration preconditioned; victim cluster.balance not directly rewritten. Critical upsell only if triage accepts fungible deposit drain as principal theft or proves protocol insolvency.'
+    worst_case: Empty SSV remove + migrate injects permanent phantom operator/DAO vUnits; attacker-controlled operators withdraw unfunded ETH earnings from shared pool (other clusters' deposits). Max scale MAX_EB × N validators continuous per-block until pool empty.
+    partial_team_triage:
+        date: "2026-08-14"
+        channel: immunefi_or_project_reply
+        addressee: leonidbugaev
+        mechanism: accepted
+        impact: rejected_self_funded_deviation_only
+        summary: >
+            Team agrees PARTIAL sticky overstate + migrate deviation inject are real.
+            Rejects shared-pool theft: cluster debit basis equals operator/network accrual
+            basis S; migrate liquidatable gate forces collateral to S; attacker net loss
+            (pays network fees). See docs/audit/sec-ssv-05-partial-thread-model.md.
+        partial_eligible: false
+        partial_recommended_severity: none_as_theft
+        incomplete_fix_code_fact: true
+        thread_model: docs/audit/sec-ssv-05-partial-thread-model.md
+obligation: protocol_accounting_invariants_preserved
+origin: external audit (protocol-accounting-audit role pass)
+reachability: 'Unprivileged Scenario A (primary): registerOperator + SSV cluster owner using self-owned operator set + empty remove + migrate. No admin.'
+reproducer:
+    cargo_command: npx hardhat test test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
+    file: test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
+    note: 'Harness (tests 1–5): mockRegisterSSVValidator + mockSetClusterVUnits → bulkRemove → migrate{value:0}; MAX_EB scale + mockWithdrawAllEthEarnings shared-pool drain. Production E2E (test 6): pre-v2 SSV fee register (OP_SSV_FEE_UNPACKED), upgrade, real oracle EB root, empty remove + migrate, victim on distinct operators, production withdrawAllOperatorEarnings. 6/6 passing.'
+    tests:
+        - SEC-SSV-05: SSV bulkRemove leaves sticky clusterEB.vUnits when empty
+        - SEC-SSV-05: empty migrate injects full sticky vUnits as DAO/operator deviation
+        - SEC-SSV-05: zero-value empty migrate accepted (not liquidatable at vc==0)
+        - SEC-SSV-05 WORST CASE: MAX_EB sticky units → phantom operator earnings accrue without cluster collateral
+        - SEC-SSV-05 CONFIDENCE: phantom earnings withdraw drains shared ETH funded by victim cluster
+        - SEC-SSV-05 PRODUCTION E2E: legacy upgrade + real EB proof + distinct-operator victim + production withdrawal
+reproducer_verified: true

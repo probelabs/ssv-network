@@ -1,0 +1,54 @@
+component: staking
+variables:
+    - name: cssv_staking_conserved
+      type: bool
+      direction: output
+      description: cSSV mint burn rewards conserve underlying SSV value
+    - name: minimal_stake_amount
+      type: int
+      direction: input
+      description: 'MINIMAL_STAKING_AMOUNT: minimum SSV wei accepted by stake()'
+      range:
+        max: 1e+09
+        min: 1e+09
+      proof_auxiliary: true
+      proof_auxiliary_reason: Protocol constant domain bound for solver/gap context; not a FRETish free variable of cssv_staking_conserved
+    - name: reward_precision
+      type: int
+      direction: internal
+      description: PRECISION (1e18) used in accEthPerShare fixed-point reward index
+      range:
+        max: 1e+18
+        min: 1e+18
+      proof_auxiliary: true
+      proof_auxiliary_reason: Protocol constant domain bound for solver/gap context; not a FRETish free variable of cssv_staking_conserved
+    - name: eth_deducted_digits
+      type: int
+      direction: internal
+      description: ETH_DEDUCTED_DIGITS (1e5) packing scale for ETH fee/reward amounts
+      range:
+        max: 100000
+        min: 100000
+      proof_auxiliary: true
+      proof_auxiliary_reason: Protocol constant domain bound for solver/gap context; not a FRETish free variable of cssv_staking_conserved
+    - name: max_pending_unstake_requests
+      type: int
+      direction: input
+      description: MAX_PENDING_REQUESTS cap on withdrawalRequests length per user
+      range:
+        max: 2000
+        min: 2000
+      proof_auxiliary: true
+      proof_auxiliary_reason: Protocol constant domain bound for solver/gap context; not a FRETish free variable of cssv_staking_conserved
+    - name: stake_unstake_lifecycle
+      type: bool
+      direction: output
+      description: True when stake, requestUnstake, and withdrawUnlocked conserve SSV/cSSV under cooldown rules
+    - name: eth_rewards_claim_settled
+      type: bool
+      direction: output
+      description: True when claimEthRewards, syncFees, and onCSSVTransfer settle pending ETH rewards fairly
+
+independence:
+    declared: true
+    reason: "Bool FRETish atoms on staking SYS-REQs are intentionally independent output predicates (separate product surfaces); pairwise Lustre-style consistency does not apply across disjoint single-atom guarantees."

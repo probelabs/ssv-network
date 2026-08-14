@@ -28,6 +28,44 @@ describe("SSVOperators function `declareOperatorFee()`", async () => {
   const deployOperatorsWithTightMaxFee = async () =>
     ssvOperatorsHarnessFixture(connection, MINIMAL_OPERATOR_ETH_FEE);
 
+  // SYS-REQ-260709-0PS1:parameter_boundary_safe:nominal
+  // SYS-REQ-260709-0PS1:parameter_boundary_safe:review
+  // SYS-REQ-260709-0PS1:semi_trusted_bound_enforced:nominal
+  // Review record: proof/reviews/REVIEW-11.yaml (operator fee declare/execute bounds)
+// MCDC SYS-REQ-260722-FEE1: operator_fee_lifecycle_valid=T => TRUE
+// SYS-REQ-260722-FEE1:access_control_state_mutation:nominal
+// SYS-REQ-260722-FEE1:access_denied:nominal
+// SYS-REQ-260722-FEE1:block_dependence_audited:nominal
+// SYS-REQ-260722-FEE1:boundary:nominal
+// SYS-REQ-260722-FEE1:error_handling:nominal
+// SYS-REQ-260722-FEE1:nominal:nominal
+// SYS-REQ-260722-FEE1:overflow_safety:nominal
+// SYS-REQ-260722-FEE1:parameter_boundary_safe:nominal
+// SYS-REQ-260722-FEE1:parameter_boundary_safe:review
+// SYS-REQ-260722-FEE1:semi_trusted_bound_enforced:nominal
+// SYS-REQ-260722-FEE1:state_transition_preconditions_reviewed:nominal
+  // Verifies: SW-REQ-260722-XPB1
+  // MCDC SW-REQ-260722-XPB1: operator_snapshot_math_sound=F => FALSE
+// STK-REQ-260722-0PR1:state_transition_preconditions_reviewed:negative
+// SW-REQ-260722-XPB1:state_transition_preconditions_reviewed:negative
+// SW-REQ-260722-XPS1:state_transition_preconditions_reviewed:negative
+// SYS-REQ-260722-FEE1:state_transition_preconditions_reviewed:negative
+// SYS-REQ-260722-REG1:state_transition_preconditions_reviewed:negative
+  // SW-REQ-260722-XPB1:error_handling:negative
+  // Verifies: SW-REQ-260722-XPS1
+  // MCDC SW-REQ-260722-XPS1: operator_lifecycle_implemented=F => FALSE
+  // SW-REQ-260722-XPS1:accounting_input_verified:negative
+  // SW-REQ-260722-XPS1:erc20_value_conserved:negative
+  // SW-REQ-260722-XPS1:error_handling:negative
+  // SW-REQ-260722-XPS1:parameter_boundary_safe:negative
+  // Verifies: STK-REQ-260722-0PR1
+  // STK-REQ-260722-0PR1:erc20_value_conserved:negative
+  // STK-REQ-260722-0PR1:error_handling:negative
+  // STK-REQ-260722-0PR1:parameter_boundary_safe:negative
+  // Verifies: SYS-REQ-260722-FEE1
+  // MCDC SYS-REQ-260722-FEE1: operator_fee_lifecycle_valid=F => FALSE
+  // SYS-REQ-260722-FEE1:error_handling:negative
+  // SYS-REQ-260722-FEE1:parameter_boundary_safe:negative
   it("Declares operator fee within allowed limits and emits event", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsFixture);
 
@@ -64,6 +102,8 @@ describe("SSVOperators function `declareOperatorFee()`", async () => {
     await expect(operators.declareOperatorFee(1, 10_000_000)).to.be.revertedWithCustomError(operators, Errors.FEE_TOO_LOW);
   });
 
+  // SYS-REQ-260709-0PS1:parameter_boundary_safe:negative
+  // SYS-REQ-260709-0PS1:semi_trusted_bound_enforced:nominal
   it("Is reverted with 'FeeTooHigh' when declaring above max fee", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsWithTightMaxFee);
 
@@ -106,6 +146,8 @@ describe("SSVOperators function `declareOperatorFee()`", async () => {
     );
   });
 
+  // SYS-REQ-260709-0PS1:parameter_boundary_safe:negative
+  // SYS-REQ-260709-0PS1:semi_trusted_bound_enforced:nominal
   it("Is reverted with 'FeeExceedsIncreaseLimit' when increasing fee beyond allowed percentage", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsFixture);
     

@@ -1,0 +1,28 @@
+id: REVIEW-4
+kind: spec_conformance
+reviewer: agent:spec-review-conformance
+reviewed_at: "2026-07-21T19:24:16Z"
+subject: INT-REQ-260709-M7B2
+decision: approved
+comment: |-
+    FRETish always-satisfy value_transfer_checked models the modules↔libraries value-transfer interface (caller/consumer=clusters [and operators via same CoreLib path], callee/producer=libraries).
+
+    PRODUCER (libraries): CoreLib.transferBalance always reverts ETHTransferFailed when low-level call returns !success; transferTokenBalance reverts TokenTransferFailed when ERC20.transfer returns false — no silent-loss branch. PackingLib._pack rejects MaxValueExceeded and MaxPrecisionExceeded before uint64 narrow. SSVReentrancyGuardLib._nonReentrantBefore reverts ReentrancyGuardReentrantCall if status==ENTERED then sets ENTERED; _nonReentrantAfter restores NOT_ENTERED; nonReentrant modifier wraps external value paths.
+
+    CONSUMER (modules): SSVClusters.withdraw/liquidate and SSVOperators.withdrawOperatorEarnings invoke CoreLib only after CEI balance deductions under nonReentrant; packing is used when converting withdraw amounts to PackedETH/PackedSSV. Integration witness on operator ETH earnings withdrawal exercises the module→CoreLib boundary; packedLib unit tests witness T (identity pack/unpack) and F (MaxValueExceeded) rows; reentrancy unit test asserts reenterSucceeded=false (negative for reentrancy_protected).
+
+    Formula models the always-safe transfer/pack/guard contract at the library boundary rather than module-specific fee accounting (owned by XF01/C7S1/0PS1). No amount>0 early-return gate exists in helpers (zero transfers allowed), so the FRETish does not invent a false precondition. Condition-complete for the library guarantees named by value_transfer_checked.
+citations:
+    - contracts/libraries/CoreLib.sol:35@transferBalance
+    - contracts/libraries/CoreLib.sol:49@transferTokenBalance
+    - contracts/libraries/SSVPackedLib.sol:11@_pack
+    - contracts/libraries/SSVReentrancyGuardLib.sol:24@_nonReentrantBefore
+    - contracts/libraries/SSVReentrancyGuardLib.sol:34@_nonReentrantAfter
+    - contracts/abstract/SSVReentrancyGuard.sol:16@nonReentrant
+    - contracts/modules/SSVClusters.sol:33@liquidate
+    - contracts/modules/SSVClusters.sol:210@withdraw
+    - contracts/modules/SSVOperators.sol:239@withdrawOperatorEarnings
+    - test/unit/packedLib.test.ts:78
+    - test/unit/packedLib.test.ts:109
+    - test/unit/SSVOperators/reentrancy.test.ts:24
+    - test/integration/SSVNetwork/operators.test.ts:60

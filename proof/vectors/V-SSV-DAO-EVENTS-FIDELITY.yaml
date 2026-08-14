@@ -1,0 +1,26 @@
+id: V-SSV-DAO-EVENTS-FIDELITY
+title: DAO root/fee/governance event outcome fidelity
+description: Hunt RootCommitted, WeightedRootProposed, NetworkFeeUpdated, OracleReplaced, QuorumUpdated for payload mismatch vs storage.
+priority: P1
+status: closed-null
+threat_model:
+    - U
+related_roles:
+    - hazard-analysis
+axes:
+    - events
+    - oracle
+    - governance
+related_obligation_classes:
+    - operation_outcome_recorded_faithfully
+stacks:
+    - solidity
+    - evm
+program_kinds:
+    - governance
+close_note: 'Reviewed SSVDAO event emissions: WeightedRootProposed/RootCommitted use same merkleRoot/blockNum locals as storage writes; NetworkFeeUpdated emits previous unpack and new fee arg; OracleReplaced emits oracleId,old,new; QuorumUpdated emits quorum. No index-mismatch filtered-list pattern. closed-null for event fidelity Med+.'
+campaign_log:
+    - at: "2026-07-22T06:54:24Z"
+      status: closed-null
+      note: 'Reviewed SSVDAO event emissions: WeightedRootProposed/RootCommitted use same merkleRoot/blockNum locals as storage writes; NetworkFeeUpdated emits previous unpack and new fee arg; OracleReplaced emits oracleId,old,new; QuorumUpdated emits quorum. No index-mismatch filtered-list pattern. closed-null for event fidelity Med+.'
+      actor: agent

@@ -28,6 +28,8 @@ contract SSVClusters is ISSVClusters, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVClusters
      */
+    // Implements: INT-REQ-260709-XF01
+    // Implements: INT-REQ-260709-M7B2
     function liquidate(address clusterOwner, uint64[] calldata operatorIds, Cluster memory cluster) external override nonReentrant {
         StorageData storage s = SSVStorage.load();
 
@@ -203,6 +205,8 @@ contract SSVClusters is ISSVClusters, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVClusters
      */
+    // Implements: INT-REQ-260709-XF01
+    // Implements: INT-REQ-260709-M7B2
     function withdraw(uint64[] calldata operatorIds, uint256 amount, Cluster memory cluster) external override nonReentrant {
         StorageData storage s = SSVStorage.load();
 
@@ -459,6 +463,7 @@ contract SSVClusters is ISSVClusters, SSVReentrancyGuard {
         }
     }
 
+    // Implements: INT-REQ-260709-XF01
     function _applyClusterFeeUpdates(
         uint64[] calldata operatorIds,
         Cluster memory cluster,

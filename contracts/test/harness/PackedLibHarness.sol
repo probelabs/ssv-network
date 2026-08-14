@@ -52,6 +52,15 @@ contract PackedLibHarness {
         return PackedETHLib.unpack(PackedETH.wrap(raw));
     }
 
+    /// @dev Product-symbol aliases for MC/DC witnesses (PackedETHLib.pack/unpack).
+    function pack(uint256 value) external pure returns (uint64) {
+        return PackedETH.unwrap(PackedETHLib.pack(value));
+    }
+
+    function unpack(uint64 raw) external pure returns (uint256) {
+        return PackedETHLib.unpack(PackedETH.wrap(raw));
+    }
+
     function ethRaw(uint64 raw) external pure returns (uint64) {
         return PackedETHLib.raw(PackedETH.wrap(raw));
     }

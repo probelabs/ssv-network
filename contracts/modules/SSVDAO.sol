@@ -26,6 +26,7 @@ contract SSVDAO is ISSVDAO, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVDAO
      */
+    // Implements: SYS-REQ-260709-DA01
     function updateNetworkFee(uint256 fee) external override {
         StorageProtocol storage sp = SSVStorageProtocol.load();
         PackedETH previousFee = sp.ethNetworkFee;
@@ -70,6 +71,7 @@ contract SSVDAO is ISSVDAO, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVDAO
      */
+    // Implements: SYS-REQ-260709-DA01
     function updateOperatorFeeIncreaseLimit(uint64 percentage) external override {
         if (percentage > BPS_DENOMINATOR) {
             revert InvalidOperatorFeeIncreaseLimit();
@@ -98,6 +100,7 @@ contract SSVDAO is ISSVDAO, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVDAO
      */
+    // Implements: SYS-REQ-260709-DA01
     function updateLiquidationThresholdPeriod(uint64 blocks) external override {
         if (blocks < MINIMAL_LIQUIDATION_THRESHOLD) {
             revert NewBlockPeriodIsBelowMinimum();

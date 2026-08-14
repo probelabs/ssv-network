@@ -34,6 +34,16 @@ describe("SSVClusters function `reactivate()`", async () => {
   };
 
 
+  // SYS-REQ-260709-C7S1:state_transition_preconditions_reviewed:nominal
+  // Verifies: SYS-REQ-260722-REA1
+  // MCDC SYS-REQ-260722-REA1: reactivate_cluster_solvent=T => TRUE
+// MCDC SYS-REQ-260722-REA1: reactivate_cluster_solvent=F => FALSE
+// SYS-REQ-260722-REA1:protocol_accounting_invariants_preserved:negative
+  // SYS-REQ-260722-REA1:access_control_state_mutation:nominal
+  // SYS-REQ-260722-REA1:eth_value_handled:nominal
+  // SYS-REQ-260722-REA1:overflow_safety:nominal
+  // SYS-REQ-260722-REA1:protocol_accounting_invariants_preserved:nominal
+  // SYS-REQ-260722-REA1:state_transition_preconditions_reviewed:nominal
   it("Reactivates a liquidated cluster with sufficient balance and emits correct event", async function () {
     const { clusters, operatorIds } =
       await networkHelpers.loadFixture(deploySSVClustersAndPrepareOperatorsFixture);
@@ -86,6 +96,8 @@ describe("SSVClusters function `reactivate()`", async () => {
     )).to.be.revertedWithCustomError(clusters, Errors.CLUSTER_ALREADY_ENABLED);
   });
 
+  // SYS-REQ-260709-C7S1:access_control_state_mutation:negative
+  // SYS-REQ-260709-C7S1:state_transition_preconditions_reviewed:negative
   it("Is reverted with 'ClusterDoesNotExists' when a non-owner tries to reactivate a cluster", async function () {
     const { clusters, operatorIds } =
       await networkHelpers.loadFixture(deploySSVClustersAndPrepareOperatorsFixture);

@@ -37,6 +37,7 @@ library ProtocolLib {
      * @param sp Storage protocol
      * @param fee New fee
      */
+    // Implements: SYS-REQ-260709-DA01
     function updateNetworkFee(StorageProtocol storage sp, uint256 fee) internal {
         updateDAOEarnings(sp);
 

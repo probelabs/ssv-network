@@ -1,0 +1,23 @@
+id: V-M7B2-CORELIB-TOKEN
+title: CoreLib transfer and packing token-identity consistency
+description: 'Hunt modules↔libraries: all value paths use CoreLib.transferBalance/transferTokenBalance and packing MaxPrecision; token identity is SSVStorage.ssvToken only.'
+priority: P0
+status: closed-null
+threat_model:
+    - U
+axes:
+    - packing
+related_obligation_classes:
+    - cross_module_pattern_consistent
+    - cross_contract_token_compatibility_reviewed
+stacks:
+    - solidity
+    - evm
+program_kinds:
+    - staking
+close_note: 'Code-grounded hunt of CoreLib.transferBalance/transferTokenBalance and SSVPackedLib pack/unpack MaxValue/MaxPrecision: all production module withdraw/earnings paths call CoreLib; SSV token address is single SSVStorage.ssvToken identity (no multi-farm adapter). Libraries are internal (no onlyDelegateCall connector surface). No NEW Med+ product bug worth KI; closed-null. SW-REQ-260709-CRX1 owns reentrancy/overflow/erc20 conservation evidence.'
+campaign_log:
+    - at: "2026-07-21T20:00:45Z"
+      status: closed-null
+      note: 'Code-grounded hunt of CoreLib.transferBalance/transferTokenBalance and SSVPackedLib pack/unpack MaxValue/MaxPrecision: all production module withdraw/earnings paths call CoreLib; SSV token address is single SSVStorage.ssvToken identity (no multi-farm adapter). Libraries are internal (no onlyDelegateCall connector surface). No NEW Med+ product bug worth KI; closed-null. SW-REQ-260709-CRX1 owns reentrancy/overflow/erc20 conservation evidence.'
+      actor: agent:hazard-analysis

@@ -1,0 +1,15 @@
+id: REVIEW-1
+kind: spec_conformance
+reviewer: agent:reqproof-governance
+reviewed_at: "2026-07-21T18:38:30Z"
+subject: SW-REQ-260709-CRX1
+decision: approved
+comment: 'FRETish value_transfer_checked matches CoreLib gates: transferBalance checks low-level ETH call success and reverts ETHTransferFailed on failure; transferTokenBalance checks ERC20 transfer bool and reverts TokenTransferFailed (no silent drop). value_transfer_checked does not model an amount>0 precondition because the helpers transfer any amount including zero without early return. Reentrancy is enforced via diamond-slot SSVReentrancyGuardLib: _nonReentrantBefore reverts if status==ENTERED then sets ENTERED; _nonReentrantAfter restores NOT_ENTERED; nonReentrant modifier wraps both around external value paths. Packing overflow/precision gates (MaxValueExceeded/MaxPrecisionExceeded) and reentrancy denial are witnessed in packedLib + operator reentrancy tests. Formula models the always-safe transfer/guard contract rather than module-specific CEI; residual module accounting lives on parent SYS/INT reqs.'
+citations:
+    - contracts/libraries/CoreLib.sol:34@transferBalance
+    - contracts/libraries/CoreLib.sol:47@transferTokenBalance
+    - contracts/libraries/SSVReentrancyGuardLib.sol:24@_nonReentrantBefore
+    - contracts/libraries/SSVReentrancyGuardLib.sol:34@_nonReentrantAfter
+    - contracts/abstract/SSVReentrancyGuard.sol:16@nonReentrant
+    - test/unit/packedLib.test.ts:76
+    - test/unit/SSVOperators/reentrancy.test.ts:23

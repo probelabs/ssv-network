@@ -1,0 +1,16 @@
+schema_version: proof.evidence_profile.v1
+results:
+  - profile: known_issue_reproducer
+    requirement: SYS-REQ-260709-C7S1
+    requirements:
+      - SYS-REQ-260709-C7S1
+    command: NO_GAS_ENFORCE=true npx hardhat test test/integration/audit/sec-ssv-04-stale-eb-liquidate.test.ts
+    status: pass
+    observed_result: known_issue_reproduced
+    executed_at: "2026-07-22T11:00:00Z"
+    input_set:
+      - SEC-SSV-04 Hardhat integration reproducer
+    freshness_hashes:
+      test/integration/audit/sec-ssv-04-stale-eb-liquidate.test.ts: sha256:0811368efd7c2f25eaed4b4057869209db15cee0e1a3845fc7982de56c374f1a
+    known_issues:
+      - SEC-SSV-04

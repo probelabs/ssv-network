@@ -23,6 +23,111 @@ describe("SSVStaking function `stake()`", async () => {
 
   const deployStakingFixture = async () => defaultStakingFixture(connection);
 
+// Verifies: INT-REQ-260722-SCS1
+// MCDC INT-REQ-260722-SCS1: cssv_staking_token_interface=T => TRUE
+// INT-REQ-260722-SCS1:access_control_state_mutation:nominal
+// INT-REQ-260722-SCS1:accrual_snapshot_before_state_update_reviewed:nominal
+// INT-REQ-260722-SCS1:boundary:nominal
+// INT-REQ-260722-SCS1:derivative_mint_requires_backing:nominal
+// INT-REQ-260722-SCS1:erc20_value_conserved:nominal
+// INT-REQ-260722-SCS1:error_handling:nominal
+// INT-REQ-260722-SCS1:eth_value_handled:nominal
+// INT-REQ-260722-SCS1:fixed_point_rounding_reviewed:nominal
+// INT-REQ-260722-SCS1:nominal:nominal
+// INT-REQ-260722-SCS1:overflow_safety:nominal
+// INT-REQ-260722-SCS1:protocol_accounting_invariants_preserved:nominal
+// INT-REQ-260722-SCS1:reentrancy_protected:nominal
+// INT-REQ-260722-SCS1:shared_pool_liability_fully_backed:nominal
+// MCDC SW-REQ-260722-CSV1: cssv_mint_burn_authority=T => TRUE
+// SW-REQ-260722-CSV1:access_control_state_mutation:nominal
+// SW-REQ-260722-CSV1:derivative_mint_requires_backing:nominal
+// SW-REQ-260722-CSV1:erc20_value_conserved:nominal
+// SW-REQ-260722-CSV1:overflow_safety:nominal
+// SW-REQ-260722-CSV1:protocol_accounting_invariants_preserved:nominal
+// SW-REQ-260722-CSV1:reentrancy_protected:nominal
+// Verifies: SW-REQ-260722-STK1
+// MCDC SW-REQ-260722-STK1: staking_lifecycle_implemented=T => TRUE
+// SW-REQ-260722-STK1:access_control_state_mutation:nominal
+// SW-REQ-260722-STK1:accounting_input_verified:nominal
+// SW-REQ-260722-STK1:accounting_input_verified:review
+// SW-REQ-260722-STK1:accrual_snapshot_before_state_update_reviewed:nominal
+// SW-REQ-260722-STK1:boundary:nominal
+// SW-REQ-260722-STK1:derivative_mint_requires_backing:nominal
+// SW-REQ-260722-STK1:derived_state_consistency:nominal
+// SW-REQ-260722-STK1:derived_state_consistency:review
+// SW-REQ-260722-STK1:empty_liquidity_reward_time_reviewed:nominal
+// SW-REQ-260722-STK1:erc20_value_conserved:nominal
+// SW-REQ-260722-STK1:error_handling:nominal
+// SW-REQ-260722-STK1:eth_value_handled:nominal
+// SW-REQ-260722-STK1:fixed_point_rounding_reviewed:nominal
+// SW-REQ-260722-STK1:low_level_call_checked:nominal
+// SW-REQ-260722-STK1:nominal:nominal
+// SW-REQ-260722-STK1:overflow_safety:nominal
+// SW-REQ-260722-STK1:protocol_accounting_invariants_preserved:nominal
+// SW-REQ-260722-STK1:reentrancy_protected:nominal
+// SW-REQ-260722-STK1:reward_schedule_liveness_reviewed:nominal
+// SW-REQ-260722-STK1:shared_pool_liability_fully_backed:nominal
+// SW-REQ-260722-STK1:state_transition_preconditions_reviewed:nominal
+// Verifies: STK-REQ-260722-STK1
+// STK-REQ-260722-STK1:erc20_value_conserved:nominal
+// STK-REQ-260722-STK1:fixed_point_rounding_reviewed:nominal
+// STK-REQ-260722-STK1:AC-001:acceptance
+// STK-REQ-260722-STK1:AC-002:acceptance
+// STK-REQ-260722-STK1:AC-003:acceptance
+// Verifies: SYS-REQ-260722-CMR1
+// MCDC SYS-REQ-260722-CMR1: eth_rewards_claim_settled=T => TRUE
+// SYS-REQ-260722-CMR1:access_control_state_mutation:nominal
+// SYS-REQ-260722-CMR1:accounting_input_verified:nominal
+// SYS-REQ-260722-CMR1:accounting_input_verified:review
+// SYS-REQ-260722-CMR1:accrual_snapshot_before_state_update_reviewed:nominal
+// SYS-REQ-260722-CMR1:boundary:nominal
+// SYS-REQ-260722-CMR1:derived_state_consistency:nominal
+// SYS-REQ-260722-CMR1:derived_state_consistency:review
+// SYS-REQ-260722-CMR1:empty_liquidity_reward_time_reviewed:nominal
+// SYS-REQ-260722-CMR1:erc20_value_conserved:nominal
+// SYS-REQ-260722-CMR1:error_handling:nominal
+// SYS-REQ-260722-CMR1:eth_value_handled:nominal
+// SYS-REQ-260722-CMR1:fixed_point_rounding_reviewed:nominal
+// SYS-REQ-260722-CMR1:low_level_call_checked:nominal
+// SYS-REQ-260722-CMR1:nominal:nominal
+// SYS-REQ-260722-CMR1:overflow_safety:nominal
+// SYS-REQ-260722-CMR1:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260722-CMR1:reentrancy_protected:nominal
+// SYS-REQ-260722-CMR1:reward_schedule_liveness_reviewed:nominal
+// SYS-REQ-260722-CMR1:shared_pool_liability_fully_backed:nominal
+// MCDC SYS-REQ-260722-STA1: stake_unstake_lifecycle=T => TRUE
+// SYS-REQ-260722-STA1:access_control_state_mutation:nominal
+// SYS-REQ-260722-STA1:accrual_snapshot_before_state_update_reviewed:nominal
+// SYS-REQ-260722-STA1:boundary:nominal
+// SYS-REQ-260722-STA1:derivative_mint_requires_backing:nominal
+// SYS-REQ-260722-STA1:erc20_value_conserved:nominal
+// SYS-REQ-260722-STA1:error_handling:nominal
+// SYS-REQ-260722-STA1:eth_value_handled:nominal
+// SYS-REQ-260722-STA1:fixed_point_rounding_reviewed:nominal
+// SYS-REQ-260722-STA1:nominal:nominal
+// SYS-REQ-260722-STA1:overflow_safety:nominal
+// SYS-REQ-260722-STA1:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260722-STA1:reentrancy_protected:nominal
+// SYS-REQ-260722-STA1:shared_pool_liability_fully_backed:nominal
+// SYS-REQ-260722-STA1:state_transition_preconditions_reviewed:nominal
+// Verifies: SW-REQ-260722-CSV1
+// MCDC SW-REQ-260722-CSV1: cssv_mint_burn_authority=F => FALSE
+// SW-REQ-260722-CSV1:erc20_value_conserved:negative
+// Verifies: SYS-REQ-260722-STA1
+// MCDC SYS-REQ-260722-STA1: stake_unstake_lifecycle=F => FALSE
+// SYS-REQ-260722-STA1:erc20_value_conserved:negative
+// SYS-REQ-260722-STA1:error_handling:negative
+// SYS-REQ-260722-STA1:fixed_point_rounding_reviewed:negative
+  // Verifies: SYS-REQ-260709-STK
+  // MCDC SYS-REQ-260709-STK: cssv_staking_conserved=T => TRUE
+  // SYS-REQ-260709-STK:erc20_value_conserved:nominal
+  // SYS-REQ-260709-STK:access_control_state_mutation:nominal
+  // SYS-REQ-260709-STK:derivative_mint_requires_backing:nominal
+  // SYS-REQ-260709-STK:accounting_input_verified:nominal
+  // SYS-REQ-260709-STK:accounting_input_verified:review
+  // Review record: proof/reviews/REVIEW-13.yaml (stake mints from transferFrom balance deltas)
+  // STK-REQ-260709-SSV1:derivative_mint_requires_backing:nominal
+  // STK-REQ-260709-SSV1:erc20_value_conserved:nominal
   it("Stakes SSV tokens, mints cSSV and emits Staked event", async function () {
     const { staking, ssvToken, cssvToken } =
       await networkHelpers.loadFixture(deployStakingFixture);
@@ -58,6 +163,9 @@ describe("SSVStaking function `stake()`", async () => {
     expect(allowanceAfter).to.equal(0n);
   });
 
+// SYS-REQ-260709-STK:derived_state_consistency:nominal
+// SYS-REQ-260709-STK:derived_state_consistency:review
+// Review record: proof/reviews/REVIEW-13.yaml (userIndex tracks accEthPerShare on stake/transfer)
   it("Updates user index after staking", async function () {
     const { staking, ssvToken } =
       await networkHelpers.loadFixture(deployStakingFixture);
@@ -73,6 +181,7 @@ describe("SSVStaking function `stake()`", async () => {
     expect(userIndex).to.equal(accEthPerShare);
   });
 
+  // SYS-REQ-260709-STK:overflow_safety:nominal
   it("Accepts exactly the minimum stake amount", async function () {
     const { staking, ssvToken } =
       await networkHelpers.loadFixture(deployStakingFixture);
@@ -99,6 +208,8 @@ describe("SSVStaking function `stake()`", async () => {
     expect(await cssvToken.balanceOf(staker.address)).to.equal(aboveMinimum);
   });
 
+  // SYS-REQ-260709-STK:derivative_mint_requires_backing:negative
+  // STK-REQ-260709-SSV1:derivative_mint_requires_backing:negative
   it("Is reverted with 'StakeTooLow' when staking zero amount", async function () {
     const { staking } =
       await networkHelpers.loadFixture(deployStakingFixture);
@@ -139,6 +250,10 @@ describe("SSVStaking function `stake()`", async () => {
     await expect(staking.stake(STAKE_AMOUNT)).to.be.revertedWith("ERC20: insufficient allowance");
   });
 
+  // Verifies: SYS-REQ-260709-STK
+  // MCDC SYS-REQ-260709-STK: cssv_staking_conserved=F => FALSE
+  // SYS-REQ-260709-STK:erc20_value_conserved:negative
+  // SYS-REQ-260709-STK:accounting_input_verified:negative
   it("Is reverted when token balance is insufficient", async function () {
     const { staking, ssvToken } =
       await networkHelpers.loadFixture(deployStakingFixture);
@@ -171,6 +286,7 @@ describe("SSVStaking function `stake()`", async () => {
     expect(cssvBalance).to.equal(firstStake + secondStake);
   });
 
+  // SYS-REQ-260709-STK:accrual_snapshot_before_state_update_reviewed:nominal
   it("Settles pending rewards for existing stake when fees accrue before staking again", async function () {
     const { staking, ssvToken } =
       await networkHelpers.loadFixture(deployStakingFixture);

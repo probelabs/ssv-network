@@ -1,0 +1,30 @@
+id: REVIEW-12
+kind: obligation_evidence
+reviewer: agent:coverage
+reviewed_at: "2026-07-21T22:15:00Z"
+subject: SYS-REQ-260709-DA01
+decision: approved
+comment: >-
+  DAO parameter and role-transition review for remaining obligations.
+  parameter_boundary_safe: updateNetworkFee rejects non-multiples of
+  ETH_DEDUCTED_DIGITS; updateLiquidationThresholdPeriod rejects <21480 blocks;
+  updateQuorumBps rejects 0 and >BPS_DENOMINATOR and accepts 1..10000.
+  silent_false_safety_reviewed: getters (getNetworkFee, getQuorumBps,
+  getMinimumBlocksBeforeLiquidation) return the stored/packed values asserted
+  by unit tests after updates — no advertised bound that execution bypasses on
+  these setters. deadline_arithmetic_faithful: updateDeclareOperatorFeePeriod
+  stores full uint64 period; executeOperatorFee enforces approvalBegin/End
+  window (ApprovalNotWithinTimeframe) without modular wrap of the ready time.
+  role_transition_complete: replaceOracle grants oracleIdOf[new], clears
+  oracleIdOf[old], rejects zero id/address, same address, and already-assigned
+  oracles so the oracle role-set diff is complete after replace.
+citations:
+  - contracts/modules/SSVDAO.sol@updateNetworkFee
+  - contracts/modules/SSVDAO.sol@updateLiquidationThresholdPeriod
+  - contracts/modules/SSVDAO.sol@updateQuorumBps
+  - contracts/modules/SSVDAO.sol@updateDeclareOperatorFeePeriod
+  - contracts/modules/SSVDAO.sol@replaceOracle
+  - test/unit/SSVDAO/updateNetworkFee.test.ts
+  - test/unit/SSVDAO/setQuorumBps.test.ts
+  - test/unit/SSVDAO/replaceOracle.test.ts
+  - test/unit/SSVOperators/executeOperatorFee.test.ts

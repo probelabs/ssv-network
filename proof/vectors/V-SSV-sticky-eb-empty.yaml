@@ -1,0 +1,25 @@
+id: V-SSV-sticky-eb-empty
+title: Sticky EB empty-transition clearance SEC-SSV-03/05
+description: Empty remove/migrate sticky EB paths. Confirmed KIs SEC-SSV-03 and SEC-SSV-05.
+priority: P0
+status: closed-ki
+threat_model:
+    - U
+related_obligation_classes:
+    - sticky_state_cleared_on_empty_transition
+stacks:
+    - solidity
+    - evm
+related_known_issues:
+    - SEC-SSV-03
+    - SEC-SSV-05
+close_note: 'Composition pass: sticky EB empty transition remains the dual of SEC-SSV-03 (ETH clear→undercharge) vs SEC-SSV-05 (SSV sticky→phantom on migrate). No third path found that clears/keeps EB incorrectly on empty. Partial-remove sticky overstatement on migrate is same root as 05 empty case.'
+campaign_log:
+    - at: "2026-07-21T20:04:19Z"
+      status: closed-ki
+      note: Confirmed SEC-SSV-03 ETH empty EB reset undercharge and SEC-SSV-05 SSV sticky EB phantom vUnits on migrate; reproducers in test/integration/audit/. Ship with known issue for v2.0.0.
+      actor: agent:hazard-analysis
+    - at: "2026-07-21T20:31:01Z"
+      status: closed-ki
+      note: 'Composition pass: sticky EB empty transition remains the dual of SEC-SSV-03 (ETH clear→undercharge) vs SEC-SSV-05 (SSV sticky→phantom on migrate). No third path found that clears/keeps EB incorrectly on empty. Partial-remove sticky overstatement on migrate is same root as 05 empty case.'
+      actor: agent:attack-composition-audit

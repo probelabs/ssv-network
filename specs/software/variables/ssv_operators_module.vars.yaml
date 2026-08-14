@@ -1,0 +1,17 @@
+component: ssv_operators_module
+variables:
+- name: operator_lifecycle_implemented
+  type: bool
+  direction: output
+  description: SSVOperators implements register/fee/earnings lifecycle
+  proof_auxiliary: true
+  proof_auxiliary_reason: Cross-layer peer copy of SW FRETish atom; not free solver
+    variable on integration layer.
+- name: whitelist_registration_interface
+  type: bool
+  direction: output
+  description: Operators+Whitelist enforce private-mode registration gate
+  proof_auxiliary: true
+  proof_auxiliary_reason: Cross-layer peer copy of FRETish atom owned by the sibling
+    layer requirement; kept for symlink/layer symmetry, not a free solver variable
+    on this layer.

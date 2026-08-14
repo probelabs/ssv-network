@@ -1,0 +1,29 @@
+id: R-sec-ssv-05-live-hotfix-empty
+title: SEC-SSV-05 empty sticky migrate is live-patched (mainnet hotfix modules)
+status: closed
+refuse_code: KNOWN_ISSUE
+related_known_issues:
+  - SEC-SSV-05
+severity_if_reopened: high
+close_note: |-
+  Real upstream ssvlabs/ssv-network PR #614 (deploy/hotfix) adds:
+  (1) SSVValidators VERSION_SSV: clusterEB.vUnits=0 when validatorCount hits 0
+  (2) migrateClusterToETH: zero sticky vUnits when vc==0 before deviation inject
+  Mainnet ModuleUpgraded @ block 25037749 (2026-05-06T18:21:59Z) pointed
+  SSV_CLUSTERS → 0x3611D36A7C052211D6f3B1a39326ad38A02832B4 and
+  SSV_VALIDATORS → 0x9122Fded65Ed6b562243efDC9E55ff0bEF5E7499
+  (bytecode hash matches hotfix-deployment-attestation.json).
+  Empty sticky→phantom path is NOT live-exploitable after that date.
+  GitHub main source (9bb7b21) remains pre-hotfix — lab PoCs vs main still valid as
+  historical/code-path evidence only.
+  PARTIAL remove-one sticky overstate is a same-family residual (hotfix does not scale
+  SSV vUnits on partial remove); do not refile as a new High id without hotfix-fork PoC.
+reopen_if:
+  - assumption: Live Clusters/Validators modules roll back to pre-hotfix addresses
+  - assumption: New path injects phantom vUnits with vc==0 despite guard
+  - assumption: PARTIAL path proven with e2e drain on live/hotfix bytecode and program accepts as in-scope unfixed
+evidence:
+  - docs/audit/freeze/top10-evidence/UPSTREAM-NOVELTY-TRIPLE-CHECK.md
+  - docs/audit/freeze/top10-evidence/upstream-novelty-matrix.json
+  - https://github.com/ssvlabs/ssv-network/pull/614
+review_date: "2026-07-22"

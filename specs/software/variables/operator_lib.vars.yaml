@@ -1,0 +1,10 @@
+component: operator_lib
+variables:
+    - name: operator_snapshot_math_sound
+      type: bool
+      direction: output
+      description: OperatorLib owner checks and fee snapshot math are sound
+
+no_interface:
+    declared: true
+    reason: "operator_lib is an internal Solidity library (not a cross-module caller/callee boundary). Interface contracts are owned by INT-REQs on modules that call these libs; no separate INT-REQ is required for the library component itself."

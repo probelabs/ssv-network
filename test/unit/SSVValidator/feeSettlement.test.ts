@@ -137,6 +137,10 @@ describe("Validator register/remove with non-zero ETH operator fees", async () =
     expect(cluster2.balance - cluster3.balance).to.equal(expectedFee2);
   });
 
+  // SYS-REQ-260709-VA01:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260709-VA01:sticky_state_cleared_on_empty_transition:nominal
+// SYS-REQ-260709-C7S1:derived_state_consistency:nominal
+  // SYS-REQ-260709-VA01:overflow_safety:nominal
   it("removeValidator settles accumulated fees and operator snapshot balance matches expected earnings", async function () {
     const { validators, operatorIds } = await networkHelpers.loadFixture(deployValidatorsWithFee);
 

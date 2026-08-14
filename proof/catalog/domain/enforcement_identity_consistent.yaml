@@ -1,0 +1,149 @@
+# Project-local overlay (hazard sweep 2026-07 catalog GAP fill).
+# UPSTREAMED 2026-07-24 → probelabs/reqproof main (catalog v1.9.0)
+#   pkg/catalog/data/domain/security/enforcement_identity_consistent.yaml
+# Remove this file once the local proof binary embeds catalog ≥1.9.0
+# (class id collides with shipped catalog otherwise).
+id: enforcement_identity_consistent
+category: domain
+status: active
+domains:
+  - access_control
+frameworks:
+  - id: CWE
+    refs:
+      - CWE-863
+      - CWE-284
+    severity: HIGH
+name: Enforcement Identity Consistent
+summary: >
+  Authorization and enforcement shall use the same identity principal as
+  the one that owns or receives the state or value effect of the operation.
+plain_english: >
+  Every privileged or value-moving operation has two identities that must
+  not silently diverge: (1) the principal used to AUTHORIZE the call
+  (msg.sender, operator owner, cluster owner hash, cSSV holder, oracle
+  slot, whitelist principal), and (2) the principal that RECEIVES the
+  effect (balance credit, earnings withdraw, fee change, registration
+  ownership, reward index settle, liquidation seizure). This obligation
+  requires that the enforcement path binds those two to the same
+  principal — or documents an explicit, bounded, observable exception
+  (e.g. permissionless liquidator seizes to self by design). A check that
+  authorizes Alice while mutating Bob's book, settling Bob's rewards, or
+  paying Bob's earnings is an enforcement-identity failure even if "some
+  access control" passed.
+applies_when:
+  description: >
+    Operations that authorize on one identity key and apply state or
+    value effects under another key (owner vs beneficiary, msg.sender
+    vs stored principal, whitelist equality vs cluster owner, oracle
+    voter vs root consumer, fee declarer vs fee executor subject).
+  tag_match_any:
+    - access_control
+    - authorization
+  trigger_phrases:
+    - enforcement identity
+    - authz principal
+    - effect principal
+    - wrong beneficiary
+    - identity mismatch
+    - authorize A pay B
+    - owner vs msg.sender
+    - settle for different holder
+description: >
+  Authorization-success is not enough if the identity that was checked is
+  not the identity that receives the effect. This class closes the gap
+  between "was the caller allowed?" and "did the call mutate the caller's
+  own book / pay the caller's own balance?"
+
+  Distinct from:
+  - access_control_enforced — requires an own-body/modifier check exists.
+  - confused_deputy_prevented — privileged deputy tricked into serving an
+    unauthorized subject; here the failure is principal mismatch on a
+    single logical operation (authz key ≠ effect key).
+  - control_not_silently_disabled — control precondition fail-open.
+
+  SSV-shaped surfaces that must be graded against this class:
+  - Cluster ops keyed by keccak256(owner, operatorIds): bind effects to
+    the same owner that authorized (or document permissionless exceptions).
+  - Operator earnings withdraw: payout must be operator.owner from checkOwner.
+  - Staking claimEthRewards / onCSSVTransfer: settle the cSSV holder's index.
+  - Whitelist dual-mode equality short-circuit: grant only for that same
+    msg.sender as cluster owner/registrant.
+  - Fee declare vs execute: same operatorId whose ethFee is written.
+  - Module CSSV_ADDRESS immutables after partial updateModule must stay aligned.
+example_req: >
+  When an operation authorizes under principal P and mutates balances,
+  ownership, fee state, or reward indices, the system shall apply those
+  effects only to P (or to a documented permissionless role such as
+  liquidator-to-self); it shall never authorize under P while crediting,
+  debiting, or reassigning Q without an explicit delegated-spend or
+  beneficiary lifecycle.
+if_missing: >
+  An authorized call for principal P mutates or pays principal Q —
+  e.g. withdraw credits a different address, registration rights attach
+  to a different cluster owner, reward index settles the wrong holder,
+  or fee execute writes a different operator's ethFee — enabling theft,
+  grief, or permanent accounting desync without bypassing the nominal
+  access check.
+# Note: on proof 0.1.0-dev, project overlay may not surface required_evidence /
+# fit_examples in `catalog show` JSON; fields are retained for validate/upstream.
+required_evidence:
+  - review
+  - negative
+recommended_evidence:
+  - kind: negative
+    note: >
+      Authorize as P while supplying Q as beneficiary/owner/operatorId
+      (where the API allows) and assert revert or no effect on Q.
+  - kind: review
+    note: >
+      For each value-moving or ownership-changing function, table
+      (authz principal expression) vs (effect principal expression)
+      and mark intentional exceptions with bounds.
+  - kind: property
+    note: >
+      Assert authz_principal(tx) == effect_principal(tx) for all
+      non-exception paths; exception set is enumerated and tested.
+related_classes:
+  - id: confused_deputy_prevented
+    relationship: complements
+  - id: access_control_enforced
+    relationship: complements
+  - id: access_control_state_mutation
+    relationship: complements
+  - id: delegated_spend_authorization_lifecycle
+    relationship: complements
+  - id: accounting_input_verified
+    relationship: complements
+  - id: no_tx_origin_authz
+    relationship: complements
+fit_examples:
+  - text: >
+      When withdrawOperatorEarnings succeeds under checkOwner, the transfer
+      shall go only to operator.owner; a distinct recipient is rejected
+      unless an explicit beneficiary delegation lifecycle is evidenced.
+    provenance: "project:hazard-2026-07"
+    why: "Authz principal (owner) must equal payout principal."
+  - text: >
+      When claimEthRewards or onCSSVTransfer settles rewards, index update
+      and ETH credit shall apply to the cSSV balance owner being settled,
+      not to an ambient third-party address.
+    provenance: "project:hazard-2026-07"
+    why: "Reward enforcement identity is the share holder."
+  - text: >
+      When private registration allows msg.sender == operatorsWhitelist[id],
+      that grant authorizes only that same msg.sender as cluster owner;
+      principal W shall not authorize a registration owned by Q.
+    provenance: "project:hazard-2026-07"
+    why: "Whitelist equality authz principal must equal effect principal."
+antifit_examples:
+  - text: >
+      liquidate() may be called by anyone and transfers residual balance
+      to msg.sender (the liquidator).
+    why: "Documented permissionless role; not silent P→Q on an owner-gated path."
+  - text: >
+      A hostile whitelist contract returns true so an attacker registers
+      on a private operator.
+    why: "confused_deputy_prevented / ACL policy failure on the deputy."
+  - text: "Critical DAO fee setters shall use onlyOwner on the function body."
+    why: "access_control_enforced — check presence, not identity alignment."

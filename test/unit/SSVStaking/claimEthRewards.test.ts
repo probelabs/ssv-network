@@ -41,6 +41,9 @@ describe("SSVStaking function `claimEthRewards()`", async () => {
     return { staking, ssvToken, cssvToken, rewardAmount };
   };
 
+  // SYS-REQ-260709-STK:eth_value_handled:nominal
+  // SYS-REQ-260709-STK:low_level_call_checked:nominal
+  // SYS-REQ-260709-STK:accounting_input_verified:nominal
   it("Claims accrued ETH rewards and emits RewardsClaimed event with correct args", async function () {
     const { staking } = await networkHelpers.loadFixture(stakeAndAccrueRewards);
   
@@ -72,6 +75,7 @@ describe("SSVStaking function `claimEthRewards()`", async () => {
     expect(daoBalanceBefore - daoBalanceAfter).to.equal(expectedPayoutShrunk);
   });
 
+  // SYS-REQ-260709-STK:fixed_point_rounding_reviewed:nominal
   it("Keeps remainder in accrued when user still holds cSSV (precision handling)", async function () {
     const { staking } = await networkHelpers.loadFixture(stakeAndAccrueRewards);
     const accruedAmount = 123_456_789n;
@@ -150,6 +154,7 @@ describe("SSVStaking function `claimEthRewards()`", async () => {
     );
   });
 
+  // SYS-REQ-260709-STK:fixed_point_rounding_reviewed:negative
   it("Is reverted with 'NothingToClaim' when accrued amount is too small to payout", async function () {
     const { staking, ssvToken } = await defaultStakingFixture(connection);
 

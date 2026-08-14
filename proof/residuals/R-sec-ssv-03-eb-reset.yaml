@@ -1,0 +1,62 @@
+id: R-sec-ssv-03-eb-reset
+title: Empty-cluster validator remove resets explicit EB to implicit 32 ETH baseline
+description: >
+  After explicit EB is set on an ETH cluster, bulkRemoveValidator to
+  validatorCount==0 zeros ebSnapshot.vUnits. Re-register leaves implicit
+  vUnits (validatorCount * 10000) until oracle updateClusterBalance restores
+  true EB — temporary fee undercharge to operators/network. Unprivileged
+  cluster owner. Code path real (6/6 PoC).
+status: closed
+refuse_code: KNOWN_ISSUE
+severity: medium
+related_ki:
+  - SEC-SSV-03
+kill_number: "Hardhat PoC fee undercharge after empty+re-register; sticky grammar ETH empty path"
+kill_domain: "SSVValidators ETH empty path + ClusterLib.getVUnits implicit baseline"
+kill_method: hardhat-integration-audit
+sample_table:
+  - pair: empty-zeros-vunits
+    mid_f: "1"
+    notes: "ebSnapshot.vUnits==0 after last ETH remove"
+  - pair: reregister-implicit-undercharge
+    mid_f: "1"
+    notes: "fees use vc*10000 until updateClusterBalance"
+  - pair: control-refresh-restores
+    mid_f: "0"
+    notes: "honest oracle re-report restores high vUnits burn"
+close_note: |-
+  2026-07-22: Immunefi program Known Issues explicitly accept that newly registered
+  validators are accounted at 32 ETH baseline until the next root is committed and
+  consumed ("This latency is accepted by design"). SEC-SSV-03 empty→re-register
+  undercharge is the same economic surface. Disposition: do_not_submit / not
+  Immunefi-eligible. Mechanism remains documented for internal residual tracking.
+  Source: https://immunefi.com/bug-bounty/ssvnetwork/information/ Known Issues
+  (EB drift / root commitments entry, updated 11 May 2026). Public GitHub has no
+  matching security issue title for this path.
+reopen_if:
+  - assumption: permanent_undercharge_without_oracle_lag
+    note: Reopen High if undercharge persists even when latest root is applied / no lag required
+  - assumption: third_party_forces_empty_reset
+    note: Reopen if non-owner can force EB reset on another cluster without owner remove
+  - assumption: principal_theft_via_eb_reset
+    note: Reopen if path extracts other clusters' ETH principal (not temporary fee underpayment)
+  - assumption: immunefi_removes_baseline_latency_known_issue
+    note: Reopen bounty consideration only if program Known Issues no longer accept baseline-for-new-validators
+do_not_refile_as:
+  - "Critical free ETH via EB reset"
+  - "SEC-SSV-05 phantom migrate refile (opposite direction)"
+  - "novel High undercharge without empty+reregister preconditions"
+  - "Immunefi Medium when Known Issues list baseline-until-next-root as accepted design"
+related_known_issues:
+  - SEC-SSV-03
+evidence:
+  - proof/known-issues/SEC-SSV-03.yaml
+  - proof/evidence/sec-ssv-03-reproducer.yaml
+  - test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts
+  - test/pentest/campaigns/06-ki-regression.campaign.test.ts
+  - test/pentest/campaigns/sticky-grammar.campaign.test.ts
+  - tools/ssv-specter/sticky-grammar/paths.ts
+  - contracts/modules/SSVValidators.sol
+  - https://immunefi.com/bug-bounty/ssvnetwork/information/
+source_vector: V-SSV-sticky-eb-empty
+review_date: "2026-07-22"

@@ -1,0 +1,326 @@
+id: STK-REQ-260722-STK1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: ""
+description: SSV stakers shall mint and burn cSSV 1:1 with staked SSV under stake/unstake lifecycle and shall claim only their pro-rata pending ETH protocol rewards from the accumulator.
+formalization_strategy: informal
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+component: SSVStaking
+rationale: Staking value proposition requires exact share mint/burn and claimable ETH revenue for cSSV holders without unprivileged mint, steal, or double-claim.
+tags:
+    - staking
+    - cssv
+    - rewards
+variables: []
+traces:
+    verified_by:
+        - test/unit/SSVStaking/reentrancy.test.ts
+        - test/unit/SSVStaking/stake.test.ts
+    documented_by:
+        - docs/SPEC.md
+        - docs/audit/onboard-corpus-plan.md
+        - docs/audit/role-spec-review.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:24.761520491Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:2231d01113889b9c0a36ab05910c99f6872cb2b34317e81f6ce559f649c362fc
+verification:
+    assurance_level: B
+    formalization_status: none
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:37ffcb02e6696f8489c69cd868cd4b9249a17f173855c7f7b086455956bf2e38
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:24:27Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:05Z"
+obligation_checklist:
+    - nominal
+    - error_handling
+    - boundary
+    - access_control_state_mutation
+    - erc20_value_conserved
+    - eth_value_handled
+    - reentrancy_protected
+    - protocol_accounting_invariants_preserved
+    - derivative_mint_requires_backing
+    - fixed_point_rounding_reviewed
+    - overflow_safety
+    - shared_pool_liability_fully_backed
+obligation_suppressions:
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM pool or token0/token1 orientation; cSSV is 1:1 SSV receipt with pro-rata ETH rewards, not an AMM surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:36Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: bridge_settlement_liveness_reviewed
+      reason: No cross-chain bridge message or value settlement on SSV stake/unstake/claim; cooldown is single-chain time lock only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:35Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cert_chain_validated
+      reason: No TLS/certificate verification on-chain; cert_chain_validated is out of scope for EVM staking stakeholder requirements.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:37Z"
+      framework_refs:
+        - CWE CWE-295,CWE-296,CWE-297
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-23,SC-17
+        - OWASP-ASVS-v4 V9.2.1,V9.2.4
+    - id: emergency_stop_effectiveness_reviewed
+      reason: No circuit-breaker pause on staking module for this stakeholder goal; governance param updates live under DAO REQs not STK-STK1.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:39Z"
+      framework_refs:
+        - CWE CWE-670,CWE-754
+    - id: epoch_vesting_jit_resistant
+      reason: 'cSSV is 1:1 principal receipt not ERC4626 epoch vesting; continuous accEthPerShare without mid-epoch JIT deposit extraction class.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:36Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: erc4626_rounding_inflation_reviewed
+      reason: 'cSSV is not ERC4626 vault share: mint is 1:1 SSV without convertToShares donation inflation; fixed_point and derivative_mint own conservation.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:38Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: fill_charge_net_consistent
+      reason: No limit-order fill-book on staking; claimEthRewards pays stored accrued after pool debit, not residual fill charges.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:36Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: flash_loan_callback_atomic
+      reason: Stakeholder staking surface has no flash-loan initiate/callback; stake/claim/unstake are ordinary ERC20/ETH transfers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:36Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: iv_uniqueness
+      reason: No encryption, IV, or nonce generation on stake/cSSV claim paths; iv_uniqueness crypto class does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:37Z"
+      framework_refs:
+        - CWE CWE-329,CWE-323
+        - FIPS-140-3 §7.4 IV Uniqueness
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.1,V6.2.2
+    - id: limit_order_match_in_out_consistent
+      reason: Staking stakeholder goals have no order-book or match engine; exact-in/out fill consistency is out of scope for cSSV mint/burn.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:35Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: operation_outcome_recorded_faithfully
+      reason: Event emission completeness is implementation detail owned at SW/INT modules; stakeholder STK cares about value conservation not log fidelity.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:40Z"
+      framework_refs:
+        - CWE CWE-341,CWE-778,CWE-460
+        - NIST-800-53 AU-3,AU-10
+        - OWASP-ASVS-v4 V7.1.1,V7.2.1
+    - id: pause_lifecycle_safe
+      reason: SSVStaking has no global pause/unpause switch on stake/claim; cooldown is unstake delay only, not emergency stop lifecycle.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:38Z"
+      framework_refs:
+        - CWE CWE-284,CWE-682
+    - id: reward_attribution_fair
+      reason: Pro-rata accEthPerShare attribution is owned via fixed_point_rounding and protocol_accounting; separate reward_attribution_fair farm-weight class does not fit 1:1 cSSV.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:39Z"
+      framework_refs:
+        - CWE CWE-840,CWE-682
+    - id: sanctions_list_coverage_complete
+      reason: Protocol has no OFAC/sanctions oracle or freeze registry on stake, unstake, claim, or cSSV transfer for this stakeholder goal.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:37Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: slippage_covers_gross_transfer
+      reason: No swap/AMM path on STK-STK1; stake and claim use fixed 1:1 SSV and accrued ETH amounts without slippage bounds.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:34Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: slippage_protection_reviewed
+      reason: Stake mints cSSV 1:1 and claim pays fixed accrued wei; no pool price quote or minOut slippage surface on staking stakeholder goals.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:34Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-840
+    - id: sticky_state_cleared_on_empty_transition
+      reason: Full unstake burns cSSV and settles rewards; remaining userIndex dust is intentional settle-state not sticky liability inject (cluster sticky-EB is separate).
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:39Z"
+      framework_refs:
+        - CWE CWE-841,CWE-665,CWE-682
+    - id: swap_slippage_bounds_reviewed
+      reason: SSV staking stakeholder surface has no swap or reinvest path; rewards sync into accEthPerShare without AMM minimum-output checks.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:44:35Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Unprivileged caller mints cSSV without SSV, burns another users cSSV, or claims another addresss pending ETH rewards from the shared pool.
+      severity: high
+    - class: boundary
+      worst_case: Zero-amount stake, MAX_PENDING_REQUESTS cap, or min stake edge cases mint unbacked cSSV or skip settle, violating 1:1 conservation at limits.
+      severity: medium
+    - class: derivative_mint_requires_backing
+      worst_case: Minting cSSV without matching SSV deposit creates unbacked receipt claims redeemable for real SSV after unstake cooldown.
+      severity: high
+    - class: erc20_value_conserved
+      worst_case: SSV transferFrom and cSSV mint/burn desync so stakers lose principal or receive free unbacked cSSV redeemable after cooldown.
+      severity: high
+    - class: error_handling
+      worst_case: Failed SSV transfer, ETH send, or cooldown rejection leaves partial mint/burn or claimed state while funds do not move, desyncing custody from ledger.
+      severity: medium
+    - class: eth_value_handled
+      worst_case: claimEthRewards pays ETH without debiting stakingEthPoolBalance or reenters to double-claim shared protocol reward ETH.
+      severity: high
+    - class: fixed_point_rounding_reviewed
+      worst_case: Wrong floor on accEthPerShare or claim packing systematically leaks protocol ETH dust to claimants or locks unpaid rewards forever.
+      severity: medium
+    - class: nominal
+      worst_case: Stake/unstake/claim happy paths fail to mint cSSV 1:1 or pay wrong pro-rata ETH, breaking staking value proposition for honest stakers.
+      severity: medium
+    - class: overflow_safety
+      worst_case: Unchecked overflow in accEthPerShare or pending reward math wraps indices and under or over-pays stakers from the shared ETH pool.
+      severity: medium
+    - class: protocol_accounting_invariants_preserved
+      worst_case: Broken SSV/cSSV/ETH partition on stake unstake claim or transfer settle mints free value or desyncs shares from principal and reward liability.
+      severity: high
+    - class: reentrancy_protected
+      worst_case: Reentering stake claim or unstake mid-transfer double-mints cSSV or double-pays ETH from shared staking custody pools.
+      severity: high
+    - class: shared_pool_liability_fully_backed
+      worst_case: Sum of accrued ETH liabilities exceeds stakingEthPoolBalance backing so claimEthRewards drains other stakers or protocol ETH.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:44:49Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - error_handling
+            - boundary
+        - category: property
+          disposition: reviewed
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - erc20_value_conserved
+            - eth_value_handled
+            - reentrancy_protected
+            - protocol_accounting_invariants_preserved
+            - derivative_mint_requires_backing
+            - fixed_point_rounding_reviewed
+            - shared_pool_liability_fully_backed
+          suppressed:
+            - slippage_protection_reviewed
+            - slippage_covers_gross_transfer
+            - swap_slippage_bounds_reviewed
+            - bridge_settlement_liveness_reviewed
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - epoch_vesting_jit_resistant
+            - flash_loan_callback_atomic
+            - amm_reserve_orientation_reviewed
+            - sanctions_list_coverage_complete
+            - cert_chain_validated
+            - iv_uniqueness
+            - erc4626_rounding_inflation_reviewed
+            - pause_lifecycle_safe
+            - sticky_state_cleared_on_empty_transition
+            - reward_attribution_fair
+            - emergency_stop_effectiveness_reviewed
+            - operation_outcome_recorded_faithfully
+stakeholder:
+    persona: SSV token holder who stakes into the protocol
+    story: As an SSV staker, I need cSSV minted and burned 1:1 with my staked SSV and to claim my pro-rata share of ETH protocol revenue so staking remains solvent and rewarding.
+    acceptance_criteria:
+        - id: AC-001
+          text: Staking SSV mints an equal amount of cSSV to the staker; completing unstake burns cSSV and returns the corresponding SSV (1:1 mint/burn accounting).
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-260722-STA1
+            - SYS-REQ-260709-STK
+        - id: AC-002
+          text: Stakers can claim pending ETH rewards that accrue pro-rata to cSSV balances via the rewards accumulator; claims transfer ETH without reducing cSSV principal incorrectly.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-260722-CMR1
+            - SYS-REQ-260709-STK
+        - id: AC-003
+          text: Unprivileged callers cannot mint cSSV without depositing SSV, burn another user's cSSV, or claim rewards belonging to another address.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-260722-STA1
+            - SYS-REQ-260722-CMR1
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:25:29Z"
+          from: draft
+          to: review
+          reason: 'Stakeholder skeleton complete: persona, story, and acceptance criteria authored for onboard breadth; ready for review.'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

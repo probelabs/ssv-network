@@ -110,6 +110,14 @@ describe("ITEST-1 Integration: commitRoot -> updateClusterBalance E2E", () => {
     };
   };
 
+  // Verifies: INT-REQ-260722-XRC1
+
+  // INT-REQ-260722-XRC1:integration:integration
+
+  // Verifies: INT-REQ-260722-EBR1
+
+  // INT-REQ-260722-EBR1:integration:integration
+
   it("3 oracles commit root, then updateClusterBalance applies EB=64 and doubles post-update fee accrual", async function () {
     const { network, views, ssvToken } = await networkHelpers.loadFixture(deployFixture);
     const oracles = await setupOraclesAndStake(network, ssvToken);

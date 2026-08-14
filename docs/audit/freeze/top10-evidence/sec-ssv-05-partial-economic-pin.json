@@ -1,0 +1,53 @@
+{
+  "title": "SEC-SSV-05 PARTIAL economic pin",
+  "date": "2026-07-22",
+  "formula": "excess_wei_committee = N_ops * DEFAULT_OPERATOR_ETH_FEE * blocks * (overstated_eff - honest_eff) / BPS_DENOMINATOR",
+  "constants": {
+    "BPS_DENOMINATOR": 10000,
+    "DEFAULT_OPERATOR_ETH_FEE_wei": "1778800000",
+    "blocks_per_day_approx": 7200,
+    "blocks_7d": 50400,
+    "ops": 4
+  },
+  "geometries": [
+    {
+      "id": "mild_2x64ETH",
+      "description": "2 validators @ 64 ETH each (vUnits=40000), remove one → sticky 40000 vs honest 20000",
+      "overstated_effective_vunits": 40000,
+      "honest_effective_vunits": 20000,
+      "delta_vunits": 20000,
+      "excess_1d_committee_wei": "101931520000000",
+      "excess_1d_committee_eth": "0.00010193",
+      "excess_7d_committee_wei": "713520640000000",
+      "excess_7d_committee_eth": "0.00071352",
+      "notes": "Low absolute at default fee; structural 2× overcharge remains"
+    },
+    {
+      "id": "max_2x2048ETH",
+      "description": "2 validators @ MAX_EB 2048 ETH each (vUnits=1280000), remove one → sticky 1280000 vs honest max-for-one 640000",
+      "overstated_effective_vunits": 1280000,
+      "honest_effective_vunits": 640000,
+      "delta_vunits": 640000,
+      "excess_1d_committee_wei": "3262464000000000",
+      "excess_1d_committee_eth": "0.00326246",
+      "excess_7d_committee_wei": "22837248000000000",
+      "excess_7d_committee_eth": "0.02283725",
+      "notes": "Still modest ETH at default fee for 7d; scales linearly with fee/blocks/ops; Multi-cluster attackers multiply"
+    },
+    {
+      "id": "max_10x2048_then_leave_1",
+      "description": "Upper geometric story: 10 vals @ 2048, remove 9 → sticky 10*640000=6.4e6 vs honest 640000 (10×)",
+      "overstated_effective_vunits": 6400000,
+      "honest_effective_vunits": 640000,
+      "delta_vunits": 5760000,
+      "excess_7d_committee_eth": "0.205535",
+      "notes": "Illustrative upper bound if large SSV cluster partially emptied before migrate; requires realistic multi-val SSV population"
+    }
+  ],
+  "severity_pin": {
+    "mechanism_ratio": "2× to N× overstated effective vUnits vs honest scaled EB",
+    "absolute_default_fee_7d_max2": "~0.023 ETH committee excess",
+    "immunefi_class_if_submitted": "Medium griefing / theft of unclaimed yield (overcharge) — NOT High empty-path free float drain",
+    "borderline_note": "Absolute wei at governance default fee is Low–Medium borderline for short windows; multi-cluster + longer accrual + higher declared fees raise impact without changing root"
+  }
+}

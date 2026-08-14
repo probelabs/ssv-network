@@ -1,182 +1,166 @@
 id: SEC-SSV-03
 title: Empty-cluster validator remove resets explicit EB to implicit 32 ETH baseline (fee undercharge until oracle re-report)
-description: >-
-  MANUAL AUDIT (protocol-accounting). Cluster owner can temporarily underpay
-  operator + network ETH fees after an explicit effective-balance (EB) was set.
+description: |-
+    MANUAL AUDIT (protocol-accounting). Cluster owner can temporarily underpay operator + network ETH fees after an explicit effective-balance (EB) was set.
+    Path: 1. Cluster has explicit EB (clusterEB.vUnits > 0) from updateClusterBalance,
+       possibly >> 32 ETH/validator → higher fee burn.
+    2. Owner bulkRemoveValidator until validatorCount==0. Code sets
+       ebSnapshot.vUnits = 0 after cleaning deviation (SSVValidators.sol ETH branch).
+    3. Owner re-registers validators. Registration only does
+       `if (ebSnapshot.vUnits > 0) vUnits += baseline`; when vUnits==0 the
+       snapshot stays implicit. getVUnits() then returns
+       validatorCount * BPS_DENOMINATOR (32 ETH/validator baseline only).
+    4. Until oracle commits a new root leaf and someone calls updateClusterBalance,
+       fee settlement (updateBalanceWithEB / liquidatable checks) uses the lower
+       implicit vUnits — undercharging operators and network fee relative to true EB.
 
-  Path:
-  1. Cluster has explicit EB (clusterEB.vUnits > 0) from updateClusterBalance,
-     possibly >> 32 ETH/validator → higher fee burn.
-  2. Owner bulkRemoveValidator until validatorCount==0. Code sets
-     ebSnapshot.vUnits = 0 after cleaning deviation (SSVValidators.sol ETH branch).
-  3. Owner re-registers validators. Registration only does
-     `if (ebSnapshot.vUnits > 0) vUnits += baseline`; when vUnits==0 the
-     snapshot stays implicit. getVUnits() then returns
-     validatorCount * BPS_DENOMINATOR (32 ETH/validator baseline only).
-  4. Until oracle commits a new root leaf and someone calls updateClusterBalance,
-     fee settlement (updateBalanceWithEB / liquidatable checks) uses the lower
-     implicit vUnits — undercharging operators and network fee relative to true EB.
-
-  Unprivileged: cluster owner (not DAO). Profit motive: pay less burn for the
-  same real validator stake until EB is restored. Window length = oracle
-  reporting lag for that cluster (mainnet minBlocksBetweenUpdates is 0, so
-  limited by oracle cadence + permissionless updateClusterBalance).
-
-  Related: Quantstamp residual SSV-4 (team-accepted for v2.0.0). Still in
-  production code; Immunefi eligibility depends on whether SSV lists it as
-  known. Impact matches Immunefi Medium griefing / underpayment of fees
-  (not principal theft).
-
-  Obligation: protocol_accounting_invariants_preserved, empty_liquidity_reward_time_reviewed.
+    Unprivileged: cluster owner (not DAO). Profit motive: pay less burn for the same real validator stake until EB is restored. Window length = oracle reporting lag for that cluster (mainnet minBlocksBetweenUpdates is 0, so limited by oracle cadence + permissionless updateClusterBalance).
+    Related: Quantstamp residual SSV-4 class (internal label). Code path still real; suite 6/6.
+    IMMUNEFI: NOT REPORTABLE — program Known Issues explicitly accept that newly registered
+    validators are accounted at 32 ETH baseline until the next root is committed/consumed
+    ("accepted by design"). Empty→re-register undercharge is the same economic surface.
+    Source: https://immunefi.com/bug-bounty/ssvnetwork/information/ (Known Issues, 11 May 2026).
+    Not a public GitHub security issue; ineligible for bounty per program rules.
+    Obligation: protocol_accounting_invariants_preserved, empty_liquidity_reward_time_reviewed.
+affected_requirements:
+    - SYS-REQ-260709-C7S1
+    - SYS-REQ-260709-VA01
+    - SYS-REQ-260709-0PS1
+    - STK-REQ-260709-SSV1
+evidence_manifests:
+    - proof/evidence/sec-ssv-03-reproducer.yaml
 severity: medium
-severity_basis: risk
+severity_basis: reproducer
 risk: correctness
-calibration:
-  more_severe: >-
-    WORST CASE: cluster at MAX_EB_PER_VALIDATOR (2048 ETH/val) vs implicit
-    DEFAULT 32 ETH/val → up to 64× fee undercharge for the same validatorCount
-    until oracle re-includes the cluster and someone calls updateClusterBalance.
-    Absolute wei undercharge scales with N validators and sum(operator fees)+network
-    fee over the lag window. Compound: isLiquidatableWithEB also uses getVUnits →
-    baseline liquidation threshold while real stake is max-EB (delayed forced liq).
-    Repeatable each empty→register cycle. Losers: operators + network fee recipients.
-  less_severe: >-
-    Team accepted SSV-4; mainnet minBlocksBetweenUpdates=0 so any committed root
-    with the cluster leaf can be applied immediately; honest oracles + third
-    parties can restore EB; remove+register has ops cost; operators may refuse
-    work for fee-dodging owners.
-  net: >-
-    Medium: worst-case 64× undercharge + softer liquidation threshold is
-    material griefing / fee theft of service, unprivileged cluster owner.
-    Not High/Critical principal drain. Check Immunefi known-issue list (SSV-4).
-cvss: "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N"
-cvss_rationale: >-
-  PR:L cluster owner; integrity low (fee underpayment / service theft, not
-  principal rewrite); availability none required. Medium holistic aligns with
-  Immunefi griefing / temporary economic advantage until oracle restores EB.
-affected_api: >-
-  SSVValidators.bulkRemoveValidator / removeValidator (VERSION_ETH empty path);
-  bulkRegisterValidator / registerValidator (EB snapshot bump only if vUnits>0);
-  ClusterLib.getVUnits; updateBalanceWithEB; isLiquidatableWithEB;
-  SSVClusters.updateClusterBalance
-attacker_input: >-
-  Cluster owner: empty all validators after explicit EB set; re-register any keys;
-  delay oracle updateClusterBalance while true EB remains high
-sanitizer: >-
-  ETH empty path zeros ebSnapshot.vUnits (intentional cleanup that enables reset);
-  no max(lastExplicit, implicit) or require-EB-before-reregister guard
+cve_surface: unlikely
+cvss: CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N
+affected_api: SSVValidators.bulkRemoveValidator / removeValidator (VERSION_ETH empty path); bulkRegisterValidator / registerValidator (EB snapshot bump only if vUnits>0); ClusterLib.getVUnits; updateBalanceWithEB; isLiquidatableWithEB; SSVClusters.updateClusterBalance
+attacker_input: 'Cluster owner: empty all validators after explicit EB set; re-register any keys; delay oracle updateClusterBalance while true EB remains high'
+sanitizer: ETH empty path zeros ebSnapshot.vUnits (intentional cleanup that enables reset); no max(lastExplicit, implicit) or require-EB-before-reregister guard
 reproducer_command: npx hardhat test test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts
 reproduction_steps:
-  - "Clone ssv-network v2; npm install; Hardhat."
-  - "Deploy clusters harness; register ETH validators with deposit."
-  - "Push explicit EB via production updateClusterBalance (mock root + proof empty for harness)."
-  - "bulkRemoveValidator until validatorCount==0; assert clusterEB.vUnits==0."
-  - "bulkRegisterValidator again; assert vUnits still 0 (implicit)."
-  - "Mine N blocks; settle fees via registerValidator; compare burn to preserved-EB counterfactual."
-  - "WORST CASE: MAX_EB=2048 → ~64× undercharge vs 32 ETH baseline; liquidation threshold uses low implicit vUnits."
-environment_note: >-
-  Source-path confirmed. Uses production updateClusterBalance (not mock-only vUnits)
-  so operator deviation stays consistent. Quantstamp residual SSV-4. Mainnet
-  minBlocksBetweenUpdates=0 (deployments/mainnet/config.json). Opposite of SEC-SSV-05
-  (SSV sticky EB).
-mitigation: >-
-  On empty-cluster remove, retain last non-zero EB/vUnits (or baseline *
-  max historical EB/validator) until oracle updates; or require
-  updateClusterBalance before re-register after explicit EB; or charge
-  max(implicit, lastExplicit) until proof.
-remediation: >-
-  Mirror a sticky last-known-EB-per-validator on empty remove; on re-register seed
-  snapshot from last known × new count until oracle proves new EB; keep liquidatable
-  and burn on the same vUnits source.
-customer_impact: >-
-  Operators and network fee recipients under-earn for the oracle lag window after
-  a fee-dodging owner empties and re-registers. Other users not principal-drained.
-  Liquidation protection of fee-dodging clusters is softer until EB restored.
-notes:
-  - "Immunefi impact: Medium — griefing / theft of service (fees). Check SSV-4 known list."
-  - "Confidence: mechanism 100% (5/5 tests including MAX_EB 64×)."
-  - "Not SEC-SSV-05 (ETH zeros EB; SSV leaves sticky)."
-  - "Report: docs/audit/immunefi/SEC-SSV-03-immunefi-report.md"
-evidence:
-  - contracts/modules/SSVValidators.sol:135
-  - contracts/modules/SSVValidators.sol:204
-  - contracts/modules/SSVValidators.sol:218
-  - contracts/modules/SSVValidators.sol:228
-  - contracts/libraries/ClusterLib.sol:285
-  - contracts/libraries/ClusterLib.sol:307
-  - docs/audit/agent-clusters-operators.md
-  - docs/SPEC.md
-  - test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts
-  - docs/audit/immunefi/SEC-SSV-03-immunefi-report.md
-origin: external audit (manual protocol-accounting pass)
-obligation: protocol_accounting_invariants_preserved
-affected_requirements:
-  - SYS-REQ-260709-CLST
-  - SYS-REQ-260709-VAL
-  - SYS-REQ-260709-OPS
-  - STK-REQ-260709-SSV1
-reachability: cluster_owner (unprivileged relative to protocol admin)
-owner: external audit
-review_date: "2026-07-10"
-release_disposition: ship_with_known_issue
-status: open
-introduced_in: v2.0.0-eb
-cve_surface: unlikely
+    - Clone ssv-network v2; npm install; Hardhat.
+    - Deploy clusters harness; register ETH validators with deposit.
+    - Push explicit EB via production updateClusterBalance (mock root + proof empty for harness).
+    - bulkRemoveValidator until validatorCount==0; assert clusterEB.vUnits==0.
+    - bulkRegisterValidator again; assert vUnits still 0 (implicit).
+    - Mine N blocks; settle fees via registerValidator; compare burn to preserved-EB counterfactual.
+    - 'WORST CASE: MAX_EB=2048 → ~64× undercharge vs 32 ETH baseline; liquidation threshold uses low implicit vUnits.'
+environment_note: "Source-path confirmed. Production updateClusterBalance path. Opposite of SEC-SSV-05 sticky SSV. IMMUNEFI OUT OF SCOPE — Known Issues accept baseline-for-new-validators until next root."
+introduced_in: 82c9a7aa8b7d7721e2813719f3650851b0298b2a
 disclosure: private
-immunefi:
-  eligible: true
-  program: ssv-network
-  program_url: https://immunefi.com/bug-bounty/ssvnetwork/
-  impact_class: medium
-  impact_titles:
-    - Griefing (e.g. no profit motive for an attacker, but damage to the users or the protocol)
-  assets:
-    - SSV Network proxy (in-scope smart contracts)
-  primcy_of_impact: true
-  worst_case: >-
-    64× fee undercharge (2048/32 ETH per validator) for full validator set over
-    entire oracle lag; liquidation threshold also understated on the same
-    implicit vUnits — dual economic advantage for fee-dodging owner.
-  funds_at_risk: >-
-    Operator + network fee revenue over lag window (theft of service), not
-    free mint of user principal. Scales with N × fees × blocks.
-  preconditions:
-    - Cluster had explicit EB (clusterEB.vUnits > 0)
-    - Owner empties validators then re-registers
-    - Oracle lag / no updateClusterBalance restoring EB
-  recommended_severity: Medium
-  poc_gist_url: https://gist.github.com/buger/67fc128c123c270c823bec4fa6d690c8
-  poc_gist_visibility: secret
-  report_path: docs/audit/immunefi/SEC-SSV-03-immunefi-report.md
-  known_issue_check: >-
-    Quantstamp residual SSV-4 may be team-accepted; confirm Immunefi known-issue
-    exclusions before submit.
-  notes: >-
-    Griefing / theft of service. Unprivileged cluster owner. Not admin-primary.
-reproducer:
-  file: test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts
-  tests:
-    - Clears explicit EB when last validators are removed (production EB path)
-    - SEC-SSV-03: re-register after empty does not restore explicit EB (stays implicit)
-    - SEC-SSV-03: fee burn after EB reset is lower than with preserved high EB (undercharge)
-    - SEC-SSV-03 WORST CASE: MAX_EB (2048 ETH/val) vs implicit baseline → ~64× fee undercharge
-    - SEC-SSV-03 WORST CASE: after reset, liquidation threshold uses low implicit vUnits (softer liq)
-  cargo_command: npx hardhat test test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts
-  note: >-
-    Hardhat: updateClusterBalance sets high EB; bulkRemove zeros vUnits; re-register
-    leaves vUnits=0; mine and settle — fee burn ratio demonstrates undercharge;
-    MAX_EB path pins ~64×.
-reproducer_verified: true
+minimization_status: minimized
+mitigation: On empty-cluster remove, retain last non-zero EB/vUnits (or baseline * max historical EB/validator) until oracle updates; or require updateClusterBalance before re-register after explicit EB; or charge max(implicit, lastExplicit) until proof.
+remediation: Mirror a sticky last-known-EB-per-validator on empty remove; on re-register seed snapshot from last known × new count until oracle proves new EB; keep liquidatable and burn on the same vUnits source.
+notes:
+    - 'Immunefi impact: Medium — griefing / theft of service (fees). Check SSV-4 known list.'
+    - 'Confidence: mechanism 100% (5/5 tests including MAX_EB 64×).'
+    - Not SEC-SSV-05 (ETH zeros EB; SSV leaves sticky).
+    - 'Report: docs/audit/immunefi/SEC-SSV-03-immunefi-report.md'
+    - '2026-07-22: Re-reviewed after full 51-REQ hazard/coverage pass; ship_with_known_issue retained (superseded by disposition below).'
+    - "2026-07-22 UPSTREAM NOVELTY — No public GH security issue for this path."
+    - "2026-07-22 PACKAGE: PRODUCTION E2E added (full network + real oracle). Suite 6/6 (lab documentation only)."
+    - "2026-07-22 IMMUNEFI DISPOSITION: do_not_submit / eligible=false. Program Known Issues accept newly registered validators at 32 ETH baseline until next root (accepted by design). Empty-re-register undercharge is the same economic surface. Bounty reporting not applicable."
+customer_impact: Operators and network fee recipients under-earn for the oracle lag window after a fee-dodging owner empties and re-registers. Other users not principal-drained. Liquidation protection of fee-dodging clusters is softer until EB restored.
+owner: external audit
+review_date: "2026-07-22"
+release_disposition: do_not_submit
+status: closed
 history:
-  - at: "2026-07-09T23:45:00Z"
-    by: human:audit-session
-    action: created
-    note: Manual deep-read after multi-agent pass; maps to residual SSV-4.
-  - at: "2026-07-10T08:40:00Z"
-    by: human:audit-session
-    action: note
-    note: Worst-case calibration expanded (64× max EB, dual liq threshold).
-  - at: "2026-07-10T12:00:00Z"
-    by: human:audit-session
-    action: note
-    note: Full KI schema fill + Immunefi report + private PoC gist prep; disclosure private.
+    - at: "2026-07-09T23:45:00Z"
+      by: human:audit-session
+      action: created
+    - at: "2026-07-10T08:40:00Z"
+      by: human:audit-session
+      action: note
+    - at: "2026-07-10T12:00:00Z"
+      by: human:audit-session
+      action: note
+    - at: "2026-07-21T18:24:03Z"
+      by: human:audit-session
+      action: edit
+      detail: set-severity-basis=reproducer,introduced-in=82c9a7aa8b7d7721e2813719f3650851b0298b2a,add-evidence-manifest
+    - at: "2026-07-21T18:25:14Z"
+      by: human:dev
+      action: review
+      detail: reviewer=human:audit-session,new_review_date=2026-07-21
+    - at: "2026-07-21T20:30:29Z"
+      by: agent:submission-validator
+      action: edit
+      detail: set-minimization-status=minimized
+    - at: "2026-07-22T07:21:45Z"
+      by: human:immunefi-overlay-reviewer
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T12:41:33Z"
+      by: agent:upstream-novelty
+      action: edit
+      detail: append-note-upstream-novelty-scan
+    - at: "2026-07-22T15:58:36Z"
+      by: agent:immunefi-known-disposition
+      action: edit
+      detail: set-release_disposition=do_not_submit,immunefi.eligible=false,append-note-known-issues
+poc_quality:
+    real_infrastructure: true
+    quantitative_impact: true
+    control_test: true
+    untrusted_attacker: true
+    current_deployment_relevance: true
+    honest_severity: true
+    attacker_profitability: true
+    reproducible: true
+    no_inflation: true
+    operational_path_verified: true
+    notes: 'real_infrastructure: ssvClustersHarnessFixture + production updateClusterBalance. quantitative_impact: feeDeducted high-EB vs reset paths; ~64× MAX_EB ratio asserted. control_test: preserved-EB counterfactual set A vs reset set B (control keeps high burn). untrusted_attacker: cluster owner only (not DAO/oracle). current_deployment_relevance: ETH empty-remove zeros vUnits in SSVValidators.sol on v2. honest_severity: medium fee undercharge / griefing, not principal theft. attacker_profitability: lower burn until oracle re-reports EB. reproducible: npx hardhat test test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts. no_inflation: Medium matches theft-of-service over lag window. operational_path_verified: normal remove without empty→reregister keeps explicit EB and full burn.'
+calibration:
+    less_severe: Team accepted SSV-4; mainnet minBlocksBetweenUpdates=0 so any committed root with the cluster leaf can be applied immediately; honest oracles + third parties can restore EB; remove+register has ops cost; operators may refuse work for fee-dodging owners.
+    more_severe: 'WORST CASE: cluster at MAX_EB_PER_VALIDATOR (2048 ETH/val) vs implicit DEFAULT 32 ETH/val → up to 64× fee undercharge for the same validatorCount until oracle re-includes the cluster and someone calls updateClusterBalance. Absolute wei undercharge scales with N validators and sum(operator fees)+network fee over the lag window. Compound: isLiquidatableWithEB also uses getVUnits → baseline liquidation threshold while real stake is max-EB (delayed forced liq). Repeatable each empty→register cycle. Losers: operators + network fee recipients.'
+    net: 'Mechanism Medium-class residual; Immunefi NOT applicable — listed/covered by Known Issues accepted EB baseline latency. Keep as internal documentation only.'
+cvss_rationale: PR:L cluster owner; integrity low (fee underpayment / service theft, not principal rewrite); availability none required. Medium holistic aligns with Immunefi griefing / temporary economic advantage until oracle restores EB.
+evidence:
+    - contracts/modules/SSVValidators.sol:135
+    - contracts/modules/SSVValidators.sol:204
+    - contracts/modules/SSVValidators.sol:218
+    - contracts/modules/SSVValidators.sol:228
+    - contracts/libraries/ClusterLib.sol:285
+    - contracts/libraries/ClusterLib.sol:307
+    - docs/audit/agent-clusters-operators.md
+    - docs/SPEC.md
+    - test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts
+    - docs/audit/immunefi/SEC-SSV-03-immunefi-report.md
+immunefi:
+    assets:
+        - SSV Network proxy (in-scope smart contracts)
+    eligible: false
+    funds_at_risk: Operator + network fee revenue over lag window (theft of service), not free mint of user principal. Scales with N × fees × blocks.
+    impact_class: medium
+    impact_titles:
+        - Griefing (e.g. no profit motive for an attacker, but damage to the users or the protocol)
+    known_issue_check: CONFIRMED on Immunefi Known Issues (2026-07-22) — 'newly registered validators are accounted at the 32 ETH baseline EB only... This latency is accepted by design.' Same surface as empty→re-register undercharge. Do not submit.
+    notes: Mechanism real (lab PoC). Immunefi NOT eligible — Known Issues document baseline-until-next-root as accepted design. Do not report.
+    poc_gist_url: https://gist.github.com/buger/67fc128c123c270c823bec4fa6d690c8
+    poc_gist_visibility: secret
+    preconditions:
+        - Cluster had explicit EB (clusterEB.vUnits > 0)
+        - Owner empties validators then re-registers
+        - Oracle lag / no updateClusterBalance restoring EB
+    primcy_of_impact: true
+    program: ssv-network
+    program_url: https://immunefi.com/bug-bounty/ssvnetwork/
+    recommended_severity: "Medium (mechanism); Immunefi not eligible / known issue"
+    report_path: docs/audit/immunefi/SEC-SSV-03-immunefi-report.md
+    worst_case: 64× fee undercharge (2048/32 ETH per validator) for full validator set over entire oracle lag; liquidation threshold also understated on the same implicit vUnits — dual economic advantage for fee-dodging owner.
+obligation: protocol_accounting_invariants_preserved
+origin: external audit (manual protocol-accounting pass)
+reachability: cluster_owner (unprivileged relative to protocol admin)
+reproducer:
+    cargo_command: npx hardhat test test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts
+    file: test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts
+    note: 'Hardhat: updateClusterBalance sets high EB; bulkRemove zeros vUnits; re-register leaves vUnits=0; mine and settle — fee burn ratio demonstrates undercharge; MAX_EB path pins ~64×.'
+    tests:
+        - Clears explicit EB when last validators are removed (production EB path)
+        - SEC-SSV-03: re-register after empty does not restore explicit EB (stays implicit)
+        - SEC-SSV-03: fee burn after EB reset is lower than with preserved high EB (undercharge)
+        - SEC-SSV-03 WORST CASE: MAX_EB (2048 ETH/val) vs implicit baseline → ~64× fee undercharge
+        - SEC-SSV-03 WORST CASE: after reset, liquidation threshold uses low implicit vUnits (softer liq)
+reproducer_verified: true

@@ -1,0 +1,28 @@
+component: packed_lib
+variables:
+    - name: packed_precision_enforced
+      type: bool
+      direction: output
+      description: SSVPackedLib pack/unpack enforces DEDUCTED_DIGITS scales
+    - name: eth_deducted_digits
+      type: int
+      direction: internal
+      description: ETH_DEDUCTED_DIGITS (1e5) packing scale
+      range:
+        max: 100000
+        min: 100000
+      proof_auxiliary: true
+      proof_auxiliary_reason: Packing precision constant for packed_precision_enforced; not a FRETish free variable
+    - name: deducted_digits_ssv
+      type: int
+      direction: internal
+      description: DEDUCTED_DIGITS (1e7) packing scale for PackedSSV
+      range:
+        max: 1e+07
+        min: 1e+07
+      proof_auxiliary: true
+      proof_auxiliary_reason: Packing precision constant for packed_precision_enforced; not a FRETish free variable
+
+no_interface:
+    declared: true
+    reason: "packed_lib is an internal Solidity library (not a cross-module caller/callee boundary). Interface contracts are owned by INT-REQs on modules that call these libs; no separate INT-REQ is required for the library component itself."

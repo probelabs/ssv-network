@@ -1,0 +1,463 @@
+id: INT-REQ-260709-XF01
+version: 1
+status: approved
+priority: shall
+category: interface
+req_type: guarantee
+fretish: the ssv_network shall always satisfy cluster_operator_fee_consistent
+description: |
+    Cross-module cluster fee settlement shall update operator earnings and network fee indices consistently so cluster burns match operator accruals across SSVClusters and SSVOperators modules.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-0PS1
+component: clusters
+rationale: |
+    Integration-level conservation between cluster fee burn and operator earnings surfaces.
+tags:
+    - ssv
+    - integration
+    - fees
+variables:
+    - cluster_operator_fee_consistent
+traces:
+    satisfies:
+        - STK-REQ-260709-SSV1
+        - SYS-REQ-260709-C7S1
+        - SYS-REQ-260709-0PS1
+    verified_by:
+        - test/integration/SSVNetwork/clusters.test.ts
+        - test/integration/SSVNetwork/operators.test.ts
+    implemented_by:
+        - contracts/SSVNetwork.sol
+        - contracts/SSVNetworkViews.sol
+        - contracts/SSVProxy.sol
+        - contracts/interfaces/ISSVNetwork.sol
+        - contracts/interfaces/ISSVNetworkCore.sol
+        - contracts/interfaces/ISSVViews.sol
+        - contracts/libraries/ClusterLib.sol
+        - contracts/libraries/ClusterLib.sol:updateBalanceSSV
+        - contracts/libraries/ClusterLib.sol:updateBalanceWithEB
+        - contracts/libraries/ClusterLib.sol:updateClusterData
+        - contracts/libraries/OperatorLib.sol
+        - contracts/libraries/OperatorLib.sol:updateClusterOperators
+        - contracts/libraries/OperatorLib.sol:updateClusterOperatorsSSV
+        - contracts/libraries/OperatorLib.sol:updateSnapshotSt
+        - contracts/libraries/ProtocolLib.sol
+        - contracts/modules/SSVClusters.sol
+        - contracts/modules/SSVClusters.sol:_applyClusterFeeUpdates
+        - contracts/modules/SSVClusters.sol:liquidate
+        - contracts/modules/SSVClusters.sol:withdraw
+        - contracts/modules/SSVOperators.sol
+        - contracts/modules/SSVOperators.sol:_withdrawOperatorEarnings
+        - contracts/modules/SSVOperators.sol:withdrawOperatorEarnings
+        - contracts/modules/SSVViews.sol
+    documented_by:
+        - docs/FLOWS.md
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:23.447102822Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:0d012a58c4d00d74ed5ed8dc65c1b3b1e8107de66c97571af01336b898366371
+    components:
+        - clusters
+        - operators
+verification:
+    assurance_level: B
+    formalization_status: ""
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: 'Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.'
+        fingerprint: sha256:6fcda7b5f524265268221e9ef8a50a797a9f6463a1f7a276d7992afe873f5ab3
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval under dual-role assurance-B policy (system_owner + lead_engineer) for Immunefi overlay; authored FRETish and traces unchanged from prior orchestrator in_review stamp after grounded review.
+              superseded_at: "2026-07-21T18:53:29Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval required solely because authored fingerprint drifted after gap_review/suppression bookkeeping edits after the 2026-07-21T18:39:13Z dual-role stamp; normative FRETish statements, obligation checklists, and implemented_by surfaces are unchanged in intent and still match contracts/**.
+              superseded_at: "2026-07-21T19:25:26Z"
+              superseded_by: human:spec-review-session
+            - kind: chg
+              ref: CHG-260721-FGPT
+              superseded_at: "2026-07-21T20:01:04Z"
+              superseded_by: human:hazard-analysis-session
+            - kind: chg
+              ref: CHG-260721-HZRD
+              superseded_at: "2026-07-22T07:20:31Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-21T18:19:55Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:04Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - cross_module_pattern_consistent
+    - overflow_safety
+    - protocol_accounting_invariants_preserved
+    - view_execution_consistency
+obligation_suppressions:
+    - id: accounting_delta_safe
+      reason: accounting.unsafe-balance-delta sensors on intentional cluster/staking balance adjustments after fee settlement; delta safety covered by solvent/liquidation invariants not this class (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:05Z"
+      framework_refs:
+        - CWE CWE-191,CWE-682
+    - id: accumulation_bounded
+      reason: 'accumulation.missing-cap sensors on fee index/vUnit growth are bounded by protocol fee max, validator limits, and liquidation; not uncapped mint accumulation (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:04Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-400
+    - id: assembly_audited
+      reason: 'assembly hits are diamond storage load() slot computation or proxy delegatecall/mstore patterns, not arbitrary memory corruption; assembly_audited does not add a distinct contract gap (docs/audit/signal-manual-checklist.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:04Z"
+      framework_refs:
+        - CWE CWE-682,CWE-704
+    - id: block_dependence_audited
+      reason: 'block-dependence hits intentional fee-index/snapshot/cooldown block.number|timestamp use, not randomness; upgrade fee-window residual owned via SEC-SSV-01 on operators (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:12Z"
+      framework_refs:
+        - CWE CWE-829,CWE-330
+    - id: boundary
+      reason: 'Boundary obligation from cast sensors is already encoded in packing MaxValue/MaxPrecision and protocol caps (MAX_EB, fee max); not a separate unowned cast-boundary gap on this surface (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:03Z"
+    - id: callback_sandboxed
+      reason: 'Cluster↔operator fee settlement has no caller-supplied callback address or flash-loan hook; liquidate/withdraw/earn paths do not invoke untrusted external code mid-settlement beyond trusted CoreLib transfers.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:25Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: cross_contract_token_compatibility_reviewed
+      reason: 'cross-contract-token-compatibility: SSV/cSSV are standard ERC20 without fee-on-transfer; compatibility obligation does not apply beyond conserved transfer accounting already owned (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:05Z"
+      framework_refs:
+        - CWE CWE-696,CWE-682
+    - id: delegatecall_only_enforced
+      reason: 'SSVClusters/SSVOperators are UUPS module implementations routed via SSVNetwork proxy delegatecall into shared diamond storage; they are not connector contracts holding independent ERC20 balances or host allowances that an onlyDelegateCall gate would protect from direct-call theft.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:24Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: deployment_init_sanity_complete
+      reason: 'Cluster-operator fee settlement interface has no deployment initializer; deploy-init is owned by SSVNetwork proxy initialize paths, not the cross-module fee accounting boundary covered by XF01.'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:42:37Z"
+      framework_refs:
+        - CWE CWE-665,CWE-696
+    - id: derived_state_consistency
+      reason: 'state.stale_derived_state sensors flag intentional snapshot/index reads before recompute; cluster/operator fee indices are CEI-settled, not stale cache bugs (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:04Z"
+      framework_refs:
+        - CWE CWE-385,CWE-664
+    - id: external_call_recovery
+      reason: 'bare-external-call / external_call_recovery: module routing, library, and trusted ERC20/ETH helpers intentionally bubble reverts; not non-whitelisted async dependency stall surfaces needing try/catch recovery (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:03Z"
+      framework_refs:
+        - CWE CWE-754,CWE-703
+    - id: fixed_point_rounding_reviewed
+      reason: fixed-point-split-rounding hits intentional BPS/PRECISION floor dust; not an unowned rounding exploit on this artifact (empty-supply staking residual tracked as SEC-SSV-02 on SYS-REQ-260709-STK) (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:10Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: invariant_preservation
+      reason: init-sanity invariant_preservation on views/interfaces is not a runtime invariant mutation path for this requirement contract (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:05Z"
+    - id: loop_external_call_guarded
+      reason: loop.unguarded-external-call hits operator/validator iteration without external asset refresh settlement loops; no multi-asset recovery stall pattern (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:03Z"
+      framework_refs:
+        - CWE CWE-400,CWE-754
+    - id: oracle_source_trustworthy
+      reason: Fee settlement uses on-chain fee indices, operator ethFee/fee snapshots, and committed EB vUnits — not external price oracles whose trust classification would gate cached accounting.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:25Z"
+      framework_refs:
+        - CWE CWE-345,CWE-346
+    - id: parameter_boundary_safe
+      reason: parameter-boundary.degenerate hits constructor/interface defaults under owner deploy trust model; not unprivileged parameter attack surface for this requirement (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:05Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-733
+    - id: permit_nonce_domain_checked
+      reason: signature-replay-domain hits are keccak cluster/validator/merkle identity keys, not EIP-712/permit nonces; permit_nonce_domain_checked does not apply (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:03Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: reentrancy_protected
+      reason: Cross-module fee settlement reentrancy is enforced inside SSVClusters/SSVOperators nonReentrant guards already unit-witnessed; the INT fee boundary does not introduce a distinct unprotected external entry beyond those module guards.
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:42:37Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: role_transition_complete
+      reason: No governance role handoff on the clusters↔operators fee interface; operator owner and cluster owner identities are fixed per registration, not role-set migrations.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:25Z"
+      framework_refs:
+        - CWE CWE-269,CWE-285
+    - id: rounding_direction_correct
+      reason: BPS/PRECISION floor dust is already suppressed via fixed_point_rounding_reviewed on this surface; dual-side fee units use shared pack/unpack helpers with protocol-favoring floor, not a separate interface rounding-mode hazard.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:25Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1339
+    - id: signature_replay_domain_reviewed
+      reason: signature-replay-domain-reviewed fires on domain separators for merkle/cluster IDs without off-chain signed permits; no signature replay surface on this artifact (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:03Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: solc_version_pinned
+      reason: Floating pragma ^0.8.20 on interfaces is build-pinned to 0.8.24 via hardhat.config.ts multi-compiler; solc_version_pinned is satisfied at project build not interface file text (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:04Z"
+      framework_refs:
+        - CWE CWE-1104
+    - id: storage_pointer_initialized
+      reason: storage-pointer-initialized hits are assign-before-use storage references in operator/whitelist loops; Solidity storage refs initialized before write (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:04Z"
+      framework_refs:
+        - CWE CWE-665,CWE-824
+    - id: unsafe_narrow_cast_reviewed
+      reason: OpenGrep unsafe-narrow-cast hits are intentional PackedETH/PackedSSV/uint32 snapshot packing with _safeUint64/PackingLib guards and Solidity 0.8 checked arithmetic; no silent truncate-to-theft path (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:02Z"
+      framework_refs:
+        - CWE CWE-681,CWE-197
+obligation_delegations:
+    - class: erc20_value_conserved
+      delegated_to: SYS-REQ-260709-C7S1
+      reason: Interface-level activation of erc20_value_conserved is owned by SYS-REQ-260709-C7S1 cluster lifecycle value-path checklist; keep INT-REQ-260709-XF01 lean to dual-side fee-settlement consistency only.
+      delegated_by: agent:hazard-analysis
+      delegated_at: "2026-07-21T19:59:10Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - class: eth_value_handled
+      delegated_to: SYS-REQ-260709-C7S1
+      reason: Interface-level activation of eth_value_handled is owned by SYS-REQ-260709-C7S1 cluster lifecycle value-path checklist; keep INT-REQ-260709-XF01 lean to dual-side fee-settlement consistency only.
+      delegated_by: agent:hazard-analysis
+      delegated_at: "2026-07-21T19:59:10Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Unauthorized liquidate/withdraw/fee settlement through proxy routing mutates cluster or operator balances without owner or liquidatable authority, enabling theft of cluster collateral or operator earnings.
+      severity: high
+    - class: cross_module_pattern_consistent
+      worst_case: SSVClusters fee burn path and SSVOperators accrual path diverge on error handling or snapshot update pattern so one side settles fees while the other skips, creating unbacked operator withdrawable balance or stuck cluster insolvency.
+      severity: high
+    - class: overflow_safety
+      worst_case: Fee index, vUnit, or packed cast overflow on view or settlement paths understates cluster burn or operator accrual so balances drift and liquidations become wrong or unbacked.
+      severity: high
+    - class: protocol_accounting_invariants_preserved
+      worst_case: Cluster fee burns diverge from operator earnings or network fee index accruals so cluster.balance understates liability while operators can withdraw unbacked earnings, draining protocol ETH/SSV.
+      severity: critical
+    - class: view_execution_consistency
+      worst_case: isLiquidatable/getBalance view fee recompute disagrees with liquidate/withdraw OperatorLib settlement on the same snapshot, so bots act on a false liquidatable predicate or integrators mis-fund clusters.
+      severity: medium
+hazard_review:
+    reviewed_at: "2026-07-21T20:13:02Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - cross_module_pattern_consistent
+            - protocol_accounting_invariants_preserved
+            - view_execution_consistency
+            - access_control_state_mutation
+          not_applicable:
+            - erc20_value_conserved
+            - eth_value_handled
+            - low_level_call_checked
+            - flash_loan_callback_atomic
+            - semi_trusted_bound_enforced
+            - extension_hook_selector_valid
+            - timelock_delay_matches_config
+            - csrf_protection
+            - xss_prevention
+            - auth_required
+            - path_traversal_prevented
+          suppressed:
+            - accounting_delta_safe
+            - accumulation_bounded
+            - assembly_audited
+            - block_dependence_audited
+            - callback_sandboxed
+            - cross_contract_token_compatibility_reviewed
+            - delegatecall_only_enforced
+            - deployment_init_sanity_complete
+            - derived_state_consistency
+            - external_call_recovery
+            - fixed_point_rounding_reviewed
+            - loop_external_call_guarded
+            - oracle_source_trustworthy
+            - parameter_boundary_safe
+            - permit_nonce_domain_checked
+            - reentrancy_protected
+            - role_transition_complete
+            - rounding_direction_correct
+            - signature_replay_domain_reviewed
+            - solc_version_pinned
+            - storage_pointer_initialized
+            - unsafe_narrow_cast_reviewed
+        - category: scenario
+          disposition: reviewed
+          not_applicable:
+            - nominal
+            - error_handling
+            - malformed_input
+            - empty_input
+            - edge_case
+            - concurrent
+            - access_denied
+          suppressed:
+            - boundary
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - idempotency
+            - commutativity
+            - monotonicity
+            - totality
+            - atomicity
+          suppressed:
+            - invariant_preservation
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+            - manual_memory_ownership_clear
+interface:
+    caller: clusters
+    callee: operators
+    producer: clusters
+    consumer:
+        - operators
+    owner: protocol
+    version: 2.0.0
+    compatibility_policy: breaking_requires_major
+    risk_tier: 2
+lifecycle:
+    change_history:
+        - date: "2026-07-21T18:39:13Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:39:13Z comment="Immunefi overlay audit baselining: reviewed description, FRETish/guarantee statements, implemented_by modules, verified_by unit/integration suites, and obligation checklists (including known-issue residuals SEC-SSV-01..05 where listed). Content is structurally complete at status review with assurance B; approving as system_owner to fingerprint-lock the v2.0 SSV staking/ETH-payment accounting surface for external bounty-facing governance.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T18:53:29Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:39:13Z comment="Lead engineer co-approval after code-grounded review of CoreLib transfer helpers, reentrancy diamond guard, packing MaxValue/MaxPrecision gates, cluster/operator fee settlement paths, staking accumulator, DAO fee bounds, and validator lifecycle binding. Traces and witnesses align with production contracts/** for Immunefi overlay; residual SEC-SSV known issues remain tracked and do not invalidate the authored requirement fingerprints.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T18:53:29Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:53:29Z comment="System-owner re-approval after post-approval fingerprint invalidation. Re-reviewed authored guarantees for CoreLib packing/value conservation (M7B2), cross-module cluster↔operator fee settlement (XF01), operator earnings accrual/withdraw surface (0PS1), and cluster balance solvency/liquidation paths (C7S1). Obligation checklists, known-issue residuals (SEC-SSV-01/03/04/05 where listed), implemented_by/verified_by traces, and dual-role assurance-B policy remain satisfied; re-lock fingerprints for Immunefi overlay governance.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T19:25:26Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:53:29Z comment="Lead-engineer co-approval after code-grounded re-review of CoreLib transfer helpers and packing MaxValue/MaxPrecision gates (M7B2), cluster fee burn vs operator earnings index consistency (XF01), operator fee declaration/earnings/withdraw with reentrancy diamond guard (0PS1), and cluster deposit/withdraw/liquidate/reactivate balance solvency (C7S1). Traces and unit witnesses under test/unit still align with production contracts/**; residual SEC-SSV known issues remain tracked and do not invalidate the re-fingerprinted requirements.")'
+          changed_by: human:spec-review-session
+        - date: "2026-07-21T19:25:26Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:spec-review-session" at=2026-07-21T19:25:26Z comment="Re-approval after CHG-260721-FGPT: XF01 interface obligation hygiene. Checklist now only interface-applicable classes (access_control_state_mutation, erc20_value_conserved, eth_value_handled, overflow_safety, protocol_accounting_invariants_preserved). implemented_by includes SSVClusters/SSVOperators/ClusterLib/OperatorLib. FRETish cluster_operator_fee_consistent unchanged; REVIEW-3 grounds formula against dual-side fee settlement (caller ClusterLib burn, callee OperatorLib accrual). Integration witnesses remain green.")'
+          changed_by: human:spec-review-session
+        - date: "2026-07-21T20:01:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:spec-review-session" at=2026-07-21T19:25:26Z comment="Re-approval after CHG-260721-FGPT: XF01 interface obligation hygiene. Checklist now only interface-applicable classes (access_control_state_mutation, erc20_value_conserved, eth_value_handled, overflow_safety, protocol_accounting_invariants_preserved). implemented_by includes SSVClusters/SSVOperators/ClusterLib/OperatorLib. FRETish cluster_operator_fee_consistent unchanged; REVIEW-3 grounds formula against dual-side fee settlement (caller ClusterLib burn, callee OperatorLib accrual). Integration witnesses remain green.")'
+          changed_by: human:hazard-analysis-session
+        - date: "2026-07-21T20:01:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:hazard-analysis-session" at=2026-07-21T20:01:04Z comment="Catalog 1.7.0 full hazard_review for INT fee/library surfaces per CHG-260721-HZRD: lean checklists (XF01: protocol_accounting+cross_module+view_execution; M7B2: cross_module+token_compat), SYS/SW delegations, high/critical vectors closed-null, suppressions for delegatecall_only and non-interface H-DEFI classes. Dual-role assurance-B re-approval.")'
+          changed_by: human:hazard-analysis-session
+        - date: "2026-07-21T20:05:59Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:hazard-analysis-session" at=2026-07-21T20:01:04Z comment="Catalog 1.7.0 full hazard_review for INT fee/library surfaces per CHG-260721-HZRD: lean checklists (XF01: protocol_accounting+cross_module+view_execution; M7B2: cross_module+token_compat), SYS/SW delegations, high/critical vectors closed-null, suppressions for delegatecall_only and non-interface H-DEFI classes. Dual-role assurance-B re-approval.")'
+          changed_by: human:hazard-analysis-session
+        - date: "2026-07-21T20:05:59Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:hazard-analysis-session" at=2026-07-21T20:05:59Z comment="Catalog 1.7.0 hazard_review CHG-260721-HZRD follow-up: XF01 keeps access_control_state_mutation and overflow_safety on checklist to close code_signal ownership for SSVNetwork/SSVViews implemented_by artifacts while retaining interface-unique cross_module/view_execution/protocol_accounting; eth/erc20 remain delegated to C7S1. Dual-role re-approval.")'
+          changed_by: human:hazard-analysis-session
+        - date: "2026-07-21T20:13:13Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:hazard-analysis-session" at=2026-07-21T20:05:59Z comment="Catalog 1.7.0 hazard_review CHG-260721-HZRD follow-up: XF01 keeps access_control_state_mutation and overflow_safety on checklist to close code_signal ownership for SSVNetwork/SSVViews implemented_by artifacts while retaining interface-unique cross_module/view_execution/protocol_accounting; eth/erc20 remain delegated to C7S1. Dual-role re-approval.")'
+          changed_by: human:hazard-analysis-session
+        - date: "2026-07-21T20:13:14Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:hazard-analysis-session" at=2026-07-21T20:13:13Z comment="Catalog 1.7.0 hazard_review complete: fixed XF01 applied/NA access_control overlap; evidence annotations for cross_module/view_execution (XF01) and cross_module/token-compat (M7B2); V-XF01 links view_execution_consistency; vectors closed-null; dual-role re-approval.")'
+          changed_by: human:hazard-analysis-session
+        - date: "2026-07-22T07:20:31Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:hazard-analysis-session" at=2026-07-21T20:13:14Z comment="Catalog 1.7.0 hazard_review complete: fixed XF01 applied/NA access_control overlap; evidence annotations for cross_module/view_execution (XF01) and cross_module/token-compat (M7B2); V-XF01 links view_execution_consistency; vectors closed-null; dual-role re-approval.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

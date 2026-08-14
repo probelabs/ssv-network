@@ -1,0 +1,19 @@
+id: V-SSV-validator-lifecycle
+title: Validator register/remove state-transition preconditions and owner binding
+description: 'Hunt VA01 register/remove/bulk: operator set length and ownership, solvent projected vUnits before register, fee-index settlement before remove, and rejection of liquidatable cluster registration.'
+priority: P0
+status: closed-null
+threat_model:
+    - U
+related_obligation_classes:
+    - state_transition_preconditions_reviewed
+    - access_control_state_mutation
+stacks:
+    - solidity
+    - evm
+close_note: 'Hunted register/remove preconditions on SSVValidators/ValidatorLib: operator 4..13 n%3==1, cluster owner binding, InsufficientBalance after projected vUnits, fee settlement on remove. Covered by test/unit/SSVValidator/{registerValidator,removeValidator,feeSettlement}.test.ts. Sticky EB empty-transition residual remains closed-ki under V-SSV-sticky-eb-empty / SEC-SSV-03/05 — not a missing precondition gate on this vector.'
+campaign_log:
+    - at: "2026-07-21T20:15:47Z"
+      status: closed-null
+      note: 'Hunted register/remove preconditions on SSVValidators/ValidatorLib: operator 4..13 n%3==1, cluster owner binding, InsufficientBalance after projected vUnits, fee settlement on remove. Covered by test/unit/SSVValidator/{registerValidator,removeValidator,feeSettlement}.test.ts. Sticky EB empty-transition residual remains closed-ki under V-SSV-sticky-eb-empty / SEC-SSV-03/05 — not a missing precondition gate on this vector.'
+      actor: agent:hazard-analysis

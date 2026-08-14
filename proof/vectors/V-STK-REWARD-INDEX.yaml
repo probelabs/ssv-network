@@ -1,0 +1,23 @@
+id: V-STK-REWARD-INDEX
+title: accEthPerShare settle-before-mutate and claim pool debit
+priority: P0
+status: closed-ki
+related_obligation_classes:
+    - accrual_snapshot_before_state_update_reviewed
+    - derived_state_consistency
+    - eth_value_handled
+    - shared_pool_liability_fully_backed
+    - empty_liquidity_reward_time_reviewed
+    - reward_schedule_liveness_reviewed
+related_known_issues:
+    - SEC-SSV-02
+close_note: 'Empty cSSV composition: when totalSupply==0, _syncFees advances stakingEthPoolBalance watermark without accEthPerShare (SEC-SSV-02). Composes with SEC-SSV-05 phantom daoTotalEthVUnits: network fee still accrues into ethDaoBalance/pool watermark; stakers cannot claim orphaned window; operator phantom path independent. No NEW Med+.'
+campaign_log:
+    - at: "2026-07-21T20:06:35Z"
+      status: closed-ki
+      note: 'Code-grounded hunt of SSVStaking._syncFees/_settleWithBalance/claimEthRewards: settle uses on-chain accEthPerShare and cSSV balanceOf before mint/burn/transfer; claim debits stakingEthPoolBalance and ethDaoBalance before CoreLib.transferBalance; packing floors dust. SEC-SSV-02 empty-supply orphan tracked as known low. Unit witnesses stake/syncFees/claimEthRewards/solvencyInvariant/reentrancy. No NEW Med+ beyond SEC-SSV-02.'
+      actor: agent
+    - at: "2026-07-21T20:31:01Z"
+      status: closed-ki
+      note: 'Empty cSSV composition: when totalSupply==0, _syncFees advances stakingEthPoolBalance watermark without accEthPerShare (SEC-SSV-02). Composes with SEC-SSV-05 phantom daoTotalEthVUnits: network fee still accrues into ethDaoBalance/pool watermark; stakers cannot claim orphaned window; operator phantom path independent. No NEW Med+.'
+      actor: agent:attack-composition-audit

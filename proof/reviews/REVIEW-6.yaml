@@ -1,0 +1,33 @@
+id: REVIEW-6
+kind: spec_conformance
+reviewer: agent:spec-conformance-stk-crx1
+reviewed_at: "2026-07-21T19:24:18Z"
+subject: SYS-REQ-260709-STK
+decision: approved
+comment: |-
+    BRANCH-LEVEL FRETish judgment for cssv_staking_conserved:
+
+    stake: amount < MINIMAL_STAKING_AMOUNT reverts StakeTooLow; else _syncFees + _settle (accrual snapshot before state update), transferFrom SSV, mint cSSV 1:1. No free mint without SSV inflow.
+
+    requestUnstake: amount==0 reverts; settle then burn cSSV for pending request; amount>bal reverts UnstakeAmountExceedsBalance. 1:1 burn before unlock.
+
+    claimEthRewards: sync+settle; claimable==0 reverts; payout floors to ETH_DEDUCTED_DIGITS; payout==0 with bal==0 clears dust (remainder zeroing), with bal>0 reverts NothingToClaim; packed payout checked against stakingEthPoolBalance and ethDaoBalance before CoreLib.transferBalance; CEI updates accrued/pool/dao before external ETH call.
+
+    _syncFees: advances ethDaoBalance watermark; if current.lte(previous) only syncs pool and returns (no index decrease); if totalStaked!=0 accEthPerShare += (newFeesWei*PRECISION)/totalStaked floor; if totalStaked==0 skips index increase but STILL sets stakingEthPoolBalance=current — EMPTY SUPPLY orphans fee delta (product residual SEC-SSV-02 Low; open_known_issues). Formula conserves principal SSV/cSSV 1:1; empty-window yield orphan is documented known issue not principal inflation.
+
+    _settleWithBalance: pending = bal*(idx-userIdx)/PRECISION floor; userIndex snapshotted to idx. Accrual-before-mutate on stake/unstake/claim/transfer hook.
+
+    onCSSVTransfer: msg.sender!=CSSV reverts NotCSSV (access control).
+
+    MODEL MATCH for conservation of shares vs SSV under empty supply (no free mint), rounding (floor dust stays accrued or cleared only when bal==0), and fee sync. PRODUCT residual SEC-SSV-02: empty-supply fee orphan is intentional-or-accepted Low, not a formula failure of cssv_staking_conserved principal conservation. Reentrancy: nonReentrant on all value paths; negative witness via malicious claim receiver.
+citations:
+    - contracts/modules/SSVStaking.sol:44@stake
+    - contracts/modules/SSVStaking.sol:67@requestUnstake
+    - contracts/modules/SSVStaking.sol:116@claimEthRewards
+    - contracts/modules/SSVStaking.sol:187@_syncFees
+    - contracts/modules/SSVStaking.sol:219@_settleWithBalance
+    - test/unit/SSVStaking/stake.test.ts:147
+    - test/unit/SSVStaking/syncFees.test.ts:166
+    - test/unit/SSVStaking/claimEthRewards.test.ts:156
+    - test/unit/SSVStaking/reentrancy.test.ts:24
+    - test/unit/SSVStaking/solvencyInvariant.test.ts:63

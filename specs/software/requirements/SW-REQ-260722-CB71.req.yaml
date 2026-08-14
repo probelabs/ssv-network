@@ -1,0 +1,304 @@
+id: SW-REQ-260722-CB71
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the cluster_lib shall always satisfy cluster_balance_math_sound
+description: ClusterLib.sol shall implement cluster hashing, balance updates (SSV and ETH/vUnit models), liquidation checks, and dual-version cluster data mutations used by modules so fee burns and solvency predicates are computed consistently.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-C7S1
+component: cluster_lib
+rationale: Software-level ownership of ClusterLib cluster accounting helpers.
+tags:
+    - ssv
+    - library
+    - clusters
+variables:
+    - cluster_balance_math_sound
+traces:
+    satisfies:
+        - SYS-REQ-260709-C7S1
+    verified_by:
+        - test/unit/SSVClusters/liquidate.test.ts
+        - test/unit/SSVClusters/withdraw.test.ts
+    implemented_by:
+        - contracts/libraries/ClusterLib.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:24.070101729Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:a92ff4a5adb6c6c212eb75e3db65eb5d170f11bd24f5d60568fbe5b61bf06570
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:811abfd9cf6907857b5120ff58e784dd5a601696f6400c5681eb8f54c3a6b73b
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: agent:onboard-sw-int
+    created_at: "2026-07-22T06:26:00Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:05Z"
+obligation_checklist:
+    - accounting_delta_safe
+    - derived_state_consistency
+    - fixed_point_rounding_reviewed
+    - overflow_safety
+    - protocol_accounting_invariants_preserved
+    - state_transition_preconditions_reviewed
+obligation_suppressions:
+    - id: access_control_state_mutation
+      reason: ClusterLib is an internal library without msg.sender auth; access control is enforced by calling modules.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:27Z"
+      framework_refs:
+        - CWE CWE-284,CWE-862
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserve orientation; dual SSV/ETH are fee denominations not pool reserves.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:24Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: bridge_settlement_liveness_reviewed
+      reason: No bridge message/settlement queue; single-chain Solidity module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:25Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cross_chain_rate_limit_symmetry
+      reason: No cross-chain rate-limit matrix; pure L1 module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+      framework_refs:
+        - CWE CWE-770,CWE-400
+    - id: empty_liquidity_reward_time_reviewed
+      reason: Fee math uses vUnits/validatorCount indices, not CLMM empty-liquidity reward emission schedules.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:25Z"
+      framework_refs:
+        - CWE CWE-682,CWE-400
+    - id: epoch_vesting_jit_resistant
+      reason: Not an ERC4626 epoch-vesting vault totalAssets path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:25Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: erc20_value_conserved
+      reason: ClusterLib does not transfer ERC20; SSV conservation is owned by module transfer paths via CoreLib.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:27Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: eth_value_handled
+      reason: ClusterLib is a pure accounting library without ETH transfer or msg.value receipt; value movement is owned by SSVClusters/CoreLib.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: fill_charge_net_consistent
+      reason: No fee-on-output fill engine; fee burns use stored indices and packed scales.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:24Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: flash_loan_callback_atomic
+      reason: No flash-loan callback surface in this module implementation.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:24Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: freeze_check_all_exit_paths
+      reason: Not a regulated freeze/OFAC-gated token module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: limit_order_match_in_out_consistent
+      reason: No resting limit-order or tick-book match implementation in this module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:23Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: oracle_bound_manipulation_reviewed
+      reason: EB bounds for oracle consumption are owned by updateClusterBalance interface (EBR1); ClusterLib computes vUnits from stored EB after validation.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:28Z"
+      framework_refs:
+        - CWE CWE-345,CWE-682
+    - id: reentrancy_protected
+      reason: ClusterLib has no external calls; reentrancy guards belong on module value-exit functions.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:27Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: sanctions_list_coverage_complete
+      reason: No sanctions/blocklist oracle on this module's value movers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: slippage_covers_gross_transfer
+      reason: Module does not perform AMM principal+fee gross transfers; residual and deposits are fixed balance movements.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:23Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: slippage_protection_reviewed
+      reason: No pool-priced swap or vault share mint/redeem on this software module surface; fixed protocol accounting only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:22Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-840
+    - id: swap_slippage_bounds_reviewed
+      reason: No AMM/DEX swap path in this module; minOut/deadline sandwich class does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:23Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: accounting_delta_safe
+      worst_case: ClusterLib balance update fee burns underflow/wrap so liquidatable() and getBalance disagree with true residual after settlement.
+      severity: high
+    - class: derived_state_consistency
+      worst_case: ClusterLib index/snapshot helpers lag source mutations so modules settle wrong burns relative to operator ethFee updates.
+      severity: high
+    - class: fixed_point_rounding_reviewed
+      worst_case: ClusterLib ETH/vUnit BPS and packed scale rounding mis-directs dust so fees undercharge permanently or brick liquidations.
+      severity: high
+    - class: overflow_safety
+      worst_case: ClusterLib packed fee-index/vUnit math overflows MaxValue/MaxPrecision, corrupting burns and solvency predicates.
+      severity: high
+    - class: protocol_accounting_invariants_preserved
+      worst_case: ClusterLib dual SSV/ETH balance and index mutations desync operator fee partitions or vUnit companions used by modules.
+      severity: high
+    - class: state_transition_preconditions_reviewed
+      worst_case: ClusterLib active/liquidatable helpers return true for illegal states, enabling modules to liquidate solvent or double-apply empty transitions.
+      severity: medium
+hazard_review:
+    reviewed_at: "2026-07-22T06:48:28Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - accounting_delta_safe
+            - protocol_accounting_invariants_preserved
+            - overflow_safety
+            - fixed_point_rounding_reviewed
+            - derived_state_consistency
+            - state_transition_preconditions_reviewed
+          not_applicable:
+            - callback_sandboxed
+            - path_traversal_prevented
+            - iv_uniqueness
+            - bridge_migration_supply_conserved
+          suppressed:
+            - slippage_protection_reviewed
+            - slippage_covers_gross_transfer
+            - swap_slippage_bounds_reviewed
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - amm_reserve_orientation_reviewed
+            - flash_loan_callback_atomic
+            - epoch_vesting_jit_resistant
+            - empty_liquidity_reward_time_reviewed
+            - bridge_settlement_liveness_reviewed
+            - cross_chain_rate_limit_symmetry
+            - freeze_check_all_exit_paths
+            - sanctions_list_coverage_complete
+            - eth_value_handled
+            - erc20_value_conserved
+            - reentrancy_protected
+            - access_control_state_mutation
+            - oracle_bound_manipulation_reviewed
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - state_transition_preconditions_reviewed
+          not_applicable:
+            - malformed_input
+            - empty_input
+            - error_handling
+            - concurrent
+            - access_denied
+            - edge_case
+            - boundary
+            - nominal
+            - access_control_state_mutation
+        - category: property
+          disposition: reviewed
+          applied:
+            - protocol_accounting_invariants_preserved
+            - overflow_safety
+            - derived_state_consistency
+          not_applicable:
+            - determinism
+            - idempotency
+            - commutativity
+            - monotonicity
+            - totality
+            - atomicity
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - manual_memory_ownership_clear
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:28:14Z"
+          from: draft
+          to: review
+          reason: 'ONBOARD SW/INT breadth: authored for subsystem and interface coverage; ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

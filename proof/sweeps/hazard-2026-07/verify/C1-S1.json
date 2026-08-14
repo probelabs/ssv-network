@@ -1,0 +1,24 @@
+{
+  "candidate": "C1",
+  "skeptic": "S1",
+  "classification": "already_known",
+  "severity": null,
+  "confidence": 0.93,
+  "evidence": [
+    "contracts/libraries/ClusterLib.sol:1 pragma solidity 0.8.24 — checked arithmetic; uint64 mul overflow reverts (does not wrap)",
+    "contracts/libraries/ClusterLib.sol:27-28 updateBalanceSSV: `uint64 networkFee = uint64(currentNetworkFeeIndex - cluster.networkFeeIndex) * cluster.validatorCount` and `(newIndex - cluster.index) * cluster.validatorCount + networkFee` as uint64 products",
+    "contracts/libraries/ClusterLib.sol:50-52 isLiquidatable (SSV): `minimumBlocksBeforeLiquidation * (burnRate + networkFee) * cluster.validatorCount` as uint64 product",
+    "contracts/libraries/ClusterLib.sol:80-84 isLiquidatableWithEB and :109-111 isLiquidatableWithVUnits use uint128/uint256 intermediates — ETH path already widened; SSV left legacy",
+    "contracts/modules/SSVClusters.sol:93 liquidateSSV always calls updateBalanceSSV before owner bypass / isLiquidatable",
+    "contracts/modules/SSVClusters.sol:280 migrateClusterToETH always calls updateBalanceSSV (including liquidated SSV clusters)",
+    "contracts/modules/SSVViews.sol:284 isLiquidatableSSV and :431 getBalanceSSV call updateBalanceSSV",
+    "contracts/modules/SSVValidators.sol:243 active SSV removeValidator path also calls updateBalanceSSV",
+    "test/common/constants.ts:33-36 NETWORK_FEE≈3.8264e11 wei (packed 38264), VALIDATORS_PER_OPERATOR_LIMIT=3000, MINIMUM_BLOCKS_BEFORE_LIQUIDATION default 214800",
+    "deployments/mainnet/config.json:21-22 liquidationThresholdPeriodSSV=100240; networkFeeSSV hoodi/mainnet scale ~382640000000",
+    "docs/audit/agent-clusters-operators.md:55-57 prior audit: SSV packing overflow reverts; isLiquidatable uint64 product 'not reachable under mainnet-scale packed fees × validators × threshold period'",
+    "proof/sweeps/hazard-2026-07/raw/clusters-A.json:78 dead_paths: 'SSV isLiquidatable uint64 product overflow freeze: only at extreme packed fee × validators × minBlocks; not practical with governance fee bounds'",
+    "Immunefi program notes (public): exact updateBalanceSSV product cited; simulations show no overflow under protocol params; residual theoretical risk accepted (operator@3000 vals, 10y still in uint64)"
+  ],
+  "refutation_or_confirm": "Mechanism is real in source: Solidity 0.8.24 checked mul on pure uint64 products in updateBalanceSSV and isLiquidatable will revert if the product exceeds 2^64-1, and liquidateSSV/migrateClusterToETH/SSV views all invoke updateBalanceSSV before completing SSV exit/read paths. That does NOT make a novel freeze bug. Under mainnet-scale parameters (network fee packed ≈38264/block, validatorsPerOperatorLimit=3000, minBlocksBeforeLiqSSV≈1e5, frozen legacy SSV operator fees — v2 declare/execute only mutates ETH fees), indexDelta×validatorCount stays orders of magnitude below 2^64 for multi-decade horizons (even the post-liquidate index=0 / networkFeeIndex=0 full-index delta case). isLiquidatable's three-factor product is similarly safe at realistic burn rates. The ETH accounting path was intentionally widened to uint128/uint256; SSV remains legacy with known residual headroom. Internal audit (agent-clusters-operators.md) and the Immunefi scope note already document this exact residual as parameter-bounded and accepted — not a novel liveness hazard.",
+  "realistic_reachability": "Not practically reachable on mainnet. Example: network-only product needs B×V ≳ 4.8e14 (packed NF=38264); at V=3000 that is ≳1.6e11 blocks (~10k years at 2s). Operator index path similar with realistic packed fees (hundreds–low tens of thousands). isLiquidatable: 100240×(burnRate+NF)×V overflows only at absurd burnRate ≳6e10 packed. Liquidated clusters with zeroed indices still require multi-century full-index growth at current fees before migrateClusterToETH product overflows. Would require extreme governance fee/limit changes far outside current DIP/mainnet params — which Immunefi already flags as needing re-evaluation if raised."
+}

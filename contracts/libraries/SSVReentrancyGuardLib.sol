@@ -20,6 +20,7 @@ library SSVReentrancyGuardLib {
     /**
      * @notice Starts reentrancy guard
      */
+    // Implements: SW-REQ-260709-CRX1
     function _nonReentrantBefore() internal {
         StorageReentrancy storage s = SSVStorageReentrancy.load();
         if (s.status == ENTERED) revert ReentrancyGuardReentrantCall();
@@ -29,6 +30,7 @@ library SSVReentrancyGuardLib {
     /**
      * @notice Ends reentrancy guard
      */
+    // Implements: SW-REQ-260709-CRX1
     function _nonReentrantAfter() internal {
         SSVStorageReentrancy.load().status = NOT_ENTERED;
     }

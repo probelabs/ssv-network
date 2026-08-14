@@ -1,0 +1,9 @@
+id: REVIEW-26
+kind: spec_conformance
+reviewer: agent:spec-review
+reviewed_at: "2026-07-22T07:21:46Z"
+subject: SW-REQ-260722-XPS1
+decision: approved
+comment: Read implemented_by surface for SW-REQ-260722-XPS1. FRETish single-atom bool models module ownership; access/solvency branches refined by SYS REQs and unit tests rather than multi-condition FRETish (honest Solidity overlay).
+citations:
+    - contracts/interfaces/ISSVOperators.sol:1

@@ -1,0 +1,43 @@
+id: V-0PS1-semi-trusted-fee-bounds
+title: Semi-trusted role bounds on value-moving paths
+description: |
+    Caps, delays, and allowlists that constrain semi-trusted roles must hold on every value-moving path those roles can reach.
+priority: P0
+status: closed-null
+threat_model:
+    - T
+related_roles:
+    - semi-trusted-bounds-audit
+    - security
+axes:
+    - semi-trusted
+    - bounds
+    - admin
+related_obligation_classes:
+    - semi_trusted_bound_enforced
+    - access_control_state_mutation
+    - parameter_boundary_safe
+    - accrual_snapshot_before_state_update_reviewed
+stacks:
+    - solidity
+    - evm
+    - solana
+    - anchor
+program_kinds:
+    - amm
+    - clmm
+    - periphery
+    - factory
+related_known_issues:
+    - SEC-SSV-01
+template_id: builtin:semi-trusted-bounds
+close_note: 'Bounds re-audit: declare enforces min/max + FeeExceedsIncreaseLimit + SameFeeChangeNotAllowed; execute re-checks min/max + UPGRADE_TIMESTAMP legacy guard but NOT increase limit (SEC-SSV-01). reduceOperatorFee only decreases. Periods declare/execute accept 0 (no upper) — trusted-owner governance, not silent false under coded increase caps. See docs/audit/role-semi-trusted-bounds-audit.md.'
+campaign_log:
+    - at: "2026-07-21T20:03:55Z"
+      status: closed-null
+      note: 'Hunted declareOperatorFee/executeOperatorFee/reduceOperatorFee: min/max fee, FeeExceedsIncreaseLimit BPS ceiling, SameFeeChangeNotAllowed, snapshot before ethFee write, owner gates. Unit: executeOperatorFee.test.ts, registerOperator.test.ts. SEC-SSV-01 pre-upgrade fee window residual remains KnownIssue (not new from this campaign).'
+      actor: agent
+    - at: "2026-07-21T20:31:01Z"
+      status: closed-null
+      note: 'Bounds re-audit: declare enforces min/max + FeeExceedsIncreaseLimit + SameFeeChangeNotAllowed; execute re-checks min/max + UPGRADE_TIMESTAMP legacy guard but NOT increase limit (SEC-SSV-01). reduceOperatorFee only decreases. Periods declare/execute accept 0 (no upper) — trusted-owner governance, not silent false under coded increase caps. See docs/audit/role-semi-trusted-bounds-audit.md.'
+      actor: agent:semi-trusted-bounds-audit

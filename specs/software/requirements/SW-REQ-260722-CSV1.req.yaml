@@ -1,0 +1,306 @@
+id: SW-REQ-260722-CSV1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the cssv_token shall always satisfy cssv_mint_burn_authority
+description: CSSVToken shall allow mint and burn only by the authorized SSVStaking module address and shall invoke the staking onCSSVTransfer hook on transfers so rewards settle before cSSV balances change.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-STK
+component: cssv_token
+rationale: Software-level ownership of CSSVToken mint/burn authority and transfer hook.
+tags:
+    - ssv
+    - cssv
+    - token
+variables:
+    - cssv_mint_burn_authority
+traces:
+    satisfies:
+        - SYS-REQ-260709-STK
+        - SYS-REQ-260722-CMR1
+    verified_by:
+        - test/unit/SSVStaking/reentrancy.test.ts
+        - test/unit/SSVStaking/stake.test.ts
+    implemented_by:
+        - contracts/token/CSSVToken.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:24.153205218Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:cf81e2ad63e2cdb21faf522abfbe71e40cde5637bf5cd6a7516b4e1447a48b43
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:fef0e3a3062faacca93bd711c9c122a0d687ea9be134eed193bccf3e32724c13
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:25:57Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:05Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - derivative_mint_requires_backing
+    - erc20_value_conserved
+    - overflow_safety
+    - protocol_accounting_invariants_preserved
+    - reentrancy_protected
+obligation_suppressions:
+    - id: accrual_snapshot_before_state_update_reviewed
+      reason: Settle-before-balance is implemented in staking onCSSVTransfer; token only invokes the hook before balance update.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:35Z"
+      framework_refs:
+        - CWE CWE-682,CWE-367
+    - id: amm_reserve_orientation_reviewed
+      reason: CSSVToken has no AMM pool reserves or token0/token1 orientation; it is a 1:1 staking receipt ERC20.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:53Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: bridge_settlement_liveness_reviewed
+      reason: No bridge settlement in CSSVToken.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:36Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cert_chain_validated
+      reason: CSSVToken has no TLS or certificate verification on-chain; pure Solidity ERC20 implementation only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:53Z"
+      framework_refs:
+        - CWE CWE-295,CWE-296,CWE-297
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-23,SC-17
+        - OWASP-ASVS-v4 V9.2.1,V9.2.4
+    - id: control_not_silently_disabled
+      reason: No toggleable control flags on CSSVToken beyond onlyStaking mint/burn; access_control owns that.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:40Z"
+      framework_refs:
+        - CWE CWE-636,CWE-693,CWE-280
+        - NIST-800-53 AC-3,SC-7
+        - OWASP-ASVS-v4 V1.4.1,V4.1.5
+    - id: empty_liquidity_reward_time_reviewed
+      reason: Empty-supply fee orphan is SSVStaking _syncFees behavior (SEC-SSV-02); token does not manage reward schedule.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:35Z"
+      framework_refs:
+        - CWE CWE-682,CWE-400
+    - id: epoch_vesting_jit_resistant
+      reason: Not ERC4626 epoch vesting token.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:37Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: erc4626_rounding_inflation_reviewed
+      reason: cSSV mint is 1:1 via staking not ERC4626 convertToShares.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:39Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: erc721_ownership_consistent
+      reason: cSSV is ERC20 fungible not ERC721 NFT ownership.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:39Z"
+      framework_refs:
+        - CWE CWE-863,CWE-670
+    - id: eth_value_handled
+      reason: CSSVToken is ERC20 receipt only; native ETH claim paths live in SSVStaking module not CSSVToken.sol.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:34Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: fill_charge_net_consistent
+      reason: CSSVToken has no limit-order fill residual charge accounting; only standard ERC20 balance updates apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:52Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: fixed_point_rounding_reviewed
+      reason: CSSVToken has no accEthPerShare fixed-point math; reward packing lives in SSVStaking settle path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:35Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: flash_loan_callback_atomic
+      reason: No flash-loan callback in CSSVToken.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:37Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: iv_uniqueness
+      reason: No crypto IV generation on CSSVToken.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:38Z"
+      framework_refs:
+        - CWE CWE-329,CWE-323
+        - FIPS-140-3 §7.4 IV Uniqueness
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.1,V6.2.2
+    - id: limit_order_match_in_out_consistent
+      reason: CSSVToken has no order-book match engine; fill in/out consistency is out of scope for receipt token mint authority.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:52Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: pause_lifecycle_safe
+      reason: CSSVToken implements no pause/unpause emergency switch; mint authority is fixed staking module address only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:53Z"
+      framework_refs:
+        - CWE CWE-284,CWE-682
+    - id: role_transition_complete
+      reason: Mint authority is immutable staking address binding not multi-role handover machine.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:39Z"
+      framework_refs:
+        - CWE CWE-269,CWE-285
+    - id: sanctions_list_coverage_complete
+      reason: No sanctions freeze registry on CSSVToken transfers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:38Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: shared_pool_liability_fully_backed
+      reason: Shared ETH reward pool custody is SSVStaking accounting; CSSVToken does not hold or claim ETH liabilities.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:35Z"
+      framework_refs:
+        - CWE CWE-682,CWE-841
+    - id: slippage_protection_reviewed
+      reason: CSSVToken has no swap/minOut surface; pure ERC20 mint/burn/transfer.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:36Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-840
+    - id: sticky_state_cleared_on_empty_transition
+      reason: Token burn-to-zero does not retain sticky EB/vUnit; cluster sticky-state residual is out of CSSVToken scope.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:36Z"
+      framework_refs:
+        - CWE CWE-841,CWE-665,CWE-682
+    - id: swap_slippage_bounds_reviewed
+      reason: CSSVToken implements no AMM or swap path; pure ERC20 mint/burn/transfer without minOut slippage bounds.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:52Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: CSSVToken mint or burn callable by non-SSVStaking address creates unbacked cSSV or burns user balances without authorized stake lifecycle.
+      severity: high
+    - class: derivative_mint_requires_backing
+      worst_case: CSSVToken allows mint without SSVStaking-enforced SSV backing path, producing free redeemable claims.
+      severity: high
+    - class: erc20_value_conserved
+      worst_case: CSSVToken transfer or mint/burn fails to update balances/supply consistently, desyncing receipt supply from staked SSV principal.
+      severity: high
+    - class: overflow_safety
+      worst_case: cSSV totalSupply or balance arithmetic wraps on mint/burn and corrupts supply conservation against staked SSV.
+      severity: medium
+    - class: protocol_accounting_invariants_preserved
+      worst_case: CSSVToken skips onCSSVTransfer hook so staking reward indices lag balances and pro-rata ETH claims become stealable on transfer.
+      severity: high
+    - class: reentrancy_protected
+      worst_case: CSSVToken transfer reenters staking settle mid-hook before balances finalize, double-settling or stealing pending ETH rewards.
+      severity: medium
+hazard_review:
+    reviewed_at: "2026-07-22T06:47:40Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: scenario
+          disposition: reviewed
+        - category: property
+          disposition: reviewed
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - erc20_value_conserved
+            - derivative_mint_requires_backing
+            - protocol_accounting_invariants_preserved
+            - reentrancy_protected
+          suppressed:
+            - eth_value_handled
+            - fixed_point_rounding_reviewed
+            - accrual_snapshot_before_state_update_reviewed
+            - shared_pool_liability_fully_backed
+            - empty_liquidity_reward_time_reviewed
+            - sticky_state_cleared_on_empty_transition
+            - slippage_protection_reviewed
+            - swap_slippage_bounds_reviewed
+            - bridge_settlement_liveness_reviewed
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - epoch_vesting_jit_resistant
+            - flash_loan_callback_atomic
+            - amm_reserve_orientation_reviewed
+            - sanctions_list_coverage_complete
+            - cert_chain_validated
+            - iv_uniqueness
+            - erc4626_rounding_inflation_reviewed
+            - pause_lifecycle_safe
+            - erc721_ownership_consistent
+            - role_transition_complete
+            - control_not_silently_disabled
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:28:15Z"
+          from: draft
+          to: review
+          reason: 'ONBOARD SW/INT breadth: authored for subsystem and interface coverage; ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

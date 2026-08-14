@@ -1,0 +1,394 @@
+id: SYS-REQ-260722-WHT1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the ssv_network shall always satisfy operator_whitelist_private_mode
+description: Private-mode operators must admit only whitelisted addresses (bitmap or whitelist contract) when registering validators against that operator.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+component: whitelist
+rationale: 'Product surface: operator private mode / whitelist gating.'
+tags:
+    - ssv
+    - operator
+    - whitelist
+variables:
+    - operator_whitelist_private_mode
+traces:
+    satisfies:
+        - STK-REQ-260722-0PR1
+    verified_by:
+        - test/integration/SSVNetwork/clusters.test.ts
+        - test/integration/SSVNetwork/operators.test.ts
+    implemented_by:
+        - contracts/modules/SSVOperatorsWhitelist.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:25.731940736Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:80f4c891f0c7aeaf1f1caec5cfbbca0530f8187245d464fe69f2865b97502d06
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:849329fa57776c5cc1ec3568de5192bf808b19241ea5c6b104dd5560026e6ba4
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:25:51Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:06Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - access_denied
+    - address_zero_checked
+    - error_handling
+    - nominal
+    - state_transition_preconditions_reviewed
+obligation_suppressions:
+    - id: access_control_enforced
+      reason: Authorization graded as access_control_state_mutation and access_denied on whitelist mutations.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:25Z"
+      framework_refs:
+        - CWE CWE-285,CWE-862
+    - id: amm_price_boundary_checked
+      reason: No AMM sqrt-price or tick math on whitelist enforcement.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:31Z"
+      framework_refs:
+        - CWE CWE-20,CWE-682,CWE-1284
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserves on whitelist enforcement.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:31Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: attacker_capability_composition_reviewed
+      reason: Whitelist admission composes with validator register owned by VREG/OWL1; WHT1 scopes private-mode membership only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:28Z"
+      framework_refs:
+        - CWE CWE-863,CWE-841,CWE-284
+    - id: bridge_settlement_liveness_reviewed
+      reason: No cross-chain bridge settlement on whitelist; L1-only admission control.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:31Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: constant_time_comparison
+      reason: No secret MAC/tag comparison; address equality is not a cryptographic constant-time surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:29Z"
+      framework_refs:
+        - CWE CWE-208,CWE-203
+        - FIPS-140-3 §7.4 Side-Channel Resistance
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.7
+    - id: container_syscall_surface_minimized
+      reason: No containers or syscalls on Solidity whitelist module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:27Z"
+      framework_refs:
+        - CWE CWE-693,CWE-269,CWE-284
+        - NIST-800-53 AC-6,SC-7,CM-7
+    - id: control_not_silently_disabled
+      reason: Private mode and whitelist are explicit storage; disabling requires owner call graded under access control.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+      framework_refs:
+        - CWE CWE-636,CWE-693,CWE-280
+        - NIST-800-53 AC-3,SC-7
+        - OWASP-ASVS-v4 V1.4.1,V4.1.5
+    - id: delegatecall_audited
+      reason: Delegatecall is proxy routing owned by INT-PRX1; whitelist module logic is storage mutations.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:29Z"
+      framework_refs:
+        - CWE CWE-829,CWE-915
+    - id: eth_value_handled
+      reason: Whitelist set/check does not transfer ETH; value paths are cluster/validator modules.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:33Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: expiry_checked
+      reason: No time-expiring whitelist permits; membership is sticky until owner clears.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:29Z"
+      framework_refs:
+        - CWE CWE-298,CWE-613
+        - NIST-800-53 SC-23,IA-5
+        - OWASP-ASVS-v4 V9.2.2,V3.7.1
+    - id: fill_charge_net_consistent
+      reason: No fill-charge accounting on whitelist membership checks.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:30Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: fips_mode_compatible
+      reason: No FIPS cryptographic mode on whitelist enforcement; pure address bitmap and external contract isWhitelisted checks.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:24Z"
+      framework_refs:
+        - CWE CWE-327
+        - FIPS-140-3 §7 Approved Algorithms
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.3,V6.2.5
+    - id: interactive_protocol_state_consistent
+      reason: No multi-message interactive protocol; single-tx membership checks.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:27Z"
+      framework_refs:
+        - CWE CWE-345,CWE-362,CWE-841
+        - NIST-800-53 SI-10,SC-8
+        - OWASP-ASVS-v4 V6.2.1,V13.2.5
+    - id: limit_order_match_in_out_consistent
+      reason: No limit-order or CLMM match on whitelist enforcement surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:30Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: manual_memory_ownership_clear
+      reason: Solidity/EVM managed memory only; no malloc/free on whitelist module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:32Z"
+      framework_refs:
+        - CWE CWE-401,CWE-415,CWE-416,CWE-672
+        - MISRA-C Rule 22.1,Rule 22.2
+    - id: nil_safety
+      reason: Solidity address zero handled via address_zero_checked; no Go/Rust nil pointer surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:25Z"
+    - id: no_tx_origin_authz
+      reason: Whitelist auth uses msg.sender/owner checks, not tx.origin; class not a distinct gap.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:28Z"
+      framework_refs:
+        - CWE CWE-346
+    - id: optional_state_absence_distinguished
+      reason: Public vs private mode is an explicit boolean flag with separate whitelist storage, not optional-wrapper absence vs zero-value confusion.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:23Z"
+      framework_refs:
+        - CWE CWE-670,CWE-704
+    - id: parameter_boundary_safe
+      reason: No numeric fee/timelock parameter on whitelist surface; address membership only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:24Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-733
+    - id: path_traversal_prevented
+      reason: No filesystem path derivation on Solidity whitelist module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:32Z"
+      framework_refs:
+        - CWE CWE-22,CWE-23,CWE-36,CWE-59
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V12.3.1,V12.3.2
+    - id: permissionless_state_collection_liveness_reviewed
+      reason: No permissionless harvest loop on whitelist.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:27Z"
+      framework_refs:
+        - CWE CWE-400,CWE-407
+    - id: permit_nonce_domain_checked
+      reason: No permit nonces on whitelist module; membership is storage bitmap or external contract.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: privileged_capability_not_exported
+      reason: Whitelist module is delegatecall target under proxy; capability export is proxy INT concern.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+      framework_refs:
+        - CWE CWE-269,CWE-862,CWE-668
+    - id: public_namespace_claim_bound
+      reason: Whitelist entries are addresses under operator control, not user-claimed public namespace strings.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:24Z"
+      framework_refs:
+        - CWE CWE-362,CWE-367,CWE-400
+    - id: reentrancy_protected
+      reason: Whitelist mutation paths have no external value transfers; external isWhitelisted view may be untrusted but reentrancy of value is VREG-owned.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:33Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: sanctions_list_coverage_complete
+      reason: Operator private-mode whitelist is not an OFAC/sanctions oracle; it is operator-curated membership only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:32Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: semi_trusted_bound_enforced
+      reason: Whitelist is operator-owner controlled membership, not a semi-trusted fee/delay bound on value paths.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+    - id: signature_replay_domain_reviewed
+      reason: No EIP-712/permit signatures on whitelist set; operator-owner direct calls only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:25Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: swap_slippage_bounds_reviewed
+      reason: No swap or slippage parameters on whitelist enforcement.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:30Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: untrusted_input_bounded
+      reason: Whitelist addresses are 20-byte addresses, not unbounded deserialization blobs.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:29Z"
+      framework_refs:
+        - CWE CWE-502,CWE-20
+        - IEC-62304 §5.3.1
+        - MISRA-C Dir 4.14
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V5.5.1,V5.5.3
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Non-owner sets private mode or mutates whitelist bitmap/contract for an operator, admitting unauthorized validators or locking out legitimate ones.
+      severity: high
+    - class: access_denied
+      worst_case: Unauthorized whitelist mutation or private-mode registration bypass is not rejected, breaking private operator admission control.
+      severity: high
+    - class: address_zero_checked
+      worst_case: Whitelist contract set to address(0) while private mode is on, permanently blocking or bypassing admission checks.
+      severity: medium
+    - class: error_handling
+      worst_case: Failed whitelist checks leave partial registration state or non-descriptive reverts blocking legitimate private operators.
+      severity: medium
+    - class: nominal
+      worst_case: Happy-path private-mode operator admits only whitelisted addresses and rejects others inconsistently.
+      severity: medium
+    - class: state_transition_preconditions_reviewed
+      worst_case: Whitelist set/clear or private-mode toggle accepts illegal transitions leaving stale bitmap entries or external contract pointers.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:48:33Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - error_handling
+            - access_denied
+          not_applicable:
+            - empty_input
+            - malformed_input
+            - boundary
+            - concurrent
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - commutativity
+            - monotonicity
+            - totality
+            - idempotency
+            - atomicity
+            - invariant_preservation
+        - category: structural
+          disposition: reviewed
+          not_applicable:
+            - overflow_safety
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+          suppressed:
+            - manual_memory_ownership_clear
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+            - address_zero_checked
+          suppressed:
+            - optional_state_absence_distinguished
+            - fips_mode_compatible
+            - public_namespace_claim_bound
+            - parameter_boundary_safe
+            - access_control_enforced
+            - signature_replay_domain_reviewed
+            - permit_nonce_domain_checked
+            - control_not_silently_disabled
+            - semi_trusted_bound_enforced
+            - privileged_capability_not_exported
+            - container_syscall_surface_minimized
+            - permissionless_state_collection_liveness_reviewed
+            - interactive_protocol_state_consistent
+            - no_tx_origin_authz
+            - attacker_capability_composition_reviewed
+            - constant_time_comparison
+            - expiry_checked
+            - delegatecall_audited
+            - untrusted_input_bounded
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - swap_slippage_bounds_reviewed
+            - amm_price_boundary_checked
+            - amm_reserve_orientation_reviewed
+            - bridge_settlement_liveness_reviewed
+            - sanctions_list_coverage_complete
+            - path_traversal_prevented
+            - eth_value_handled
+            - reentrancy_protected
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:26:34Z"
+          from: draft
+          to: review
+          reason: '[ONBOARD-260722] ONBOARD breadth: product-surface SYS requirements ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

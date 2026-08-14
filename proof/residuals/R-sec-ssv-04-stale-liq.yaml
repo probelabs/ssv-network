@@ -1,0 +1,50 @@
+id: R-sec-ssv-04-stale-liq
+title: liquidate() does not require latest EB root — stale low EB delays forced liquidation
+description: >
+  SSVClusters.liquidate settles fees and checks isLiquidatableWithEB using
+  getVUnits(clusterId) which may be a stale explicit snapshot or implicit
+  baseline, without MustUseLatestRoot. Permissionless updateClusterBalance
+  enforces latest root and may auto-liquidate after applying new EB. A cluster
+  liquidatable only under higher latest EB can remain non-liquidatable on
+  direct liquidate() until EB is pushed. Severity Low (delayed liquidation /
+  fee lag; not free theft). Specter LazyOracle models skip of root updates
+  inside a freshness window — soft residual when only Lazy ops diverge.
+status: closed
+refuse_code: KNOWN_ISSUE
+severity: low
+related_ki:
+  - SEC-SSV-04
+kill_number: "source compare liquidate vs updateClusterBalance; twin-policy LazyOracle diverges on stale-EB liq"
+kill_domain: "SSVClusters.liquidate + getVUnits + latestCommittedBlock freshness"
+kill_method: source-review+twin-policy-offline
+sample_table:
+  - pair: liquidate-stale-not-liquidatable
+    mid_f: "0"
+    notes: "direct liquidate under low stale vUnits reverts / no-op path"
+  - pair: updateClusterBalance-auto-liq
+    mid_f: "1"
+    notes: "latest high EB + update can liquidate"
+  - pair: twin-honest-vs-lazy
+    mid_f: "soft"
+    notes: "HonestOracle commits before liq; LazyOracle skips in window — soft OOS_TRUST if only Lazy"
+reopen_if:
+  - assumption: free_theft_via_stale_liquidate
+    note: Reopen High if stale liquidate path extracts principal without being liquidatable under true EB, or blocks all recovery permanently
+  - assumption: untrusted_forces_permanent_stale_eb
+    note: Reopen if untrusted actor can permanently prevent EB updates for others without oracle trust assumptions
+  - assumption: honest_path_conserves_but_hard_invariant_breaks
+    note: Reopen if hard conservation fails even under HonestOracle + HonestLiquidator
+do_not_refile_as:
+  - "Critical liquidation grief as free mint"
+  - "novel High from LazyOracle skip alone (OOS_TRUST / ops)"
+  - "updateClusterBalance MustUseLatestRoot as bug (intentional)"
+related_known_issues:
+  - SEC-SSV-04
+evidence:
+  - proof/known-issues/SEC-SSV-04.yaml
+  - test/pentest/campaigns/04-oracle-eb.campaign.test.ts
+  - test/pentest/campaigns/09-twin-policy.campaign.test.ts
+  - tools/ssv-specter/twin-policy/modes.ts
+  - contracts/modules/SSVClusters.sol
+  - contracts/libraries/ClusterLib.sol
+source_vector: V-SSV-LIQUIDATE-LIVENESS

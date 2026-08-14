@@ -27,6 +27,43 @@ describe("SSVClusters function `deposit()`", async () => {
     return defaultClustersFixture(connection);
   };
 
+// SYS-REQ-260722-DEP1:protocol_accounting_invariants_preserved:negative
+// Verifies: SW-REQ-260722-CS71
+// MCDC SW-REQ-260722-CS71: cluster_lifecycle_implemented=T => TRUE
+// SW-REQ-260722-CS71:access_control_state_mutation:nominal
+// SW-REQ-260722-CS71:accounting_delta_safe:nominal
+// SW-REQ-260722-CS71:accounting_delta_safe:review
+// SW-REQ-260722-CS71:accounting_input_verified:nominal
+// SW-REQ-260722-CS71:accounting_input_verified:review
+// SW-REQ-260722-CS71:erc20_value_conserved:nominal
+// SW-REQ-260722-CS71:eth_value_handled:nominal
+// SW-REQ-260722-CS71:overflow_safety:nominal
+// SW-REQ-260722-CS71:protocol_accounting_invariants_preserved:nominal
+// SW-REQ-260722-CS71:reentrancy_protected:nominal
+// SW-REQ-260722-CS71:state_transition_preconditions_reviewed:nominal
+// SW-REQ-260722-CS71:sticky_state_cleared_on_empty_transition:nominal
+// Verifies: SYS-REQ-260722-DEP1
+// MCDC SYS-REQ-260722-DEP1: deposit_eth_ssv_credited=T => TRUE
+// SYS-REQ-260722-DEP1:access_control_state_mutation:nominal
+// SYS-REQ-260722-DEP1:accounting_delta_safe:nominal
+// SYS-REQ-260722-DEP1:accounting_delta_safe:review
+// SYS-REQ-260722-DEP1:erc20_value_conserved:nominal
+// SYS-REQ-260722-DEP1:eth_value_handled:nominal
+// SYS-REQ-260722-DEP1:overflow_safety:nominal
+// SYS-REQ-260722-DEP1:protocol_accounting_invariants_preserved:nominal
+  // Verifies: SYS-REQ-260709-C7S1
+  // MCDC SYS-REQ-260709-C7S1: cluster_balance_solvent=T => TRUE
+  // SYS-REQ-260709-C7S1:erc20_value_conserved:nominal
+  // SYS-REQ-260709-C7S1:eth_value_handled:nominal
+// SYS-REQ-260709-C7S1:accumulation_bounded:review
+// SYS-REQ-260709-C7S1:accounting_delta_safe:review
+// SYS-REQ-260709-C7S1:accounting_input_verified:review
+// SYS-REQ-260709-C7S1:accounting_delta_safe:nominal
+// SYS-REQ-260709-C7S1:accounting_input_verified:nominal
+// SYS-REQ-260709-C7S1:accumulation_bounded:nominal
+  // SYS-REQ-260709-C7S1:shared_pool_liability_fully_backed:nominal
+  // STK-REQ-260709-SSV1:shared_pool_liability_fully_backed:nominal
+  // STK-REQ-260709-SSV1:eth_value_handled:nominal
   it("Deposits into an existing cluster, updates balance and emits correct event", async function () {
     const { clusters, operatorIds } =
       await networkHelpers.loadFixture(deploySSVClustersAndPrepareOperatorsFixture);

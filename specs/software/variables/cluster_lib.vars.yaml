@@ -1,0 +1,10 @@
+component: cluster_lib
+variables:
+    - name: cluster_balance_math_sound
+      type: bool
+      direction: output
+      description: ClusterLib hashing/balance/liquidation math is sound for dual SSV/ETH clusters
+
+no_interface:
+    declared: true
+    reason: "cluster_lib is an internal Solidity library (not a cross-module caller/callee boundary). Interface contracts are owned by INT-REQs on modules that call these libs; no separate INT-REQ is required for the library component itself."

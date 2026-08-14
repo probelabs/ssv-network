@@ -1,9 +1,21 @@
 # Role: amm-defi-audit (adapted for SSV)
 
-**Date:** 2026-07-10  
+**Date:** 2026-07-10 (reconfirmed **2026-07-21**)  
 **Scope:** Production `contracts/**` fee / stake / liquidation economics  
+**PARTIAL ROLE ONLY:** conservation, fixed-point rounding, empty-supply reward schedules — **not** CLMM/LO/book-match, slippage, or tick math (N/A to SSV DVT staking).  
 **Lenses used:** value conservation, fixed-point rounding, fee/burn consistency, empty-supply reward schedules, delegated execution bounds, liquidation grief — **not** CLMM/LO match matrix  
-**Excluded as duplicates:** SEC-SSV-01..04 (already filed)
+**Excluded as duplicates:** SEC-SSV-01..05 (already filed)
+
+### 2026-07-21 reconfirm
+
+| Obligation (in partial scope) | Coverage | Vector / KI |
+|-------------------------------|----------|-------------|
+| `erc20_value_conserved` | SSV/cSSV 1:1 mint/burn; CoreLib transfers | `V-SSV-TOKEN-CONSERVATION`, `V-STK-CSSV-CONSERVATION` closed-null |
+| `fixed_point_rounding_reviewed` | PackedETH/SSV floors; claim dust | `V-SSV-FIXED-POINT-SCALE` closed-ki → SEC-SSV-01 residual |
+| `empty_liquidity_reward_time_reviewed` / STK empty supply | `_syncFees` when `totalSupply==0` | `V-STK-REWARD-INDEX` → **SEC-SSV-02** |
+| LO/CLMM classes (`limit_order_*`, `amm_price_*`, …) | **Suppressed / N/A** | No order book; not exercised this role |
+
+Audit checks this pass: `obligation_evidence_complete` ✓, `mcdc_coverage` ✓, `vector_campaign_hygiene` ✓; `known_issue_complete` ✓ after evidence freshness re-stamp.
 
 ## Verdict
 

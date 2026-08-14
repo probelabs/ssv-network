@@ -1,0 +1,81 @@
+{
+  "component": "clusters",
+  "worker_id": "clusters-B",
+  "files_read": [
+    "contracts/modules/SSVClusters.sol",
+    "contracts/libraries/ClusterLib.sol",
+    "contracts/libraries/OperatorLib.sol",
+    "contracts/libraries/ProtocolLib.sol",
+    "contracts/libraries/CoreLib.sol",
+    "contracts/libraries/SSVPackedLib.sol",
+    "contracts/libraries/SSVCoreTypes.sol",
+    "contracts/libraries/storage/SSVStorageProtocol.sol",
+    "contracts/libraries/storage/SSVStorageEB.sol",
+    "contracts/modules/SSVValidators.sol",
+    "contracts/modules/SSVOperators.sol",
+    "contracts/modules/SSVStaking.sol",
+    "contracts/token/SSVToken.sol"
+  ],
+  "findings": [
+    {
+      "title": "SSV remove leaves clusterEB.vUnits sticky; migrateClusterToETH mints unbacked operator/DAO vUnits and drains shared ETH pool",
+      "mechanism": "contracts/modules/SSVValidators.sol:_bulkRemoveValidator VERSION_SSV branch only decrements validatorCount and never touches SSVStorageEB.clusterEB. By contrast ETH remove subtracts baseline and zeros vUnits on empty (lines 204–223). contracts/modules/SSVClusters.sol:updateClusterBalance SSV branch (_updateEBSnapshot only) can set clusterEB.vUnits while cluster is still SSV. contracts/modules/SSVClusters.sol:migrateClusterToETH lines 313–327 then do `deviation = vUnitsCluster - validatorCount*BPS` and add that full deviation to sp.daoTotalEthVUnits and to EVERY active operator’s operatorEthVUnits. Attack: (1) SSV cluster with validators gets updateClusterBalance (explicit vUnits), (2) owner removes all validators (vUnits unchanged), (3) migrateClusterToETH with validatorCount==0. No cluster remains to pay continuous fees, but OperatorLib.updateSnapshotSt earns on operatorEthVUnits and ProtocolLib.networkTotalEarnings accrues on daoTotalEthVUnits; both pull ETH via CoreLib.transferBalance from the same contract balance that backs all cluster deposits, operator earnings, and staking claims.",
+      "worst_case": "Attacker who owns a legacy SSV cluster (and preferably its operators and/or a cSSV stake) inflates unbacked ETH fee units after zero-validator migration, then withdrawOperatorEarnings / claimEthRewards drains other clusters’ collateral and honest operator/staker balances until transfers revert (systemic shared-pool insolvency).",
+      "severity": "critical",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": "updateClusterBalance(SSV) → bulkRemoveValidator(all, SSV) → migrateClusterToETH → withdrawOperatorEarnings and/or claimEthRewards. Extraction amplified if attacker controls the cluster’s operators (full operatorEthVUnits) and/or holds cSSV (daoTotalEthVUnits network-fee share)."
+    },
+    {
+      "title": "isLiquidatableWithEB/VUnits early-return on validatorCount==0 skips min-collateral and runway gates on migrate/reactivate",
+      "mechanism": "contracts/libraries/ClusterLib.sol:isLiquidatableWithEB lines 76–77 and isLiquidatableWithVUnits lines 105–106: `if (cluster.validatorCount == 0) return false` before any minimumLiquidationCollateral or burn-threshold check. contracts/modules/SSVClusters.sol:migrateClusterToETH lines 293–303 gates only on isLiquidatableWithEB; reactivate lines 163–173 gates on isLiquidatableWithVUnits. Empty clusters therefore migrate or reactivate with msg.value==0 even when clusterEB.vUnits is still non-zero (sticky SSV EB) or when ETH balance is zero. Min-collateral floor never applies to the empty case, so the unbacked vUnit mint in migrate (finding 1) requires no bond.",
+      "worst_case": "Zero-ETH migration/reactivation of empty clusters that still carry EB state; removes the economic brake that would otherwise force attackers to post collateral proportional to phantom burn rate before minting unbacked fee units.",
+      "severity": "high",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": "Enables finding 1 without capital: empty SSV cluster after remove migrates with value=0; also allows free reactivate of empty ETH clusters after liquidation+remove."
+    },
+    {
+      "title": "SSV updateBalanceSSV uint64 overflow freezes migrateClusterToETH and liquidateSSV (including owner self-exit)",
+      "mechanism": "contracts/libraries/ClusterLib.sol:updateBalanceSSV lines 27–28 multiplies index deltas by validatorCount in uint64 under Solidity 0.8 (overflow reverts): `uint64 networkFee = uint64(currentNetworkFeeIndex - cluster.networkFeeIndex) * cluster.validatorCount` and `(newIndex - cluster.index) * cluster.validatorCount`. contracts/modules/SSVClusters.sol:liquidateSSV line 93 and migrateClusterToETH line 280 always call updateBalanceSSV before any owner bypass or ETH book write. isLiquidatable (lines 50–52) has a similar uint64 product for the runway threshold. Long-lived or high-validator SSV clusters, and especially liquidated clusters with index/networkFeeIndex reset to 0 (liquidateSSV lines 115–116) while operator indexes remain large, can make every SSV exit path revert permanently. No withdrawSSV remains in the module surface.",
+      "worst_case": "SSV cluster balance and migration refund become permanently unrecoverable; third-party liquidation and owner self-liquidation both revert; stranded SSV stuck in the dual-book transition.",
+      "severity": "high",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Natural growth of fee indexes × validatorCount is enough; liquidateSSV zeroing indexes then later migrate maximizes (newIndex - 0) * count. No malicious role required once thresholds exceeded; grief via keeping many validators idle also accelerates."
+    },
+    {
+      "title": "Permissionless deposit into a liquidatable ETH cluster is seized by liquidate/updateClusterBalance auto-liq",
+      "mechanism": "contracts/modules/SSVClusters.sol:deposit lines 188–203: any caller may add msg.value to any ETH cluster with no active/liquidatable check and no fee settlement; only hash write. liquidate lines 53–66 and _liquidateAfterEBUpdateIfNeeded lines 537–555 allow non-owners to seize full cluster.balance after fee settlement when isLiquidatableWithEB is true. Rescue deposits that leave the cluster still below min collateral or runway (or that are frontrun by liquidate in a prior tx) increase the liquidator’s payout one-for-one via _executeLiquidation lines 608–617 (CoreLib.transferBalance to liquidator).",
+      "worst_case": "Cluster-owner (or third-party rescuer) ETH deposited to cure underfunding is captured by a liquidator; repeated min-collateral sniping of dust deposits after partial top-ups.",
+      "severity": "medium",
+      "attacker_capability": "anyone",
+      "composition_notes": "Mempool: observe deposit to liquidatable cluster → liquidate (or updateClusterBalance auto-liq with fresh EB root) in next block. Owner cannot atomize deposit+state change unless an external multicall wrapper is used; deposit itself is not nonReentrant-bundled with liquidate prevention."
+    },
+    {
+      "title": "Post-liquidation operator capacity fill can permanently block reactivate (and migration of liquidated SSV onto same operators)",
+      "mechanism": "contracts/modules/SSVClusters.sol:liquidate → OperatorLib.updateClusterOperators(..., false, cluster.validatorCount) frees ethValidatorCount on each live operator while cluster.validatorCount and validatorPKs remain. reactivate → updateClusterOperatorsOnReactivation adds cluster.validatorCount back and reverts ExceedValidatorLimitWithData if any operator is at sp.validatorsPerOperatorLimit (OperatorLib.sol lines 325–328). migrateClusterToETH similarly does ethValidatorCount += validatorCount with the same limit (OperatorLib.updateClusterOperatorsMigration lines 379–381). After a liquidation (or on first ETH migration), any party who can register validators on those operators (public operators or whitelist) can fill remaining slots so the original owner’s reactivate/migrate reverts indefinitely while their validators remain registered on-protocol.",
+      "worst_case": "Target cluster cannot rejoin the network on its operator set; operational freeze of DVT duties until owner removes validators and rebuilds a different operator set (grief, not direct theft).",
+      "severity": "medium",
+      "attacker_capability": "anyone",
+      "composition_notes": "liquidate (or wait for natural liq) → saturate public operators via registerValidator/bulkRegisterValidator → victim reactivate/migrate reverts. Stronger if attacker already whitelisted on private operators."
+    },
+    {
+      "title": "ETH partial validator remove keeps full EB deviation in getVUnits until oracle refresh (fee overcharge both sides)",
+      "mechanism": "contracts/modules/SSVValidators.sol ETH remove (lines 204–207) does `ebSnapshot.vUnits -= validatorsRemoved * BPS_DENOMINATOR` only (baseline), leaving the prior deviation intact. ClusterLib.getVUnits returns that sticky vUnits whenever storage != 0. Fee paths (ClusterLib.updateBalanceWithEB, SSVClusters._applyClusterFeeUpdates, liquidate’s updateClusterData) therefore charge (and OperatorLib deviation-based earnings still attribute) higher-than-true effective balance for remaining validators until updateClusterBalance writes a new merkle-backed EB. Partial remove while liquidated is worse: operator deviation was already stripped in _executeLiquidation, then reactivate re-applies `vUnitsCluster - baseline` which still embeds pre-remove deviation (SSVClusters.reactivate lines 144–147, 176–178).",
+      "worst_case": "Cluster owner overpays operator+network fees after exits/partial exits until an honest root is applied; liquidators may also seize on an inflated runway threshold via isLiquidatableWithEB using sticky getVUnits.",
+      "severity": "medium",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Withhold or delay updateClusterBalance after large partial removes; or liquidate → partial remove while inactive → reactivate re-mints oversized deviation relative to remaining validators."
+    }
+  ],
+  "dead_paths_considered": [
+    "liquidate vs updateClusterBalance fee math parity (updateBalanceWithEB vs _applyClusterFeeUpdates): same (idx* vUnits)/BPS * ETH_DEDUCTED_DIGITS; auto-liq correctly uses post-update vUnits for threshold only.",
+    "withdraw synthetic clusterIndex without writing operator snapshots: cluster.index set to full current index so later snapshot deltas do not double-charge; operator earnings still catch up on next updateSnapshotSt.",
+    "migrateClusterToETH reentrancy via SSV refund: SSVToken is plain ERC20Burnable (no hooks); state committed before transfer; residual risk only if token upgraded maliciously.",
+    "reactivate hasDeviation=false overwrite of operatorEthVUnits: only when daoTotalEthVUnits equals baseline total, which implies global deviation 0 and operatorEthVUnits should be 0.",
+    "Full cluster deviation added to each operator: intentional — each operator’s fee is charged against full cluster vUnits; sum of operator earnings matches cluster operator-fee leg.",
+    "Direct ETH transfers to contract: inflate address.balance without cluster credit (donation), not theft.",
+    "Owner self-liquidate when not liquidatable: intentional residual recovery path.",
+    "Network fee index vs operator index wall-clock desync: both recomputed from block.number; no stored desync across updateClusterData/reactivate/migrate.",
+    "ETH empty remove sticky vUnits: ETH path zeros clusterEB.vUnits when validatorCount hits 0; phantom empty path is SSV-specific.",
+    "deposit without nonReentrant: no external call before state write; not exploitable alone."
+  ]
+}

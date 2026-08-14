@@ -8,6 +8,10 @@
  * SSV updateClusterBalance only snapshots EB (no deviation bookkeeping until
  * migrate). ETH empty-remove would have cleared remaining deviation — SSV does not.
  */
+// Reproduces: SEC-SSV-05
+// SYS-REQ-260709-C7S1:sticky_state_cleared_on_empty_transition:negative
+// SYS-REQ-260709-VA01:sticky_state_cleared_on_empty_transition:negative
+// SYS-REQ-260709-VA01:attacker_capability_composition_reviewed:negative
 import { expect } from "chai";
 import type { NetworkConnection } from "hardhat/types/network";
 import type { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/types";
@@ -164,6 +168,72 @@ describe("SEC-SSV-05: SSV sticky EB → phantom vUnits on migrate", async () => 
     expect(await clusters.getClusterVUnits(clusterId)).to.equal(STICKY_VUNITS_64ETH);
   });
 
+  /**
+   * Partial-remove variant (same root as empty migrate): VERSION_SSV never
+   * scales clusterEB.vUnits on remove. Sticky high EB over remaining vc
+   * inflates migrate deviation. Documented in SEC-SSV-05.yaml — not a separate KI.
+   */
+  it("SEC-SSV-05 PARTIAL: SSV remove-one leaves sticky vUnits; migrate overstates deviation", async function () {
+    const { clusters, operatorIds } = await networkHelpers.loadFixture(deploy);
+    await clusters.mockEthNetworkFee(0n);
+    await clusters.mockMinimumBlocksBeforeLiquidation(10n);
+    await clusters.mockMinimumLiquidationCollateral(0n);
+
+    const pk1 = makePublicKey(9101);
+    const pk2 = makePublicKey(9102);
+    // Two SSV validators, sticky as if 2×64 ETH → 40_000 vUnits
+    const stickyBoth = 40_000n;
+    let ssvCluster = {
+      validatorCount: 1n,
+      networkFeeIndex: 0n,
+      index: 0n,
+      balance: 0n,
+      active: true,
+    };
+    await clusters.mockRegisterSSVValidator(pk1, operatorIds, clusterOwner.address, ssvCluster);
+    ssvCluster = { ...ssvCluster, validatorCount: 2n };
+    await clusters.mockRegisterSSVValidator(pk2, operatorIds, clusterOwner.address, ssvCluster);
+
+    const clusterId = computeClusterId(clusterOwner.address, operatorIds);
+    await clusters.mockSetClusterVUnits(clusterId, stickyBoth);
+
+    const removeTx = await clusters
+      .connect(clusterOwner)
+      .bulkRemoveValidator([pk1], operatorIds, ssvCluster);
+    const afterPartial = parseClusterFromEvent(
+      clusters,
+      await removeTx.wait(),
+      Events.VALIDATOR_REMOVED,
+    );
+    expect(afterPartial.validatorCount).to.equal(1n);
+    // SSV path does not scale EB — sticky still full (vs honest ~20_000)
+    expect(await clusters.getClusterVUnits(clusterId)).to.equal(stickyBoth);
+
+    const daoBefore = await clusters.getDaoTotalEthVUnits();
+    const opBefore = await Promise.all(
+      operatorIds.map((id) => clusters.getOperatorEthVUnits(id)),
+    );
+
+    // Heavy collateral so high-EB liquidatable check passes on migrate
+    const migrateTx = await clusters
+      .connect(clusterOwner)
+      .migrateClusterToETH(operatorIds, afterPartial, {
+        value: ethers.parseEther("100"),
+      });
+    await migrateTx.wait();
+
+    // updateDAO(+1 val) also adds baseline 10_000 to daoTotalEthVUnits; migrate then
+    // adds deviation = sticky - baseline = 30_000 → total dao delta 40_000.
+    // Operator path only gets deviation 30_000 (baseline via ethValidatorCount).
+    const daoDelta = (await clusters.getDaoTotalEthVUnits()) - daoBefore;
+    const opDelta = (await clusters.getOperatorEthVUnits(operatorIds[0])) - opBefore[0];
+    // Honest scaled sticky for 1 remaining val: 20_000 → deviation 10_000 only
+    expect(opDelta).to.equal(30_000n);
+    expect(daoDelta).to.equal(40_000n); // baseline 10k + deviation 30k
+    // Overstates honest 10k deviation
+    expect(opDelta).to.be.gt(10_000n);
+  });
+
   it("SEC-SSV-05: empty migrate injects full sticky vUnits as DAO/operator deviation", async function () {
     const { clusters, operatorIds, pk, ssvCluster, clusterId } =
       await setupSsvWithStickyEb(STICKY_VUNITS_64ETH);
@@ -252,6 +322,13 @@ describe("SEC-SSV-05: SSV sticky EB → phantom vUnits on migrate", async () => 
     // cluster collateral for post-register burn, not retroactive phantom funding).
   });
 
+  // SYS-REQ-260709-C7S1:shared_pool_liability_fully_backed:negative
+  // SYS-REQ-260709-C7S1:attacker_capability_composition_reviewed:negative
+  // SYS-REQ-260709-0PS1:shared_pool_liability_fully_backed:negative
+  // SYS-REQ-260709-0PS1:attacker_capability_composition_reviewed:negative
+  // STK-REQ-260709-SSV1:shared_pool_liability_fully_backed:negative
+  // STK-REQ-260709-SSV1:attacker_capability_composition_reviewed:negative
+  // Documents SEC-SSV-05 KI residual: composed self-operator + sticky EB path violates shared-pool backing (ship_with_known_issue).
   it("SEC-SSV-05 CONFIDENCE: phantom earnings withdraw drains shared ETH funded by victim cluster", async function () {
     // Attacker = clusterOwner (also operator owner via fixture mockOperator).
     // Victim deposits real ETH; attacker empty-migrates sticky MAX_EB with 0 collateral;
@@ -482,6 +559,157 @@ describe("SEC-SSV-05: SSV sticky EB → phantom vUnits on migrate", async () => 
     expect(proxyBalanceAfterWithdraw).to.be.lt(proxyBalanceBeforeAccrual);
     // Physical ETH left is still from victim deposit minus phantom earnings.
     expect(proxyBalanceAfterWithdraw).to.equal(victimDeposit - withdrawn);
+  });
+
+  /**
+   * PRODUCTION E2E — PARTIAL residual (same root, survives live hotfix empty-guard):
+   * 2 SSV validators + high explicit EB → remove one (sticky not scaled) → migrate
+   * with remaining validator → overstated deviation → production withdraw drains
+   * victim float on distinct operators.
+   *
+   * Empty path (prior E2E) is fixed on mainnet hotfix modules; this path is not.
+   * Live-bytecode suite: sec-ssv-05-partial-live-hotfix-bytecode.test.ts
+   */
+  it("SEC-SSV-05 PRODUCTION E2E PARTIAL: remove-one sticky + migrate overcharge + production withdraw", async function () {
+    this.timeout(180_000);
+
+    const { network: legacyNetwork, views: legacyViews, ssvToken } =
+      await networkHelpers.loadFixture(deployLegacyNetwork);
+
+    const attackerOperatorIds: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const operatorKey = makeOperatorKey(300 + i);
+      const operatorId = await legacyNetwork
+        .connect(clusterOwner)
+        .registerOperator.staticCall(operatorKey, OP_SSV_FEE_UNPACKED, false);
+      await legacyNetwork
+        .connect(clusterOwner)
+        .registerOperator(operatorKey, OP_SSV_FEE_UNPACKED, false);
+      attackerOperatorIds.push(Number(operatorId));
+    }
+
+    const keys = [makePublicKey(9301), makePublicKey(9302)];
+    const ssvDeposit = TOKEN_REGISTER_AMOUNT * 2n;
+    await ssvToken.mint(clusterOwner.address, ssvDeposit);
+    await ssvToken
+      .connect(clusterOwner)
+      .approve(await legacyNetwork.getAddress(), ssvDeposit);
+
+    let ssvCluster = EMPTY_CLUSTER;
+    for (const key of keys) {
+      await legacyNetwork.connect(clusterOwner).registerValidator(
+        key,
+        attackerOperatorIds,
+        DEFAULT_SHARES,
+        TOKEN_REGISTER_AMOUNT,
+        ssvCluster,
+      );
+      ssvCluster = await getCurrentClusterState(
+        connection,
+        legacyNetwork,
+        clusterOwner.address,
+        attackerOperatorIds,
+      );
+    }
+    expect(ssvCluster.validatorCount).to.equal(2n);
+
+    const { newNetwork: network, newViews: views } = await upgradeToStakingVersion(
+      connection,
+      legacyNetwork,
+      legacyViews,
+    );
+    await setupOracles(network, ssvToken, staker, [oracle1, oracle2, oracle3, oracle4]);
+
+    // 128 ETH total for 2 validators → vUnits = 40_000 (4× baseline of 10_000)
+    const effectiveBalance = 128;
+    const clusterId = computeClusterId(clusterOwner.address, attackerOperatorIds);
+    const root = computeEBRoot(clusterId, effectiveBalance);
+    await mineBlocks(connection.ethers.provider, 1);
+    const rootBlockNum = await getBlockNumber(connection.ethers.provider);
+    await commitEBRoot(network, root, rootBlockNum, [oracle1, oracle2, oracle3]);
+    await network.connect(victim).updateClusterBalance(
+      rootBlockNum,
+      clusterOwner.address,
+      attackerOperatorIds,
+      ssvCluster,
+      effectiveBalance,
+      [],
+    );
+    expect(
+      await views.getEffectiveBalance(clusterOwner.address, attackerOperatorIds, ssvCluster),
+    ).to.equal(effectiveBalance);
+
+    // PARTIAL remove — sticky EB remains 128 for remaining vc=1 (honest would be ~64)
+    const remTx = await network
+      .connect(clusterOwner)
+      .bulkRemoveValidator([keys[0]], attackerOperatorIds, ssvCluster);
+    const afterPartial = parseClusterFromEvent(
+      network,
+      await remTx.wait(),
+      Events.VALIDATOR_REMOVED,
+    );
+    expect(afterPartial.validatorCount).to.equal(1n);
+    expect(
+      await views.getEffectiveBalance(clusterOwner.address, attackerOperatorIds, afterPartial),
+    ).to.equal(effectiveBalance);
+
+    // Migrate remaining validator — needs collateral for high effective EB liquidatable check
+    const migrateValue = ethers.parseEther("50");
+    await network
+      .connect(clusterOwner)
+      .migrateClusterToETH(attackerOperatorIds, afterPartial, { value: migrateValue });
+
+    const attackerOperatorId = BigInt(attackerOperatorIds[0]);
+    expect((await views.getOperatorById(attackerOperatorId)).validatorCount).to.equal(1);
+
+    // Victim on distinct operator set
+    const victimOperatorIds: bigint[] = [];
+    for (let i = 0; i < 4; i++) {
+      const operatorKey = makeOperatorKey(400 + i);
+      const operatorId = await network
+        .connect(victim)
+        .registerOperator.staticCall(operatorKey, MINIMAL_OPERATOR_ETH_FEE, false);
+      await network.connect(victim).registerOperator(operatorKey, MINIMAL_OPERATOR_ETH_FEE, false);
+      victimOperatorIds.push(operatorId);
+    }
+    const victimDeposit = ethers.parseEther("30");
+    await network.connect(victim).registerValidator(
+      makePublicKey(9400),
+      victimOperatorIds,
+      DEFAULT_SHARES,
+      EMPTY_CLUSTER,
+      { value: victimDeposit },
+    );
+
+    await mineBlocks(connection.ethers.provider, Number(BLOCKS_TO_ACCRUE));
+
+    // Overstated effective vUnits = 40_000 (10k baseline + 30k deviation from sticky 40k)
+    // Honest scaled sticky for 1 val @ 64 ETH = 20_000 → ~2× overcharge
+    const overstatedEff = 40_000n;
+    const honestEff = 20_000n;
+    const expectedOverMin =
+      (DEFAULT_OPERATOR_ETH_FEE * BLOCKS_TO_ACCRUE * overstatedEff) / BPS_DENOMINATOR;
+    const expectedHonest =
+      (DEFAULT_OPERATOR_ETH_FEE * BLOCKS_TO_ACCRUE * honestEff) / BPS_DENOMINATOR;
+
+    const earnings = await views.getOperatorEarnings(attackerOperatorId);
+    expect(earnings).to.be.gte(expectedOverMin);
+    expect(earnings).to.be.gt(expectedHonest);
+    expect((earnings * 10_000n) / expectedHonest).to.be.gte(19_000n); // ≥ ~2×
+
+    const proxy = await network.getAddress();
+    const proxyBefore = await connection.ethers.provider.getBalance(proxy);
+    const balBefore = await connection.ethers.provider.getBalance(clusterOwner.address);
+    const wtx = await network.connect(clusterOwner).withdrawAllOperatorEarnings(attackerOperatorId);
+    const receipt = await wtx.wait();
+    const gas = receipt!.gasUsed * receipt!.gasPrice;
+    const withdrawn =
+      proxyBefore - (await connection.ethers.provider.getBalance(proxy));
+    const balAfter = await connection.ethers.provider.getBalance(clusterOwner.address);
+
+    expect(withdrawn).to.be.gte(earnings);
+    expect(balAfter - balBefore + gas).to.equal(withdrawn);
+    expect(withdrawn).to.be.gt(expectedHonest);
   });
 });
 

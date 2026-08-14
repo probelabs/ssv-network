@@ -1,0 +1,31 @@
+component: validators
+variables:
+    - name: validator_lifecycle_bound
+      type: bool
+      direction: output
+      description: True when register/remove bind operator set, cluster solvency, and fee/count/EB accounting without unpaid debt or unregistered keys
+    - name: validator_register_bound
+      type: bool
+      direction: output
+      description: True when register/bulkRegister binds validators to cluster operators and increases counts
+    - name: validator_remove_bound
+      type: bool
+      direction: output
+      description: True when remove/bulkRemove clears validator state and decreases cluster counts
+    - name: validator_exit_declared
+      type: bool
+      direction: output
+      description: True when exit/bulkExit records voluntary exit intent without corrupting cluster accounting
+    - name: operator_set_size
+      type: int
+      direction: input
+      description: Operator set cardinality for validator registration (must be 4..13 and n%3==1)
+      range:
+        max: 13
+        min: 4
+      proof_auxiliary: true
+      proof_auxiliary_reason: Documents operator set size domain for validator register; FRETish outputs remain validator_*_bound atoms
+
+independence:
+    declared: true
+    reason: "Bool FRETish atoms on validators SYS-REQs are intentionally independent output predicates (separate product surfaces); pairwise Lustre-style consistency does not apply across disjoint single-atom guarantees."

@@ -1,0 +1,147 @@
+# Project-local overlay (hazard sweep 2026-07 catalog GAP fill).
+# UPSTREAMED 2026-07-24 → probelabs/reqproof main (catalog v1.9.0)
+#   pkg/catalog/data/domain/security/confused_deputy_prevented.yaml
+# Remove this file once the local proof binary embeds catalog ≥1.9.0
+# (class id collides with shipped catalog otherwise).
+id: confused_deputy_prevented
+category: domain
+status: active
+domains:
+  - access_control
+frameworks:
+  - id: CWE
+    refs:
+      - CWE-441
+      - CWE-285
+    severity: HIGH
+name: Confused Deputy Prevented
+summary: >
+  A privileged capability shall not exercise its authority on an
+  attacker-chosen principal, resource, or payload without re-validating
+  that the request is for an intended subject the capability is allowed
+  to serve.
+plain_english: >
+  A "deputy" is any component that holds more privilege than the caller
+  (a module reached by delegatecall, an operator-chosen whitelist
+  contract, a DAO/oracle path that moves value, a staking hook, a
+  multicall/router, or any external callback the protocol trusts).
+  Confused-deputy failure is when that privileged path acts on a
+  subject, destination, operatorId, cluster hash, root leaf, or token
+  amount chosen by a less-privileged attacker without checking that the
+  attacker is authorized for THAT subject. The fix is not "have an
+  access check somewhere" — it is "bind the privilege to the intended
+  subject at the point the privilege is used," re-deriving or
+  re-validating the subject from trusted state rather than accepting
+  attacker-supplied identity/resource pairs.
+applies_when:
+  description: >
+    Code or requirements where a higher-privilege path (module,
+    whitelist contract, oracle/DAO action, callback, proxy/delegatecall
+    target, or operator-configured external) performs state change or
+    value movement on a principal, resource id, or payload that a
+    lower-privilege caller can influence.
+  tag_match_any:
+    - access_control
+    - authorization
+  trigger_phrases:
+    - confused deputy
+    - privilege on behalf of
+    - attacker-chosen subject
+    - whitelist contract acts as caller
+    - delegatecall on behalf of
+    - unauthorized resource id
+    - capability abuse
+    - cross-principal action
+description: >
+  Classic CWE-441: a privileged program is tricked into misusing its
+  authority for an unauthorized client. In on-chain protocols this
+  appears whenever (1) privilege is held by a module, external contract,
+  or role, and (2) the subject of the action (owner, operatorId,
+  cluster, beneficiary, merkle leaf, token recipient) is partly or fully
+  attacker-influenced without a subject binding check at the use site.
+
+  This class is distinct from access_control_enforced (which requires
+  that SOME authz check exists on the function) and from
+  enforcement_identity_consistent (which requires the authz principal
+  and the effect principal to be the same). Confused-deputy asks:
+  "Even if the deputy is authorized to act, did it confirm the
+  requester may target THIS subject?"
+
+  SSV-shaped surfaces that must be graded against this class:
+  - Operator-chosen ISSVWhitelistingContract during registration (ACL deputy).
+  - Module delegatecall routing (SSVProxy / SSVNetwork) with proxy storage privilege.
+  - Oracle/DAO updateClusterBalance settlement (bind leaf to cluster under update).
+  - Equality short-circuits that treat a stored address as always-allowed principal.
+example_req: >
+  When a privileged path (module, whitelist contract, oracle settlement,
+  or operator-configured external) mutates state or moves value for a
+  subject, the system shall re-validate that the requesting principal is
+  authorized for that exact subject (owner, operatorId, cluster hash,
+  beneficiary) from trusted state; attacker-supplied subject identifiers
+  shall not inherit the deputy's privilege.
+if_missing: >
+  An attacker induces a privileged component to apply its authority to
+  an unauthorized subject — e.g. registration or payout for a victim
+  cluster, ACL grant for an unintended address, module call that mutates
+  another user's book, or oracle settlement applied to the wrong
+  clusterId — producing unauthorized state change or value loss without
+  ever holding the privileged role itself.
+# Note: on proof 0.1.0-dev, project overlay may not surface required_evidence /
+# fit_examples in `catalog show` JSON; fields are retained for validate/upstream.
+required_evidence:
+  - review
+  - negative
+recommended_evidence:
+  - kind: negative
+    note: >
+      As a less-privileged caller, supply a victim subject (cluster,
+      operatorId, owner, beneficiary) to each privileged deputy path
+      and assert the call reverts or has no effect on the victim.
+  - kind: review
+    note: >
+      Enumerate every higher-privilege path that accepts a subject id
+      or callee from a lower-privilege caller; for each, document the
+      subject-binding check at the use site (not only at configuration).
+  - kind: property
+    note: >
+      Assert that privilege(P) applied to subject(S) implies
+      authorized(caller, S), independent of authorized(deputy, *).
+related_classes:
+  - id: access_control_enforced
+    relationship: complements
+  - id: enforcement_identity_consistent
+    relationship: complements
+  - id: callback_sandboxed
+    relationship: complements
+  - id: delegatecall_audited
+    relationship: complements
+  - id: control_not_silently_disabled
+    relationship: complements
+  - id: no_tx_origin_authz
+    relationship: complements
+fit_examples:
+  - text: >
+      When a whitelisting contract is invoked during private operator
+      registration, it shall only authorize principals its configured
+      policy covers; attacker-chosen msg.sender/operatorId pairs fail closed.
+    provenance: "project:hazard-2026-07"
+    why: "Operator-configured external holds ACL privilege; subject must stay bound."
+  - text: >
+      When a proxy delegatecalls a module to settle earnings or liquidate,
+      effects shall only hit operatorId/cluster derived from the authorized
+      caller and validated args, never an unrelated book from raw payload.
+    provenance: "project:hazard-2026-07"
+    why: "Modules inherit proxy privilege; subject binding is the deputy check."
+  - text: >
+      When oracle-driven updateClusterBalance auto-liquidates or credits
+      vUnits, the leaf identity shall bind to the cluster under update;
+      a proof for cluster A shall not settle against cluster B.
+    provenance: "project:hazard-2026-07"
+    why: "Oracle settlement is privileged; wrong-subject apply is deputy misuse."
+antifit_examples:
+  - text: "When a function mutates critical state it shall carry onlyOwner."
+    why: "access_control_enforced (check presence), not subject-binding of a deputy."
+  - text: "When claimEthRewards pays ETH, msg.sender shall equal the cSSV holder settled."
+    why: "enforcement_identity_consistent (authz principal == effect principal)."
+  - text: "External isWhitelisted callbacks shall be view/STATICCALL (no reentrancy)."
+    why: "callback_sandboxed / reentrancy_protected, not confused deputy."

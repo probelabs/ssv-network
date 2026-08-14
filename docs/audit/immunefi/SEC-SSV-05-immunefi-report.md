@@ -115,11 +115,20 @@ cp /path/to/sec-ssv-05-sticky-eb-phantom-vunits.test.ts \
 npx hardhat test test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
 ```
 
-**Expected:** **6 passing** (5 harness + 1 production E2E with distinct-operator victim and production `withdrawAllOperatorEarnings`).
+**Expected:** **8 passing** (mechanism + 2 PRODUCTION E2Es (empty + PARTIAL) E2E with distinct-operator victim and production `withdrawAllOperatorEarnings`).
 
 Harness tests use `mockWithdrawAllEthEarnings` / mock sticky vUnits where noted; E2E does not.
 
 ---
+
+## 6b. Live residual (unassailable honesty)
+
+| Path | Live mainnet (post 2026-05-06 hotfix) | PoC |
+|------|--------------------------------------|-----|
+| Empty sticky migrate | **Patched** | PRODUCTION E2E empty (v2.0.0 / pre-hotfix code) |
+| PARTIAL remove-one → migrate | **Still open** | PRODUCTION E2E PARTIAL + live-bytecode suite |
+
+Do **not** claim empty path is live High without PARTIAL. Lead with shared-pool drain + production withdraw; attach live PARTIAL proof so “already fixed” cannot kill the whole report.
 
 ## 7. References
 

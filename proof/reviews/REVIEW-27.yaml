@@ -1,0 +1,9 @@
+id: REVIEW-27
+kind: spec_conformance
+reviewer: agent:spec-review
+reviewed_at: "2026-07-22T07:22:20Z"
+subject: SW-REQ-260722-CB71
+decision: approved
+comment: Re-read annotated witness at test/unit/SSVClusters/liquidate.test.ts:55 for SW-REQ-260722-CB71. FRETish bool atom models module ownership; code branches (access, solvency, precision) refined by SYS REQs + these tests rather than multi-condition FRETish.
+citations:
+    - test/unit/SSVClusters/liquidate.test.ts:55

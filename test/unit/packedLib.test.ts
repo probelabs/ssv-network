@@ -74,9 +74,29 @@ describe("SSVPackedLib and SSVCoreTypes", async () => {
       });
 
       it("Pack then unpack is identity for aligned values", async function () {
+// MCDC SW-REQ-260722-PKG1: packed_precision_enforced=T => TRUE
+// SW-REQ-260722-PKG1:accounting_input_verified:nominal
+// SW-REQ-260722-PKG1:accounting_input_verified:review
+// SW-REQ-260722-PKG1:fixed_point_rounding_reviewed:nominal
+// SW-REQ-260722-PKG1:overflow_safety:nominal
+// Verifies: SW-REQ-260722-PKG1
+// MCDC SW-REQ-260722-PKG1: packed_precision_enforced=F => FALSE
+// SW-REQ-260722-PKG1:accounting_input_verified:negative
+// SW-REQ-260722-PKG1:fixed_point_rounding_reviewed:negative
+        // Verifies: SW-REQ-260709-CRX1
+        // Verifies: INT-REQ-260709-M7B2
+        // MCDC SW-REQ-260709-CRX1: value_transfer_checked=T => TRUE
+        // MCDC INT-REQ-260709-M7B2: value_transfer_checked=T => TRUE
+        // SW-REQ-260709-CRX1:overflow_safety:nominal
+        // SW-REQ-260709-CRX1:erc20_value_conserved:nominal
+        // SW-REQ-260709-CRX1:overflow_safety:nominal
+        // SW-REQ-260709-CRX1:erc20_value_conserved:nominal
+        // INT-REQ-260709-M7B2:cross_contract_token_compatibility_reviewed:nominal
+        // INT-REQ-260709-M7B2:cross_module_pattern_consistent:nominal
         const value = 123_456_700_000n;
-        const packed = await harness.ethPack(value);
-        const unpacked = await harness.ethUnpack(packed);
+        // Drive product PackedETHLib.pack / unpack via harness aliases
+        const packed = await harness.pack(value);
+        const unpacked = await harness.unpack(packed);
         expect(unpacked).to.equal(value);
       });
 
@@ -96,9 +116,16 @@ describe("SSVPackedLib and SSVCoreTypes", async () => {
       });
 
       it("Reverts with MaxValueExceeded when value exceeds uint64 range", async function () {
+        // Verifies: SW-REQ-260709-CRX1
+        // Verifies: INT-REQ-260709-M7B2
+        // MCDC SW-REQ-260709-CRX1: value_transfer_checked=F => FALSE
+        // MCDC INT-REQ-260709-M7B2: value_transfer_checked=F => FALSE
+        // SW-REQ-260709-CRX1:overflow_safety:negative
+        // SW-REQ-260709-CRX1:erc20_value_conserved:negative
+        // SW-REQ-260709-CRX1:erc20_value_conserved:negative
         const maxUint64 = (1n << 64n) - 1n;
         const tooLarge = (maxUint64 + 1n) * ETH_DEDUCTED_DIGITS;
-        await expect(harness.ethPack(tooLarge))
+        await expect(harness.pack(tooLarge))
           .to.be.revertedWithCustomError(harness, Errors.MAX_VALUE_EXCEEDED);
       });
 

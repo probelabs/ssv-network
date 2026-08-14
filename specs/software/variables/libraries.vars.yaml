@@ -1,0 +1,24 @@
+component: libraries
+variables:
+    - name: value_transfer_checked
+      type: bool
+      direction: output
+      description: CoreLib value transfer and checked arithmetic succeed without silent loss
+    - name: eth_deducted_digits
+      type: int
+      direction: internal
+      description: ETH_DEDUCTED_DIGITS packing scale used by PackedETHLib / CoreLib ETH paths
+      range:
+        max: 100000
+        min: 100000
+      proof_auxiliary: true
+      proof_auxiliary_reason: Packing precision constant domain bound; not a FRETish free variable of value_transfer_checked
+    - name: deducted_digits_ssv
+      type: int
+      direction: internal
+      description: DEDUCTED_DIGITS (1e7) packing scale for SSV fee/balance packed types
+      range:
+        max: 1e+07
+        min: 1e+07
+      proof_auxiliary: true
+      proof_auxiliary_reason: Packing precision constant domain bound; not a FRETish free variable of value_transfer_checked

@@ -1,0 +1,82 @@
+# SIG-14 epoch-rewards-locked-without-grossup -- Solidity WARNING-severity
+# review-prompt rule.
+#
+# What it detects: record/deposit reward paths that credit a reward-named state
+# variable with the raw `amount` / `reward` input instead of a separately
+# computed grossed amount. In a vault whose totalAssets() subtracts a
+# time-decaying locked-reward term, that raw credit makes +balance and -locked fail to
+# cancel at the moment of deposit and the share price inflates linearly over
+# the epoch -- exploitable by permissionless JIT deposit/redeem.
+#
+# This is the structural shape behind the 40-Acres H1 finding:
+#   - VaultV2.recordRewards credited amount to balance and only
+#     amount*remaining/WEEK to epochRewardsLocked -- share price inflated
+#     linearly over the epoch, extracting up to 99% of weekly rewards.
+#   - LendingVault._accumulateEpochReward shipped the WEEK/remaining gross-up
+#     so +balance(A) and +locked(A) cancel exactly.
+#
+# The catalog obligation that owns this signal is `epoch_vesting_jit_resistant`
+# (pkg/catalog/data/domain/defi/epoch_vesting_jit_resistant.yaml).
+#
+# Heuristic, not a proof (flag-then-review):
+#   OpenGrep has no interprocedural taint and no share-price invariant check,
+#   so the rule anchors on the vulnerable sink: a record/deposit reward function
+#   adds the raw amount/reward parameter directly to reward-named state. A safe
+#   path first computes a separate grossed value and credits that value instead.
+#   The reviewer resolves the
+#   obligation by confirming:
+#   (a) the enclosing vault has a time-decaying subtraction in totalAssets(),
+#   (b) this gross-up expression is on the reward-record path (not unrelated
+#       pro-rata math), AND
+#   (c) no sibling reward-record path exists WITHOUT the gross-up.
+#
+# WARNING (not INFO): the higher severity reflects that the bug class is
+# always High-impact when it fires (depositor reward drain) -- the rule is
+# narrow enough (raw reward-credit sink in a reward-record path) to justify the stronger
+# prompt.
+#
+# Fixtures: data/solidity/fixtures/solidity.vesting.epoch_rewards_locked_without_grossup/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.vesting.epoch-rewards-locked-without-grossup
+    message: >-
+      Reward-record path credits a raw amount to reward state; in a vault with
+      a time-decaying locked-reward subtraction this indicates the missing
+      duration/remaining gross-up that enables JIT deposit/redeem extraction.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.vesting.epoch_rewards_locked_without_grossup
+        provider: opengrep
+        tags: [erc4626_vault, token_accounting, fixed_point]
+        obligations: [epoch_vesting_jit_resistant]
+        confidence: medium
+        notes: |
+          Detects record/deposit reward functions that add a raw amount/reward
+          input directly to reward-named state. The reviewer must confirm the
+          enclosing vault has a time-decaying totalAssets subtraction and that
+          the reward path lacks a WEEK/remaining or DURATION/remaining gross-up.
+
+          Out of scope (deliberate):
+          - Plain pro-rata time accounting that does NOT feed a totalAssets()
+            subtraction (e.g. `_timeElapsed * rate / YEAR` for interest
+            accrual on a credit facility). The near-miss fixture pins this
+            boundary.
+          - Vesting cliffs where the locked term steps down to zero in a
+            single transaction (no gradient to exploit).
+          - Reward paths that credit a separately computed grossed amount.
+    patterns:
+      - pattern-either:
+          - pattern: $REWARDS[$EPOCH] += $AMOUNT
+          - pattern: $REWARDS += $AMOUNT
+      - metavariable-regex:
+          metavariable: $AMOUNT
+          regex: '^(amount|reward|rewards)$'
+      - metavariable-regex:
+          metavariable: $REWARDS
+          regex: '(?i).*reward.*'
+      - pattern-inside: function $F(...) { ... }
+      - metavariable-regex:
+          metavariable: $F
+          regex: '(?i).*(record|deposit).*reward.*'

@@ -1,0 +1,17 @@
+id: REVIEW-9
+kind: spec_conformance
+reviewer: agent:reqproof-spec-conformance
+reviewed_at: "2026-07-21T19:25:34Z"
+subject: SYS-REQ-260709-0PS1
+decision: approved
+comment: 'FRETish operator_earnings_conserved matches SSVOperators withdraw gates: checkOwner rejects non-owner (CallerNotOwnerWithData); amount==0 withdraws full snapshot else amount must be <= balance else InsufficientBalance; CEI subtracts packed balance before CoreLib.transferBalance/transferTokenBalance; nonReentrant wraps public withdraw entrypoints. executeOperatorFee settles via updateSnapshotSt before writing ethFee (accrual-before-rate-update). Dual ETH (VERSION_ETH) and SSV (VERSION_SSV) paths conserve separately. Formula is always-true conservation invariant; reject branches (over-claim, non-owner, reentrancy) witnessed under unit tests. Residual SEC-SSV-01/03/05 tracked separately and do not falsify the conservation gates reviewed here.'
+citations:
+    - contracts/modules/SSVOperators.sol:239@withdrawOperatorEarnings
+    - contracts/modules/SSVOperators.sol:298@_withdrawOperatorEarnings
+    - contracts/modules/SSVOperators.sol:147@executeOperatorFee
+    - contracts/libraries/OperatorLib.sol:54@updateSnapshotSt
+    - contracts/libraries/OperatorLib.sol:113@checkOwner
+    - test/unit/SSVOperators/withdrawOperatorEarnings.test.ts:25
+    - test/unit/SSVOperators/withdrawOperatorEarnings.test.ts:93
+    - test/unit/SSVOperators/withdrawOperatorEarnings.test.ts:110
+    - test/unit/SSVOperators/reentrancy.test.ts:30

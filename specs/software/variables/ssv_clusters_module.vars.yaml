@@ -1,0 +1,18 @@
+component: ssv_clusters_module
+variables:
+- name: cluster_lifecycle_implemented
+  type: bool
+  direction: output
+  description: SSVClusters implements dual-denomination lifecycle with solvency gates
+  proof_auxiliary: true
+  proof_auxiliary_reason: Cross-layer peer copy of FRETish atom owned by the sibling
+    layer requirement; kept for symlink/layer symmetry, not a free solver variable
+    on this layer.
+- name: update_cluster_eb_interface_bound
+  type: bool
+  direction: output
+  description: updateClusterBalance accepts only valid proofs against committed roots
+  proof_auxiliary: true
+  proof_auxiliary_reason: Cross-layer peer copy of FRETish atom owned by the sibling
+    layer requirement; kept for symlink/layer symmetry, not a free solver variable
+    on this layer.

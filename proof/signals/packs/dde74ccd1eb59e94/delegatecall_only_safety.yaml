@@ -1,0 +1,93 @@
+# SIG-18 missing-onlyDelegateCall -- Solidity INFO-severity review-prompt rule.
+#
+# What it detects: external functions on a connector / library / implementation
+# contract whose names match the connector-operation vocabulary (deposit,
+# withdraw, claim, reinvest, harvest, claimAdditionalRewards, transfer,
+# transferFrom, approve, multisend, initialize) and whose modifier list
+# does NOT include onlyDelegateCall. The reviewer resolves the obligation by
+# confirming the function is safe to call directly OR adding onlyDelegateCall.
+#
+# This is the structural shape behind the prior-Kiln-audit findings:
+#   - defi-integrations-v1.2 I-03: external functions of AaveV3Connector
+#     (and all IConnector-exposed functions) can be called directly.
+#   - defi-integrations-v1.2.2 I-03: MetamorphoConnector.claim callable by
+#     anyone with claimInfo.distributor=0 -> tokens held by connector stolen.
+#   - defi-integrations-v1.2 I-11: FeeDispatcher.initialize missing
+#     onlyDelegateCall -> implementation can be initialized directly.
+#
+# The catalog obligation that owns this signal is `delegatecall_only_enforced`
+# (pkg/catalog/data/domain/ethereum_safety/delegatecall_only_enforced.yaml).
+#
+# Heuristic, not a proof (flag-then-review):
+#   OpenGrep cannot reason about whether a function is intended to run via
+#   delegatecall vs direct call -- that depends on the contract's role in the
+#   architecture. The rule therefore fires on every external function whose
+#   name matches the connector-operation vocabulary, lives in a contract whose
+#   name matches the connector / library / implementation vocabulary, and
+#   whose modifier list does NOT include onlyDelegateCall. The reviewer
+#   resolves by:
+#   (a) confirming the contract is intended to run via delegatecall from a
+#       host vault/proxy,
+#   (b) confirming each external function either carries onlyDelegateCall
+#       or is documented safe for direct call.
+#
+# Pattern shape note (OpenGrep 1.22 Solidity parser):
+#   `function deposit(...) external $MODS { ... }` works, but the parser
+#   does NOT accept `function $F(...) external ... onlyDelegateCall ...`
+#   as a pattern-not. Use pattern-not-regex anchored on onlyDelegateCall
+#   inside the function body's source-text window.
+#
+# Fixtures: data/solidity/fixtures/solidity.delegatecall.missing_onlyDelegateCall/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.delegatecall.missing-onlydelegatecall
+    message: >-
+      External function on a connector / library / implementation contract
+      -- reviewer confirms the function carries onlyDelegateCall (or is
+      documented safe for direct call) so a public caller cannot invoke
+      vault-impersonating logic on the connector's own storage.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.delegatecall.missing_onlyDelegateCall
+        provider: opengrep
+        tags: [delegatecall, access_control, authorization, custody]
+        obligations: [delegatecall_only_enforced]
+        confidence: low
+        notes: |
+          INFO-severity review-prompt worklist (SIG-18). Fires on every
+          external function in a contract whose name matches the connector
+          / library / implementation vocabulary (Connector, Library,
+          Implementation, Dispatcher, Factory, Strategy, Adapter) and
+          whose function name matches the connector-operation vocabulary
+          (deposit, withdraw, claim, reinvest, harvest, transfer, approve,
+          initialize, etc.), and whose modifier list does NOT include
+          onlyDelegateCall. The reviewer resolves the obligation by:
+          (a) confirming the contract is intended to run via delegatecall
+              from a host vault/proxy,
+          (b) confirming each external function carries onlyDelegateCall
+              or is documented safe for direct call.
+
+          Out of scope (deliberate):
+          - Functions on the host vault/proxy itself -- those run in host
+            storage context and are access-control-enforced.
+          - Functions whose modifier list already includes
+            onlyDelegateCall (the rule's pattern-not-regex excludes them).
+    patterns:
+      - pattern-inside: |
+          contract $C { ... }
+      - metavariable-regex:
+          metavariable: $C
+          regex: '(?i).*(Connector|Dispatcher|Library|Implementation|Factory|Strategy|Adapter).*'
+      - pattern-either:
+          - pattern: function deposit(...) { ... }
+          - pattern: function withdraw(...) { ... }
+          - pattern: function claim(...) { ... }
+          - pattern: function reinvest(...) { ... }
+          - pattern: function harvest(...) { ... }
+          - pattern: function transfer(...) { ... }
+          - pattern: function approve(...) { ... }
+          - pattern: function multisend(...) { ... }
+          - pattern: function initialize(...) { ... }
+      - pattern-not-regex: 'onlyDelegateCall'

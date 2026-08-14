@@ -50,6 +50,8 @@ describe("SSVNetwork full integration tests", () => {
   };
 
   describe("Constructor, initializer and upgrades", async function () {
+    // Verifies: INT-REQ-260722-PRX1
+    // INT-REQ-260722-PRX1:integration:integration
     it("Configures SSVNetwork correctly", async function () {
       const { network, views, cssvToken, ssvToken } =
         await networkHelpers.loadFixture(deployFullSSVNetworkFixture);

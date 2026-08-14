@@ -1,0 +1,17 @@
+schema_version: proof.evidence_profile.v1
+results:
+    - profile: known_issue_reproducer
+      requirement: SYS-REQ-260709-0PS1
+      requirements:
+        - SYS-REQ-260709-0PS1
+        - STK-REQ-260709-SSV1
+      command: npx hardhat test test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts
+      status: pass
+      observed_result: known_issue_reproduced
+      executed_at: "2026-07-22T11:00:00Z"
+      input_set:
+        - SEC-SSV-01 Hardhat integration reproducer
+      freshness_hashes:
+        test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts: sha256:387b355afc43eb826c73206434d8d6227dbd4d40ae8cda4f64de414cbba6cc97
+      known_issues:
+        - SEC-SSV-01

@@ -1,0 +1,359 @@
+id: INT-REQ-260722-EBR1
+version: 1
+status: approved
+priority: shall
+category: interface
+req_type: guarantee
+fretish: the ssv_clusters_module shall always satisfy update_cluster_eb_interface_bound
+description: SSVClusters updateClusterBalance shall consume committed EB Merkle roots and proofs so cluster effective-balance snapshots and vUnits update only against oracle-committed roots with valid proofs and EB bounds.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-C7S1
+component: ssv_clusters_module
+rationale: 'Integration boundary: clusters and EB root storage for balance updates.'
+tags:
+    - ssv
+    - integration
+    - eb
+    - oracle
+variables:
+    - update_cluster_eb_interface_bound
+traces:
+    satisfies:
+        - SYS-REQ-260709-C7S1
+        - SYS-REQ-260722-EBX1
+        - STK-REQ-260722-0RC1
+    verified_by:
+        - test/integration/SSVNetwork/clusters.test.ts
+        - test/integration/SSVNetwork/commitRootUpdateClusterBalance.test.ts
+        - test/unit/SSVClusters/operatorFeeEBInteraction.test.ts
+    implemented_by:
+        - contracts/interfaces/ISSVClusters.sol
+        - contracts/libraries/ClusterLib.sol
+        - contracts/modules/SSVClusters.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/audit/role-spec-review.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:23.598619144Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:f2ff93ca99cbba08f7d4d67b622f96c90536c9781d003279cab4bff4afb66066
+    components:
+        - ssv_clusters_module
+        - ssv_dao_module
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:85589487dc827e34f712b0c367bf8d5302d2e152bf3692d5f36d3c87af26b078
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:26:34Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:04Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - accounting_input_verified
+    - boundary
+    - derived_state_consistency
+    - error_handling
+    - malformed_input
+    - nominal
+    - oracle_bound_manipulation_reviewed
+    - overflow_safety
+    - protocol_accounting_invariants_preserved
+    - reentrancy_protected
+    - state_transition_preconditions_reviewed
+obligation_suppressions:
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserves; dual ledgers are fee denominations.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:33Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: bridge_settlement_liveness_reviewed
+      reason: No bridge settlement queue at this interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:34Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cross_chain_rate_limit_symmetry
+      reason: Single-chain interface; no cross-chain rate limits.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:34Z"
+      framework_refs:
+        - CWE CWE-770,CWE-400
+    - id: empty_liquidity_reward_time_reviewed
+      reason: EB/proxy interface is not a CLMM empty-liquidity reward schedule.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:34Z"
+      framework_refs:
+        - CWE CWE-682,CWE-400
+    - id: epoch_vesting_jit_resistant
+      reason: Not an ERC4626 epoch-vesting vault interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:33Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: erc20_value_conserved
+      reason: EB update interface does not transfer SSV/cSSV tokens; token conservation is owned by deposit/liquidateSSV/migrate and staking modules.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:35Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: eth_value_handled
+      reason: updateClusterBalance consumes EB proofs and updates snapshots/vUnits; it does not transfer ETH or credit msg.value (deposit/withdraw own eth_value_handled).
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:35Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: fill_charge_net_consistent
+      reason: No fee-on-output fill engine at this interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:32Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: flash_loan_callback_atomic
+      reason: No flash-loan callback across this interface boundary.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:33Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: freeze_check_all_exit_paths
+      reason: Not a regulated freeze/OFAC-gated token interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:35Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: limit_order_match_in_out_consistent
+      reason: No limit-order book at this interface boundary.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:32Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: oracle_source_trustworthy
+      reason: Root commitment and oracle voting trust model is owned by DAO/oracle REQs; EBR1 owns consumption bounds and proof verification against already-committed roots.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:37Z"
+      framework_refs:
+        - CWE CWE-345,CWE-346
+    - id: permissionless_state_collection_liveness_reviewed
+      reason: EB update is per-cluster proof verification, not a permissionless global collection scan for liquidators.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:36Z"
+      framework_refs:
+        - CWE CWE-400,CWE-407
+    - id: reentrancy_protected
+      reason: EB update path is protected at module level when value exits; pure EB snapshot mutation without external asset transfer is not a primary reentrancy extraction surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:36Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: sanctions_list_coverage_complete
+      reason: No sanctions oracle on this interface boundary.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:35Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: slippage_covers_gross_transfer
+      reason: Interface does not perform AMM principal+fee gross transfers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:31Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: slippage_protection_reviewed
+      reason: No pool-priced swap on this integration boundary; EB/proxy routing is not market-priced trade execution.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:31Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-840
+    - id: sticky_state_cleared_on_empty_transition
+      reason: Sticky empty EB clearance on liquidate/migrate is owned by lifecycle REQs; EBR1 owns proof-bound EB application for live clusters.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:36Z"
+      framework_refs:
+        - CWE CWE-841,CWE-665,CWE-682
+    - id: swap_slippage_bounds_reviewed
+      reason: No AMM/DEX swap interface; no minOut/deadline sandwich surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:32Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Unauthorized callers update cluster EB without valid proofs or committed roots, rewriting fee basis for another owner's cluster.
+      severity: high
+    - class: accounting_input_verified
+      worst_case: Caller-supplied EB values or proofs accepted without verifying against committed roots and double-hash leaf convention invent phantom vUnits or clear real liability.
+      severity: critical
+    - class: boundary
+      worst_case: EB below 32 ETH or above 2048 ETH per validator is accepted on the INT EB update path and warps vUnits.
+      severity: high
+    - class: derived_state_consistency
+      worst_case: clusterEB.vUnits lag accepted EB or root version so liquidatable/getBalance disagree with oracle-committed effective balance.
+      severity: high
+    - class: error_handling
+      worst_case: InvalidProof and RootNotFound paths fail to revert at the INT EB update interface.
+      severity: medium
+    - class: malformed_input
+      worst_case: Invalid Merkle proofs pass the INT updateClusterBalance boundary and set attacker-chosen effective balances.
+      severity: high
+    - class: nominal
+      worst_case: Valid proof EB update fails to write vUnits snapshot on the INT clusters consumption path.
+      severity: low
+    - class: oracle_bound_manipulation_reviewed
+      worst_case: Manipulated or stale EB Merkle roots with weak bounds let updateClusterBalance understate effective balance so fee burns undercharge and liquidatable gates fail, enabling underfunded clusters to evade seizure while operators are unpaid.
+      severity: critical
+    - class: overflow_safety
+      worst_case: EB to vUnit conversion or packed snapshot writes overflow MaxValue so large effective balances corrupt cluster fee math after oracle update.
+      severity: high
+    - class: protocol_accounting_invariants_preserved
+      worst_case: EB snapshot/vUnit updates desync operator ethValidatorCount or network fee companions so post-update settlement burns wrong amounts across partitions.
+      severity: high
+    - class: reentrancy_protected
+      worst_case: EB update auto-liquidation transfer reenters before cluster EB snapshot settles across the INT boundary.
+      severity: high
+    - class: state_transition_preconditions_reviewed
+      worst_case: updateClusterBalance applies EB updates out of order, for uncommitted roots, or outside min/max EB per validator bounds, permanently corrupting cluster fee basis.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:58:38Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - oracle_bound_manipulation_reviewed
+            - accounting_input_verified
+            - state_transition_preconditions_reviewed
+            - protocol_accounting_invariants_preserved
+            - overflow_safety
+            - access_control_state_mutation
+            - derived_state_consistency
+            - reentrancy_protected
+          not_applicable:
+            - callback_sandboxed
+            - path_traversal_prevented
+            - iv_uniqueness
+            - bridge_migration_supply_conserved
+            - vss_polynomial_bound_to_threshold
+          suppressed:
+            - slippage_protection_reviewed
+            - slippage_covers_gross_transfer
+            - swap_slippage_bounds_reviewed
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - amm_reserve_orientation_reviewed
+            - flash_loan_callback_atomic
+            - epoch_vesting_jit_resistant
+            - empty_liquidity_reward_time_reviewed
+            - bridge_settlement_liveness_reviewed
+            - cross_chain_rate_limit_symmetry
+            - freeze_check_all_exit_paths
+            - sanctions_list_coverage_complete
+            - eth_value_handled
+            - erc20_value_conserved
+            - reentrancy_protected
+            - sticky_state_cleared_on_empty_transition
+            - permissionless_state_collection_liveness_reviewed
+            - oracle_source_trustworthy
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+            - boundary
+            - error_handling
+            - malformed_input
+            - nominal
+          not_applicable:
+            - malformed_input
+            - empty_input
+            - error_handling
+            - concurrent
+            - access_denied
+            - edge_case
+            - boundary
+            - nominal
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - idempotency
+            - commutativity
+            - monotonicity
+            - totality
+            - atomicity
+            - invariant_preservation
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - manual_memory_ownership_clear
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+interface:
+    caller: ssv_clusters_module
+    callee: ssv_dao_module
+    producer: ssv_dao_module
+    consumer:
+        - ssv_clusters_module
+    owner: protocol
+    version: 2.0.0
+    compatibility_policy: breaking_requires_major
+    risk_tier: 2
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:28:24Z"
+          from: draft
+          to: review
+          reason: 'ONBOARD SW/INT breadth: authored for subsystem and interface coverage; ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

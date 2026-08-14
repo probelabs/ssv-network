@@ -1,0 +1,9 @@
+{
+  "source": "blockscout ClusterMigratedToETH apikey",
+  "fromBlock": 24919770,
+  "migrate_total": 335,
+  "zero_eth_deposit": 0,
+  "nonzero_eth_deposit": 335,
+  "first": "2026-04-20T11:24:11+00:00",
+  "last": "2026-07-22T07:31:59+00:00"
+}

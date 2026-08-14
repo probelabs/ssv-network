@@ -1,0 +1,20 @@
+{
+  "candidate": "C8",
+  "skeptic": "S1",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.94,
+  "evidence": [
+    "contracts/modules/SSVStaking.sol:2 pragma solidity 0.8.24; L187-210 _syncFees; L206: `s.accEthPerShare += uint128((newFeesWei * PRECISION) / totalStaked)`",
+    "contracts/libraries/SSVCoreTypes.sol:16 PRECISION = 1e18; L4-5 PackedETH is uint64; L19 ETH_DEDUCTED_DIGITS = 100_000; L26-28 _safeUint64 reverts on >uint64 (used by networkTotalEarnings, not by this cast)",
+    "Solidity 0.8.x: arithmetic (+, *, /) is checked and reverts on overflow; explicit narrowing cast `uint128(uint256)` truncates high bits and does NOT revert (docs: explicit conversions still cut higher-order bits). Claim that the cast itself 'overflow-freezes' is false — freeze would require the subsequent checked uint128 `+=` after a non-truncated delta",
+    "Max single-sync newFeesWei bounded by PackedETH/unpack: (2^64-1)*ETH_DEDUCTED_DIGITS ≈ 1.844e24 wei (~1.84e6 ETH). Product newFeesWei*PRECISION ≤ ~1.84e42 ≪ 2^256 — mul never reverts under protocol packing",
+    "Cast truncates only when (newFeesWei * 1e18) / totalStaked > 2^128-1 ≈ 3.4028e38 ⇒ newFeesWei/totalStaked ≳ 3.4028e20 wei per share",
+    "contracts/modules/SSVStaking.sol:24 MINIMAL_STAKING_AMOUNT = 1_000_000_000; stake() reverts StakeTooLow below that. At totalStaked ≥ 1e9, truncation needs newFeesWei ≳ 3.4e29 wei ≈ 3.4e11 ETH in one sync — far beyond PackedETH max (~1.84e6 ETH) and any realistic cumulative DAO fee mass",
+    "At totalStaked ≥ 1e9, lifetime fees F to push accEthPerShare to uint128 max: F ≳ 3.4e29 wei (same absurd ETH scale). Healthy or MINIMAL-bound markets never approach the ceiling",
+    "docs/audit/signal-manual-checklist.md:71 marks SSVStaking.sol:202 uint128((newFeesWei*PRECISION)/totalStaked) as FP_SAFE (floor into acc; domain-safe)",
+    "proof/sweeps/hazard-2026-07/raw/staking-A.json:34-39 is the source claim; composition admits dust solo supply — not the MINIMAL path"
+  ],
+  "refutation_or_confirm": "REFUTE as a general staking truncation/freeze bug. The cast is silent-truncate (not checked SafeCast), so the claim is directionally right about missing overflow checks — but under every totalSupply that respects MINIMAL_STAKING_AMOUNT (1e9), both (a) single-step cast truncation and (b) cumulative uint128 `+=` overflow are numerically unreachable: the required fee mass exceeds PackedETH capacity and any plausible network-fee lifetime by many orders of magnitude. The only arithmetic that can revert here under mainnet-scale params is ordinary checked math on impossible values; the intermediate mul cannot overflow uint256 given unpack bounds. Framing 'tiny supply + large unsynced fees' smuggles a post-unstake dust totalSupply≪MINIMAL, which is not the steady-state stake floor the protocol enforces on entry. Severity null: false positive under the MINIMAL-bounded domain the product actually uses.",
+  "realistic_reachability": "Not reachable while cSSV totalSupply ≥ MINIMAL_STAKING_AMOUNT (any honest staker, or any residual ≥1e9). Governance ethNetworkFee and daoTotalEthVUnits only move fee accrual rate; they cannot produce 10^11 ETH of DAO network earnings. PackedETH / _safeUint64 on networkTotalEarnings hit their own ceilings long before accEthPerShare approaches 2^128 at MINIMAL supply. Truncation/freeze at the uint128 cast is not a realistic production hazard on the MINIMAL path."
+}

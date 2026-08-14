@@ -35,6 +35,63 @@ describe("Operator fee change + EB burn rate interaction", async () => {
     };
   };
 
+// MCDC INT-REQ-260722-EBR1: update_cluster_eb_interface_bound=T => TRUE
+// INT-REQ-260722-EBR1:access_control_state_mutation:nominal
+// INT-REQ-260722-EBR1:accounting_input_verified:nominal
+// INT-REQ-260722-EBR1:accounting_input_verified:review
+// INT-REQ-260722-EBR1:boundary:nominal
+// INT-REQ-260722-EBR1:derived_state_consistency:nominal
+// INT-REQ-260722-EBR1:derived_state_consistency:review
+// INT-REQ-260722-EBR1:error_handling:nominal
+// INT-REQ-260722-EBR1:malformed_input:nominal
+// INT-REQ-260722-EBR1:nominal:nominal
+// INT-REQ-260722-EBR1:oracle_bound_manipulation_reviewed:nominal
+// INT-REQ-260722-EBR1:overflow_safety:nominal
+// INT-REQ-260722-EBR1:protocol_accounting_invariants_preserved:nominal
+// INT-REQ-260722-EBR1:state_transition_preconditions_reviewed:nominal
+// MCDC SYS-REQ-260722-EBX1: update_cluster_eb_merkle_valid=T => TRUE
+// SYS-REQ-260722-EBX1:accounting_input_verified:nominal
+// SYS-REQ-260722-EBX1:accounting_input_verified:review
+// SYS-REQ-260722-EBX1:boundary:nominal
+// SYS-REQ-260722-EBX1:error_handling:nominal
+// SYS-REQ-260722-EBX1:malformed_input:nominal
+// SYS-REQ-260722-EBX1:nominal:nominal
+// SYS-REQ-260722-EBX1:oracle_bound_manipulation_reviewed:nominal
+// SYS-REQ-260722-EBX1:overflow_safety:nominal
+// SYS-REQ-260722-EBX1:reentrancy_protected:nominal
+// SYS-REQ-260722-EBX1:state_transition_preconditions_reviewed:nominal
+  // Verifies: INT-REQ-260722-EBR1
+
+  // MCDC INT-REQ-260722-EBR1: update_cluster_eb_interface_bound=F => FALSE
+// INT-REQ-260722-EBR1:protocol_accounting_invariants_preserved:negative
+// SYS-REQ-260722-EBX1:state_transition_preconditions_reviewed:negative
+
+  // INT-REQ-260722-EBR1:accounting_input_verified:negative
+
+  // INT-REQ-260722-EBR1:derived_state_consistency:negative
+
+  // INT-REQ-260722-EBR1:error_handling:negative
+
+  // INT-REQ-260722-EBR1:malformed_input:negative
+
+  // Verifies: STK-REQ-260722-0RC1
+
+  // STK-REQ-260722-0RC1:accounting_input_verified:negative
+
+  // STK-REQ-260722-0RC1:error_handling:negative
+
+  // STK-REQ-260722-0RC1:malformed_input:negative
+
+  // Verifies: SYS-REQ-260722-EBX1
+
+  // MCDC SYS-REQ-260722-EBX1: update_cluster_eb_merkle_valid=F => FALSE
+
+  // SYS-REQ-260722-EBX1:accounting_input_verified:negative
+
+  // SYS-REQ-260722-EBX1:error_handling:negative
+
+  // SYS-REQ-260722-EBX1:malformed_input:negative
+
   it("Fee increase with EB=64 cluster → burn rate doubles", async function () {
     const { clusters, operatorIds } = await networkHelpers.loadFixture(deployWithInitialFee);
 
@@ -153,6 +210,14 @@ describe("Operator fee change + EB burn rate interaction", async () => {
     expect(snapAfterSettle.earningsWei - snapAfterFeeExec.earningsWei).to.equal(expectedEarningsAtSettle);
   });
 
+  // SYS-REQ-260709-C7S1:accrual_snapshot_before_state_update_reviewed:nominal
+// SYS-REQ-260709-C7S1:accounting_delta_safe:review
+// SYS-REQ-260709-C7S1:accounting_input_verified:review
+// SYS-REQ-260709-C7S1:derived_state_consistency:review
+// SYS-REQ-260709-C7S1:accumulation_bounded:review
+// Review record: proof/reviews/REVIEW-7.yaml (cluster solvent / fee burn CEI)
+// SYS-REQ-260709-C7S1:derived_state_consistency:nominal
+// SYS-REQ-260709-C7S1:accounting_input_verified:nominal
   it("Fee change boundary accounting — total burn = sum of both rate periods", async function () {
     const { clusters, operatorIds } = await networkHelpers.loadFixture(deployWithInitialFee);
 

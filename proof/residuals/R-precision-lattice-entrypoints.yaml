@@ -1,0 +1,50 @@
+id: R-precision-lattice-entrypoints
+title: Precision lattice on value entrypoints — packing gates exhaust to null High
+description: >
+  Dual packing scales (PackedSSV 1e7, PackedETH 1e5) are forced via Specter
+  precision lattice residue classes around deposit / withdraw / fee declare /
+  stake / network fee entrypoints. MaxPrecisionExceeded rejects bad residues;
+  cross-scale poison points document wrong-scale footguns. Campaign coupling
+  bus deposits only packingOk lattice amounts. 0 novel scale-theft High —
+  precision dust stays LOW_SELF_HELP / design floor unless a new unprivileged
+  harvest path appears.
+status: closed
+refuse_code: EXHAUSTED_NULL
+severity: medium
+related_ki: []
+kill_number: "lattice entrypoints + rejectExpected points; packingOk gates; 0 novel High"
+kill_domain: "deposit/withdraw/fee/stake packing residues; ETH vs SSV scale"
+kill_method: specter-precision-lattice
+sample_table:
+  - pair: eth-residue-reject
+    mid_f: "0"
+    notes: "value % 1e5 != 0 → packingOk false"
+  - pair: ssv-residue-reject
+    mid_f: "0"
+    notes: "value % 1e7 != 0 → packingOk false"
+  - pair: cross-scale-poison
+    mid_f: "0"
+    notes: "SSV-scale amount may pass ETH packing — documented, not free mint"
+  - pair: live-deposit-packing-ok
+    mid_f: "0"
+    notes: "campaign 08 only live-deposits packingOk cards"
+reopen_if:
+  - assumption: silent_truncation_accepts_bad_residue
+    note: Reopen High if value-taking entrypoint accepts non-divisible amount without revert and credits wrong balance
+  - assumption: cross_scale_unprivileged_theft
+    note: Reopen if wrong-scale interpretation yields unprivileged principal gain beyond known upgrade fee KI
+  - assumption: packing_gate_removed
+    note: Reopen if MaxPrecisionExceeded is removed without equivalent residue safety
+do_not_refile_as:
+  - "dust wei as Critical harvest without cross-user path"
+  - "cross-scale poison alone as novel High (see SEC-SSV-01 upgrade fee for scale class)"
+  - "generic precision gripe without packingOk counterexample"
+related_known_issues: []
+evidence:
+  - tools/ssv-specter/precision-lattice/lattice.ts
+  - tools/ssv-specter/reports/precision-lattice.md
+  - tools/ssv-specter/shadow-ledger/formulas.ts
+  - test/pentest/specter-shadow.test.ts
+  - test/pentest/campaigns/08-coupling-bus.campaign.test.ts
+  - proof/vectors/V-SSV-FIXED-POINT-SCALE.yaml
+source_vector: V-SSV-FIXED-POINT-SCALE

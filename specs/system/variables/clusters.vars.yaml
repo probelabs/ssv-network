@@ -1,0 +1,63 @@
+component: clusters
+variables:
+    - name: cluster_balance_solvent
+      type: bool
+      direction: output
+      description: True when cluster.balance stays consistent with deposits, fee burns, and liquidation thresholds on deposit/withdraw/liquidate/reactivate/migrate
+    - name: deposit_eth_ssv_credited
+      type: bool
+      direction: output
+      description: True when cluster deposit of ETH (or legacy SSV path) credits cluster.balance by the transferred amount
+    - name: withdraw_cluster_balance_safe
+      type: bool
+      direction: output
+      description: True when cluster withdraw pays at most post-fee-settlement balance to the owner
+    - name: liquidate_cluster_enforced
+      type: bool
+      direction: output
+      description: True when liquidate/liquidateSSV only succeeds for underfunded clusters and pays residual correctly
+    - name: reactivate_cluster_solvent
+      type: bool
+      direction: output
+      description: True when reactivate restores an inactive cluster only with solvent collateral
+    - name: migrate_cluster_to_eth_conserved
+      type: bool
+      direction: output
+      description: True when migrateClusterToETH refunds SSV and opens ETH cluster without double-spend
+    - name: update_cluster_eb_merkle_valid
+      type: bool
+      direction: output
+      description: True when updateClusterBalance applies only oracle-committed EB merkle proofs within bounds
+    - name: max_eb_per_validator_eth
+      type: int
+      direction: input
+      description: MAX_EB_PER_VALIDATOR in ETH (2048)
+      range:
+        max: 2048
+        min: 2048
+      proof_auxiliary: true
+      proof_auxiliary_reason: Documents MAX_EB_PER_VALIDATOR domain bound for update_cluster_eb_merkle_valid; FRETish outputs remain cluster EB/balance atoms
+    - name: default_eb_per_validator_eth
+      type: int
+      direction: input
+      description: DEFAULT_EB_PER_VALIDATOR in ETH (32)
+      range:
+        max: 32
+        min: 32
+      proof_auxiliary: true
+      proof_auxiliary_reason: Documents DEFAULT_EB_PER_VALIDATOR domain bound; FRETish outputs remain cluster EB/balance atoms
+    - name: migrate_ssv_refunded
+      type: bool
+      direction: output
+      description: True when migrateClusterToETH refunds residual legacy SSV to the cluster owner
+      proof_auxiliary: true
+      proof_auxiliary_reason: Domain refinement for migrate SSV refund path; FRETish atom remains migrate_cluster_to_eth_conserved
+    - name: migrate_eth_cluster_opened
+      type: bool
+      direction: output
+      description: True when migrateClusterToETH opens the ETH-denominated cluster without double-credit
+      proof_auxiliary: true
+      proof_auxiliary_reason: Domain refinement for ETH cluster open path; FRETish atom remains migrate_cluster_to_eth_conserved
+independence:
+    declared: true
+    reason: Bool FRETish atoms on clusters SYS-REQs are intentionally independent output predicates (separate product surfaces); pairwise Lustre-style consistency does not apply across disjoint single-atom guarantees.

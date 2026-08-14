@@ -22,6 +22,53 @@ describe("SSVDAO function `updateNetworkFee()`", async () => {
 
   const deployDAOFixture = async () => defaultDAOFixture(connection);
 
+// Verifies: SW-REQ-260722-DA71
+// MCDC SW-REQ-260722-DA71: dao_governance_implemented=T => TRUE
+// SW-REQ-260722-DA71:access_control_state_mutation:nominal
+// SW-REQ-260722-DA71:access_denied:nominal
+// SW-REQ-260722-DA71:access_denied:nominal
+// SW-REQ-260722-DA71:access_denied:nominal
+// SW-REQ-260722-DA71:governance_parameter_bounds_reviewed:nominal
+// SW-REQ-260722-DA71:operation_outcome_recorded_faithfully:nominal
+// SW-REQ-260722-DA71:oracle_bound_manipulation_reviewed:nominal
+// SW-REQ-260722-DA71:overflow_safety:nominal
+// SW-REQ-260722-DA71:parameter_boundary_safe:nominal
+// SW-REQ-260722-DA71:parameter_boundary_safe:review
+// SW-REQ-260722-DA71:reentrancy_protected:nominal
+// SW-REQ-260722-DA71:state_transition_preconditions_reviewed:nominal
+// Verifies: SW-REQ-260722-PR71
+// MCDC SW-REQ-260722-PR71: protocol_fee_index_sound=T => TRUE
+// SW-REQ-260722-PR71:accounting_input_verified:nominal
+// SW-REQ-260722-PR71:accounting_input_verified:review
+// SW-REQ-260722-PR71:accrual_snapshot_before_state_update_reviewed:nominal
+// SW-REQ-260722-PR71:derived_state_consistency:nominal
+// SW-REQ-260722-PR71:derived_state_consistency:review
+// SW-REQ-260722-PR71:fixed_point_rounding_reviewed:nominal
+// SW-REQ-260722-PR71:overflow_safety:nominal
+// Verifies: STK-REQ-260722-G0V1
+// STK-REQ-260722-G0V1:AC-001:acceptance
+// STK-REQ-260722-G0V1:AC-002:acceptance
+// STK-REQ-260722-G0V1:AC-003:acceptance
+// Verifies: SYS-REQ-260722-NWF1
+// MCDC SYS-REQ-260722-NWF1: network_fee_and_dao_ssv_earnings=T => TRUE
+// SYS-REQ-260722-NWF1:access_control_state_mutation:nominal
+// SYS-REQ-260722-NWF1:accrual_snapshot_before_state_update_reviewed:nominal
+// SYS-REQ-260722-NWF1:erc20_value_conserved:nominal
+// SYS-REQ-260722-NWF1:error_handling:nominal
+// SYS-REQ-260722-NWF1:governance_parameter_bounds_reviewed:nominal
+// SYS-REQ-260722-NWF1:nominal:nominal
+// SYS-REQ-260722-NWF1:operation_outcome_recorded_faithfully:nominal
+// SYS-REQ-260722-NWF1:overflow_safety:nominal
+// SYS-REQ-260722-NWF1:reentrancy_protected:nominal
+  // Verifies: SYS-REQ-260709-DA01
+  // MCDC SYS-REQ-260709-DA01: dao_parameter_bounds=T => TRUE
+  // SYS-REQ-260709-DA01:governance_parameter_bounds_reviewed:nominal
+  // SYS-REQ-260709-DA01:access_control_state_mutation:nominal
+  // SYS-REQ-260709-DA01:overflow_safety:nominal
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:nominal
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:review
+  // SYS-REQ-260709-DA01:silent_false_safety_reviewed:nominal
+  // Review record: proof/reviews/REVIEW-12.yaml (DAO parameter pack/store vs getter surface)
   it("Updates the network fee and emits NetworkFeeUpdated event", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -40,6 +87,11 @@ describe("SSVDAO function `updateNetworkFee()`", async () => {
     expect(storedFee).to.equal(newFee / ETH_DEDUCTED_DIGITS);
   });
 
+  // Verifies: SYS-REQ-260709-DA01
+  // MCDC SYS-REQ-260709-DA01: dao_parameter_bounds=F => FALSE
+  // SYS-REQ-260709-DA01:governance_parameter_bounds_reviewed:negative
+  // SYS-REQ-260709-DA01:overflow_safety:negative
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:negative
   it("Is reverted when fee is not a multiple of 1e5 (shrink precision)", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 

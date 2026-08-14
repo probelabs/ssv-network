@@ -1,0 +1,53 @@
+id: R-sec-ssv-05-phantom-migrate
+title: SSV empty-remove sticky EB + migrateClusterToETH injects phantom ETH vUnits
+description: >
+  VERSION_SSV remove never clears clusterEB; empty migrate injects sticky
+  deviation into operatorEthVUnits / daoTotalEthVUnits without validators or
+  funded collateral, enabling unfunded operator/DAO accrual against the shared
+  ETH pool. Opposite of SEC-SSV-03 (ETH empty zeros EB). Shipped High with
+  minimized Hardhat PoC. Do not refile under a new name (DUPLICATE_SHIP).
+status: closed
+refuse_code: KNOWN_ISSUE
+severity: high
+related_ki:
+  - SEC-SSV-05
+kill_number: "Hardhat PoC sticky empty migrate + twin-world PHANTOM_RISK alert"
+kill_domain: "SSVValidators VERSION_SSV empty + SSVClusters.migrateClusterToETH + sticky clusterEB"
+kill_method: hardhat-integration-audit+twin-world
+sample_table:
+  - pair: sticky-ssv-empty
+    mid_f: "1"
+    notes: "explicitVUnits survives empty SSV remove"
+  - pair: migrate-phantom-vunits
+    mid_f: "1"
+    notes: "dao/operator eth vUnits gain deviation at vc==0"
+  - pair: twin-offline-alert
+    mid_f: "1"
+    notes: "simulateSecSsv05Shape emits PHANTOM/STICKY"
+  - pair: mutation-no-empty-before-migrate
+    mid_f: "0"
+    notes: "impact dies without sticky empty precondition"
+reopen_if:
+  - assumption: fixed_but_new_sticky_inject_path
+    note: Reopen if a different unprivileged path reintroduces phantom vUnits after SSV empty is fixed on migrate
+  - assumption: third_party_forces_sticky_migrate
+    note: Reopen if non-owner can force sticky migrate on another cluster
+  - assumption: severity_upgrade_to_unbounded_mint
+    note: Reopen Critical only if pool drain is unbounded without operator withdraw economics / shared float bounds
+do_not_refile_as:
+  - "SEC-SSV-03 refile (ETH empty undercharge)"
+  - "novel High sticky EB under different title"
+  - "Critical unbounded mint (shared-pool residual with withdraw path)"
+related_known_issues:
+  - SEC-SSV-05
+evidence:
+  - proof/known-issues/SEC-SSV-05.yaml
+  - proof/evidence/sec-ssv-05-reproducer.yaml
+  - test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
+  - test/pentest/campaigns/06-ki-regression.campaign.test.ts
+  - test/pentest/campaigns/sticky-grammar.campaign.test.ts
+  - tools/ssv-specter/twin-world/simulator.ts
+  - tools/ssv-specter/sticky-grammar/paths.ts
+  - contracts/modules/SSVClusters.sol
+  - contracts/modules/SSVValidators.sol
+source_vector: V-SSV-SHARED-POOL-COMPOSITION

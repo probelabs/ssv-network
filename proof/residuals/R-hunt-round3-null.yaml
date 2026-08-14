@@ -1,0 +1,57 @@
+id: R-hunt-round3-null
+title: Third product hunt pass — 0 novel Medium/High beyond SEC-SSV-01..05
+description: >
+  Staking/cluster/operator-oracle hunts 2026-07-22: no new independent Med+ with
+  untrusted fund path. Expanded test evidence for SEC-SSV-04 and SEC-SSV-05 partial
+  variant. Framework ADHD false-greens are tooling-only (not product KIs).
+  Kill-blind whitelist/register surface also null.
+status: closed
+refuse_code: EXHAUSTED_NULL
+severity: high
+kill_number: "0 novel Med+; 5 KIs retained; partial-05 + SEC-SSV-04 suite expanded"
+kill_domain: untrusted Medium/High product bugs outside SEC-SSV-01..05
+kill_method: source+3-surface subagents+Hardhat KI expansion+kill-blind
+related_ki:
+  - SEC-SSV-01
+  - SEC-SSV-02
+  - SEC-SSV-03
+  - SEC-SSV-04
+  - SEC-SSV-05
+related_known_issues:
+  - SEC-SSV-01
+  - SEC-SSV-02
+  - SEC-SSV-03
+  - SEC-SSV-04
+  - SEC-SSV-05
+sample_table:
+  - pair: staking_surface
+    mid_f: "0"
+    notes: "no new Med+ beyond SEC-SSV-02"
+  - pair: cluster_surface
+    mid_f: "0"
+    notes: "03/04/05 cover; partial sticky maps to 05"
+  - pair: operator_oracle_surface
+    mid_f: "0"
+    notes: "01 residual only; quorum needs ORACLE_TRUST"
+  - pair: sec_ssv_01_to_05_only
+    mid_f: "5"
+    notes: "ship set unchanged"
+reopen_if:
+  - assumption: new_untrusted_fund_path_independent_of_sec_ssv_01_05
+    note: Reopen if e2e PoC shows untrusted principal/yield theft with a root not covered by SEC-SSV-01..05
+  - assumption: mainnet_active_pass_guard_fee_windows
+    note: Reopen live-risk narrative for SEC-SSV-01 if open execute windows appear with begin>UPGRADE_TIMESTAMP
+  - assumption: code_change_on_hot_path
+    note: Reopen after migrate/empty-remove/executeOperatorFee/liquidate/syncFees changes
+do_not_refile_as:
+  - "novel High from Specter soft metrics"
+  - "SEC-SSV-03/05 rename"
+  - "quota-driven Medium"
+evidence:
+  - docs/audit/hunt-round3-product-findings.md
+  - docs/audit/KILL-BLIND-ROUND-2026-07-22.md
+  - docs/audit/sec-ssv-01-mainnet-precheck.md
+  - docs/audit/sec-ssv-05-economic-bounds.md
+  - test/integration/audit/sec-ssv-04-stale-eb-liquidate.test.ts
+  - test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
+  - docs/audit/freeze/top10-evidence/SUBMIT-SET-DECISION.md

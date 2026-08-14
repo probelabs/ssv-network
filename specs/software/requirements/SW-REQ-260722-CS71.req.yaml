@@ -1,0 +1,312 @@
+id: SW-REQ-260722-CS71
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the ssv_clusters_module shall always satisfy cluster_lifecycle_implemented
+description: SSVClusters.sol shall implement cluster lifecycle internals (deposit, withdraw, liquidate, liquidateSSV, reactivate, migrateClusterToETH, updateClusterBalance) with dual SSV/ETH cluster records, fee settlement, and solvency/liquidation gates so cluster balances remain consistent with transferred value and accrued fees.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-C7S1
+component: ssv_clusters_module
+rationale: Software-level ownership of SSVClusters module lifecycle and dual-denomination accounting.
+tags:
+    - ssv
+    - clusters
+    - module
+variables:
+    - cluster_lifecycle_implemented
+traces:
+    satisfies:
+        - SYS-REQ-260709-C7S1
+    verified_by:
+        - test/unit/SSVClusters/deposit.test.ts
+        - test/unit/SSVClusters/withdraw.test.ts
+    implemented_by:
+        - contracts/interfaces/ISSVClusters.sol
+        - contracts/modules/SSVClusters.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/audit/role-spec-review.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:24.111256339Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:bd9ea41c97321f6ed785c803e050c2265f837b6675368f049b4fad06a38975cf
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:06f28108d9bbe8d4c017d847c6c870a9225db3e1846a338fcff096e79a37fb4c
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: agent:onboard-sw-int
+    created_at: "2026-07-22T06:26:00Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:05Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - accounting_delta_safe
+    - accounting_input_verified
+    - erc20_value_conserved
+    - eth_value_handled
+    - overflow_safety
+    - protocol_accounting_invariants_preserved
+    - reentrancy_protected
+    - state_transition_preconditions_reviewed
+    - sticky_state_cleared_on_empty_transition
+obligation_suppressions:
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserve orientation; dual SSV/ETH are fee denominations not pool reserves.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:14Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: bridge_settlement_liveness_reviewed
+      reason: No bridge message/settlement queue; single-chain Solidity module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:15Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cross_chain_rate_limit_symmetry
+      reason: No cross-chain rate-limit matrix; pure L1 module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:16Z"
+      framework_refs:
+        - CWE CWE-770,CWE-400
+    - id: delegatecall_only_enforced
+      reason: SSVClusters is a UUPS module implementation routed via SSVNetwork proxy delegatecall into diamond storage; not a connector needing onlyDelegateCall against direct-call theft of independent balances.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:17Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: empty_liquidity_reward_time_reviewed
+      reason: Fee math uses vUnits/validatorCount indices, not CLMM empty-liquidity reward emission schedules.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:15Z"
+      framework_refs:
+        - CWE CWE-682,CWE-400
+    - id: epoch_vesting_jit_resistant
+      reason: Not an ERC4626 epoch-vesting vault totalAssets path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:14Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: fill_charge_net_consistent
+      reason: No fee-on-output fill engine; fee burns use stored indices and packed scales.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:13Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: flash_loan_callback_atomic
+      reason: No flash-loan callback surface in this module implementation.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:14Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: freeze_check_all_exit_paths
+      reason: Not a regulated freeze/OFAC-gated token module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:16Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: limit_order_match_in_out_consistent
+      reason: No resting limit-order or tick-book match implementation in this module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:13Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: low_level_call_checked
+      reason: ETH/ERC20 transfers go through CoreLib checked helpers owned by SW-REQ-260709-CRX1; CLS1 does not own raw call success checking.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:17Z"
+      framework_refs:
+        - CWE CWE-252,CWE-754
+    - id: oracle_bound_manipulation_reviewed
+      reason: EB root consumption for updateClusterBalance is owned by INT-REQ-260722-EBR1; CLS1 lifecycle owns deposit/withdraw/liquidate/migrate value paths.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:17Z"
+      framework_refs:
+        - CWE CWE-345,CWE-682
+    - id: sanctions_list_coverage_complete
+      reason: No sanctions/blocklist oracle on this module's value movers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:16Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: slippage_covers_gross_transfer
+      reason: Module does not perform AMM principal+fee gross transfers; residual and deposits are fixed balance movements.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:12Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: slippage_protection_reviewed
+      reason: No pool-priced swap or vault share mint/redeem on this software module surface; fixed protocol accounting only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:12Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-840
+    - id: swap_slippage_bounds_reviewed
+      reason: No AMM/DEX swap path in this module; minOut/deadline sandwich class does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:13Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Owner-gated deposit/withdraw/reactivate/migrate or permissionless liquidate auth errors let non-owners mutate another cluster's balances.
+      severity: high
+    - class: accounting_delta_safe
+      worst_case: Cluster.balance fee burn or withdraw delta underflows/wraps so solvent appearance blocks liquidation or extraction exceeds funded collateral.
+      severity: high
+    - class: accounting_input_verified
+      worst_case: Caller-supplied amounts treated as deposit/withdraw truth instead of msg.value or clamped post-settlement balance enable underfund or over-extract.
+      severity: high
+    - class: erc20_value_conserved
+      worst_case: liquidateSSV or migrate SSV refund transfers more tokens than post-settlement cluster balance, draining shared SSV custody.
+      severity: high
+    - class: eth_value_handled
+      worst_case: SSVClusters deposit/withdraw/liquidate ETH paths mis-credit msg.value or payout residual, stranding user ETH or paying unbacked balances from shared custody.
+      severity: high
+    - class: overflow_safety
+      worst_case: Packed fee/vUnit/balance arithmetic in SSVClusters overflows past MaxValue/MaxPrecision, corrupting settlement or bricking exits.
+      severity: high
+    - class: protocol_accounting_invariants_preserved
+      worst_case: Lifecycle functions update cluster.balance without matching operator/DAO fee partitions or dual SSV/ETH companions, enabling unbacked liabilities.
+      severity: high
+    - class: reentrancy_protected
+      worst_case: Withdraw/liquidate ETH transfer without diamond nonReentrant lets malicious receivers re-enter mid-settlement and drain cluster balances.
+      severity: high
+    - class: state_transition_preconditions_reviewed
+      worst_case: Illegal liquidate/reactivate/migrate transitions against inactive or already-ETH clusters double-pay residual or leave clusters unrecoverable.
+      severity: high
+    - class: sticky_state_cleared_on_empty_transition
+      worst_case: Empty liquidate/migrate/remove leaves sticky clusterEB.vUnits creating phantom operator liabilities (SEC-SSV-03/05).
+      severity: critical
+hazard_review:
+    reviewed_at: "2026-07-22T06:48:17Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - eth_value_handled
+            - erc20_value_conserved
+            - reentrancy_protected
+            - accounting_delta_safe
+            - protocol_accounting_invariants_preserved
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+            - sticky_state_cleared_on_empty_transition
+            - overflow_safety
+            - accounting_input_verified
+          not_applicable:
+            - callback_sandboxed
+            - path_traversal_prevented
+            - vss_polynomial_bound_to_threshold
+            - iv_uniqueness
+            - bridge_migration_supply_conserved
+          suppressed:
+            - slippage_protection_reviewed
+            - slippage_covers_gross_transfer
+            - swap_slippage_bounds_reviewed
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - amm_reserve_orientation_reviewed
+            - flash_loan_callback_atomic
+            - epoch_vesting_jit_resistant
+            - empty_liquidity_reward_time_reviewed
+            - bridge_settlement_liveness_reviewed
+            - cross_chain_rate_limit_symmetry
+            - freeze_check_all_exit_paths
+            - sanctions_list_coverage_complete
+            - oracle_bound_manipulation_reviewed
+            - delegatecall_only_enforced
+            - low_level_call_checked
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+          not_applicable:
+            - malformed_input
+            - empty_input
+            - error_handling
+            - concurrent
+            - access_denied
+            - edge_case
+            - boundary
+            - nominal
+        - category: property
+          disposition: reviewed
+          applied:
+            - protocol_accounting_invariants_preserved
+            - overflow_safety
+          not_applicable:
+            - determinism
+            - idempotency
+            - commutativity
+            - monotonicity
+            - totality
+            - atomicity
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - manual_memory_ownership_clear
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:28:14Z"
+          from: draft
+          to: review
+          reason: 'ONBOARD SW/INT breadth: authored for subsystem and interface coverage; ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

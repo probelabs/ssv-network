@@ -33,6 +33,7 @@ describe("SSVDAO function `updateUnstakeCooldownDuration()`", async () => {
       .withArgs(newDuration);
   });
 
+  // SYS-REQ-260709-DA01:deadline_arithmetic_faithful:nominal
   it("Stores the new cooldown duration in storage", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 

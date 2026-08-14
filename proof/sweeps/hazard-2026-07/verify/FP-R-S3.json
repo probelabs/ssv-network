@@ -1,0 +1,24 @@
+{
+  "candidate": "FP-R",
+  "skeptic": "S3",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.96,
+  "evidence": [
+    "contracts/test/mocks/FakeWhitelistingContract.sol:8-66 — deliberate reentrancy mock: ERC165 claims ISSVWhitelistingContract; fallback on isWhitelisted.selector does low-level `ssvContract.call(registerValidator...)` — i.e. tries mutating reentry during whitelist check",
+    "contracts/test/mocks/BadOperatorWhitelistingContract.sol:9-32 — deliberate earnings-theft mock: fallback on isWhitelisted.selector calls BeneficiaryContract.withdrawOperatorEarnings — exactly the claim's withdraw-inside-callback gadget",
+    "contracts/test/mocks/AttackerWhitelistingContract.sol — AttackerContract.startAttack only outer-calls registerValidator; not a successful in-callback double-pay harness",
+    "Neither FakeWhitelisting nor BadOperator implements a proper `view isWhitelisted` that returns true after mutating — they use non-view fallback hoping for CALL; under OperatorLib's typed view call the EVM STATICCALL causes any nested SSTORE/value transfer to fail, so the outer isWhitelisted call reverts rather than returning success after payout",
+    "docs/audit/role-security.md:31 — explicit prior conclusion: 'Whitelist external call is Solidity view → staticcall (cannot mutate; BadOperator whitelist reentry cannot withdraw)' — names the BadOperator mock pattern as non-exploitable",
+    "docs/audit/agent-clusters-operators.md:46,75 — checklist marks whitelist isWhitelisted reentrancy as staticcall-safe; whitelist ACL gate itself is correct, not a double-pay vector",
+    "test/unit/SSVOperators/reentrancy.test.ts + contracts/test/mocks/OperatorEarningsReentrancy.sol — reentrancy tests cover ETH *receive* callback during withdrawOperatorEarnings (real CALL with value), which nonReentrant correctly blocks; they do not need to cover isWhitelisted because that path never delivers a mutating CALL",
+    "proof/sweeps/hazard-2026-07/raw/operators-A.json:78 dead_path: 'Whitelist isWhitelisted reentrancy to restore operator balance after withdraw: interface is view → STATICCALL; state-changing reenter reverts — not exploitable for theft'",
+    "proof/sweeps/hazard-2026-07/raw/validators-A.json:60: 'Whitelist isWhitelisted reentrancy during register: interface marks view → STATICCALL; cannot mutate SSV state mid-register'",
+    "proof/sweeps/hazard-2026-07/raw/whitelist-A.json:72 same dead_path; CANDIDATES.md and route/obligation_map.md label FP-R as expected FP (view→STATICCALL)",
+    "proof/sweeps/hazard-2026-07/raw/proxy-upgrade-A.json:31-36 is the originating CRITICAL claim — mechanism text incorrectly labels the external interaction a 'CALL' and argues nonReentrant on remove/withdraw does not see a lock because register never set ENTERED; that analysis skips that STATICCALL reverts before remove/withdraw can SSTORE or transfer, so lock observation is moot",
+    "contracts/whitelisting/BasicWhitelisting.sol:24 and MockWhitelistingContract.sol:20 — production/test happy-path impls are true `view` and only read mappings; no value movement",
+    "No production test or echidna harness demonstrates successful double-pay via isWhitelisted; available hostile mocks exist precisely because the surface was reviewed and classified dead"
+  ],
+  "refutation_or_confirm": "Independent of pure opcode theory, the repository already contains the attack contracts the CRITICAL claim needs (FakeWhitelisting reenter-register; BadOperator reenter-withdraw) and the internal audit corpus already evaluated them as non-exploitable because the call site is view/staticcall. Reentrancy unit tests protect the real ETH-out CALL surfaces (operator earnings withdraw receive-hook), not the whitelist view. The novel-candidate writeup in proxy-upgrade-A mis-states the call kind as CALL and over-weights 'registerValidator lacks nonReentrant' while under-weighting STATICCALL sandboxing that the rest of the same sweep (whitelist-A / validators-A / operators-A dead_paths) correctly recorded. That inconsistency plus the BadOperator mock + role-security one-liner is sufficient to refute novelty and exploitability. Classification: false_positive (not real_novel).",
+  "realistic_reachability": "Operators can point private operators at hostile whitelisting contracts; those contracts can revert or gas-grief registrants (availability), which is out of scope of the CRITICAL double-pay claim. Hostile mocks that attempt withdraw/register inside isWhitelisted do not achieve a successful nested state change against current OperatorLib codegen. No mainnet-reachable double-pay of operator ETH via this callback."
+}

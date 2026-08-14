@@ -1,0 +1,50 @@
+# SIG-06 view-execution-pair — Solidity OpenGrep signal rules.
+#
+# Detects public canX() view predicates that pair with a same-root
+# state-changing x() function (canSettle/settle, canBid/bid, ...). Each pair
+# is a candidate for view/exec predicate desync: the view says "yes" but the
+# execution says "no" (or vice versa), sticking settlement or enabling a
+# sandwich.
+#
+# Comparing two function bodies is out of reach for OpenGrep 1.22's Solidity
+# parser. The rule therefore fires on every canX() declaration at INFO
+# severity and asks the reviewer to cross-check the paired execution function
+# for predicate isomorphism. The catalog obligation that owns this signal is
+# `view_execution_consistency`
+# (pkg/catalog/data/domain/defi/view_execution_consistency.yaml).
+#
+# Fixtures: data/solidity/fixtures/solidity.logic.view_execution_pair/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.logic.view-execution-pair
+    message: Public canX() view predicate detected; cross-check the paired x() execution function for predicate isomorphism.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.logic.view_execution_pair
+        provider: opengrep
+        tags: [state_machine, integration]
+        obligations: [view_execution_consistency]
+        confidence: medium
+        notes: |
+          Matches `function can$NAME(...) { ... }` declarations where $NAME
+          starts with an uppercase letter (canSettle, canBid, canAuction). The
+          rule does NOT match lowercase continuations (candidate, cannotFoo,
+          canvas) — those are pinned as the near-miss FP trap in
+          negative/nearmiss_lowercase_can.sol.
+
+          What the rule does NOT do:
+          - It does not compare the canX() body against the x() body; that is
+            out of reach for OpenGrep 1.22's Solidity parser. The reviewer
+            resolves the obligation by running the differential fuzz
+            recommended in the obligation's `recommended_evidence` block, or
+            by documenting a shared private helper for the predicate.
+          - It does not require the paired x() to exist; a canX() with no
+            execution partner is also surfaced because the asymmetry itself is
+            the smell.
+    patterns:
+      - pattern: function $CAN(...) { ... }
+      - metavariable-regex:
+          metavariable: $CAN
+          regex: '^can[A-Z][A-Za-z0-9_]*'

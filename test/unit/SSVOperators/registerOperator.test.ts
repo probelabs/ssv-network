@@ -23,6 +23,21 @@ describe("SSVOperators function `registerOperator()`", async () => {
 
   const deployOperatorsFixture = async () => ssvOperatorsHarnessFixture(connection);
 
+  // SYS-REQ-260709-0PS1:overflow_safety:nominal
+  // SYS-REQ-260709-0PS1:parameter_boundary_safe:nominal
+  // SYS-REQ-260709-0PS1:parameter_boundary_safe:review
+  // SYS-REQ-260709-0PS1:semi_trusted_bound_enforced:nominal
+// MCDC SYS-REQ-260722-REG1: operator_register_remove_bound=T => TRUE
+// SYS-REQ-260722-REG1:access_control_state_mutation:nominal
+// SYS-REQ-260722-REG1:access_denied:nominal
+// SYS-REQ-260722-REG1:address_zero_checked:nominal
+// SYS-REQ-260722-REG1:deployment_init_sanity_complete:nominal
+// SYS-REQ-260722-REG1:error_handling:nominal
+// SYS-REQ-260722-REG1:nominal:nominal
+// SYS-REQ-260722-REG1:state_transition_preconditions_reviewed:nominal
+  // Verifies: SYS-REQ-260722-REG1
+  // MCDC SYS-REQ-260722-REG1: operator_register_remove_bound=F => FALSE
+  // SYS-REQ-260722-REG1:error_handling:negative
   it("Registers an operator with valid params and emits expected events", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsFixture);
 
@@ -37,6 +52,7 @@ describe("SSVOperators function `registerOperator()`", async () => {
     await expect(tx).to.emit(operators, Events.OPERATOR_PRIVACY_STATUS_UPDATED).withArgs([1n], true);
   });
 
+  // SYS-REQ-260709-0PS1:parameter_boundary_safe:negative
   it("Is reverted with 'FeeTooLow' when provided fee is below minimal allowed", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsFixture);
 
@@ -49,6 +65,8 @@ describe("SSVOperators function `registerOperator()`", async () => {
     )).to.be.revertedWithCustomError(operators, Errors.FEE_TOO_LOW);
   });
 
+  // SYS-REQ-260709-0PS1:parameter_boundary_safe:negative
+  // SYS-REQ-260709-0PS1:semi_trusted_bound_enforced:nominal
   it("Is reverted with 'FeeTooHigh' when provided fee exceeds max operator fee", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsFixture);
 
@@ -75,6 +93,7 @@ describe("SSVOperators function `registerOperator()`", async () => {
     )).to.be.revertedWithCustomError(operators, Errors.OPERATOR_ALREADY_EXISTS);
   });
 
+  // SYS-REQ-260709-0PS1:deployment_init_sanity_complete:nominal
   it("Stores operator data in storage", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsFixture);
 

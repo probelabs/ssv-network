@@ -1,0 +1,19 @@
+id: V-SSV-cluster-value-reentrancy
+title: Cluster ETH value handling and reentrancy on withdraw/liquidate
+description: msg.value deposit credit and ETH payout reentrancy on cluster withdraw/liquidate/reactivate surfaces.
+priority: P0
+status: closed-null
+threat_model:
+    - U
+related_obligation_classes:
+    - eth_value_handled
+    - reentrancy_protected
+stacks:
+    - solidity
+    - evm
+close_note: 'Hunted C7S1 ETH msg.value deposit credit and withdraw/liquidate payout reentrancy: diamond nonReentrant on liquidate/withdraw, CEI before CoreLib transfer, deposit credit uses msg.value. Unit reentrancy tests green; no NEW Med+ on cluster value paths.'
+campaign_log:
+    - at: "2026-07-21T20:14:34Z"
+      status: closed-null
+      note: 'Hunted C7S1 ETH msg.value deposit credit and withdraw/liquidate payout reentrancy: diamond nonReentrant on liquidate/withdraw, CEI before CoreLib transfer, deposit credit uses msg.value. Unit reentrancy tests green; no NEW Med+ on cluster value paths.'
+      actor: agent

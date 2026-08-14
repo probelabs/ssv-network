@@ -1,0 +1,69 @@
+# SIG-14 epoch-rewards-locked-without-grossup — Solidity WARNING-severity
+# review-prompt rule.
+#
+# What it detects: totalAssets() / share-price computations that subtract a
+# time-decaying term (epochRewardsLocked / vestingRemaining / pendingRewards)
+# where the reward-record path is NOT gross-up shaped (WEEK/remaining or
+# DURATION/remaining). Without the gross-up, +balance and -locked fail to
+# cancel at the moment of deposit and the share price inflates linearly over
+# the epoch — exploitable by permissionless JIT deposit/redeem.
+#
+# This is the structural shape behind the 40-Acres H1 finding:
+#   - VaultV2.recordRewards credited amount to balance and only
+#     amount*remaining/WEEK to epochRewardsLocked — share price inflated
+#     linearly over the epoch, extracting up to 99% of weekly rewards.
+#   - LendingVault._accumulateEpochReward shipped the WEEK/remaining gross-up
+#     so +balance(A) and +locked(A) cancel exactly.
+#
+# The catalog obligation that owns this signal is `epoch_vesting_jit_resistant`
+# (pkg/catalog/data/domain/defi/epoch_vesting_jit_resistant.yaml).
+#
+# Heuristic, not a proof (flag-then-review):
+#   OpenGrep has no interprocedural taint and no share-price invariant check,
+#   so the rule anchors on the textual shape that is NECESSARY for the gross-up
+#   to exist: an arithmetic expression of the form `$T * $AMT / $DURATION`
+#   (or the symmetric `$AMT * $DURATION / $T`). The reviewer resolves the
+#   obligation by confirming:
+#   (a) the enclosing vault has a time-decaying subtraction in totalAssets(),
+#   (b) this gross-up expression is on the reward-record path (not unrelated
+#       pro-rata math), AND
+#   (c) no sibling reward-record path exists WITHOUT the gross-up.
+#
+# WARNING (not INFO): the higher severity reflects that the bug class is
+# always High-impact when it fires (depositor reward drain) — the rule is
+# narrow enough (matched-duration gross-up shape) to justify the stronger
+# prompt.
+#
+# Fixtures: data/solidity/fixtures/solidity.vesting.epoch_rewards_locked_without_grossup/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.vesting.epoch-rewards-locked-without-grossup
+    message: >-
+      totalAssets() or similar includes a time-decaying subtraction
+      (epochRewardsLocked / vesting term) without a matching gross-up on
+      reward deposits — share price is manipulable via JIT deposit/redeem.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.vesting.epoch_rewards_locked_without_grossup
+        provider: opengrep
+        tags: [erc4626_vault, token_accounting, fixed_point]
+        obligations: [epoch_vesting_jit_resistant]
+        confidence: medium
+        notes: |
+          Detects functions that compute a time-decaying value
+          (epochRewardsLocked, vestingRemaining, etc.) and subtract it from
+          total assets. The reviewer should check whether reward deposits
+          include a WEEK/remaining gross-up.
+
+          Out of scope (deliberate):
+          - Plain pro-rata time accounting that does NOT feed a totalAssets()
+            subtraction (e.g. `_timeElapsed * rate / YEAR` for interest
+            accrual on a credit facility). The near-miss fixture pins this
+            boundary.
+          - Vesting cliffs where the locked term steps down to zero in a
+            single transaction (no gradient to exploit).
+    pattern-either:
+      - pattern: $REMAINING * $REWARDS / $WEEK
+      - pattern: $TIME * $REWARD / $DURATION

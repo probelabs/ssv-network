@@ -35,6 +35,61 @@ describe("SSVClusters function `liquidate()`", async () => {
   };
 
 
+// STK-REQ-260722-71Q1:erc20_value_conserved:nominal
+// STK-REQ-260722-71Q1:AC-001:acceptance
+// STK-REQ-260722-71Q1:AC-002:acceptance
+// STK-REQ-260722-71Q1:AC-003:acceptance
+// MCDC SYS-REQ-260722-QDT1: liquidate_cluster_enforced=T => TRUE
+// SYS-REQ-260722-QDT1:access_control_state_mutation:nominal
+// SYS-REQ-260722-QDT1:boundary:nominal
+// SYS-REQ-260722-QDT1:erc20_value_conserved:nominal
+// SYS-REQ-260722-QDT1:error_handling:nominal
+// SYS-REQ-260722-QDT1:eth_value_handled:nominal
+// SYS-REQ-260722-QDT1:nominal:nominal
+// SYS-REQ-260722-QDT1:overflow_safety:nominal
+// SYS-REQ-260722-QDT1:permissionless_state_collection_liveness_reviewed:nominal
+// SYS-REQ-260722-QDT1:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260722-QDT1:reentrancy_protected:nominal
+// SYS-REQ-260722-QDT1:state_transition_preconditions_reviewed:nominal
+// SYS-REQ-260722-QDT1:sticky_state_cleared_on_empty_transition:nominal
+  // Verifies: SW-REQ-260722-CB71
+
+
+  // MCDC SW-REQ-260722-CB71: cluster_balance_math_sound=F => FALSE
+// STK-REQ-260722-71Q1:protocol_accounting_invariants_preserved:negative
+// SYS-REQ-260722-QDT1:protocol_accounting_invariants_preserved:negative
+
+
+  // SW-REQ-260722-CB71:accounting_delta_safe:negative
+
+
+  // SW-REQ-260722-CB71:derived_state_consistency:negative
+
+
+  // SW-REQ-260722-CB71:fixed_point_rounding_reviewed:negative
+
+
+  // Verifies: STK-REQ-260722-71Q1
+
+
+  // STK-REQ-260722-71Q1:erc20_value_conserved:negative
+
+
+  // STK-REQ-260722-71Q1:error_handling:negative
+
+
+  // Verifies: SYS-REQ-260722-QDT1
+
+
+  // MCDC SYS-REQ-260722-QDT1: liquidate_cluster_enforced=F => FALSE
+
+
+  // SYS-REQ-260722-QDT1:erc20_value_conserved:negative
+
+
+  // SYS-REQ-260722-QDT1:error_handling:negative
+
+
   it("Allows the cluster owner to liquidate and emits correct event", async function () {
     const { clusters, operatorIds } =
       await networkHelpers.loadFixture(deploySSVClustersAndPrepareOperatorsFixture);
@@ -55,6 +110,15 @@ describe("SSVClusters function `liquidate()`", async () => {
     expect(clusterAfterLiquidation.balance).to.equal(0n);
   });
 
+  // SYS-REQ-260709-C7S1:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260709-C7S1:sticky_state_cleared_on_empty_transition:review
+// SYS-REQ-260709-C7S1:derived_state_consistency:review
+// SYS-REQ-260709-C7S1:accounting_delta_safe:review
+// SYS-REQ-260709-C7S1:attacker_capability_composition_reviewed:nominal
+// SYS-REQ-260709-C7S1:accounting_delta_safe:nominal
+// SYS-REQ-260709-C7S1:derived_state_consistency:nominal
+// SYS-REQ-260709-C7S1:sticky_state_cleared_on_empty_transition:nominal
+// SYS-REQ-260709-C7S1:shared_pool_liability_fully_backed:nominal
   it("Transfers remaining cluster ETH balance to the liquidator", async function () {
     const { clusters, operatorIds } =
       await networkHelpers.loadFixture(deploySSVClustersAndPrepareOperatorsFixture);
@@ -273,6 +337,8 @@ describe("SSVClusters function `liquidate()`", async () => {
     expect(clusterAfterLiquidation.balance).to.equal(0n);
   });
 
+  // SYS-REQ-260709-C7S1:access_control_state_mutation:negative
+  // SYS-REQ-260709-C7S1:state_transition_preconditions_reviewed:negative
   it("Is reverted with 'ClusterNotLiquidatable' when a third party tries to liquidate a healthy cluster", async function () {
     const { clusters, operatorIds } =
       await networkHelpers.loadFixture(deploySSVClustersAndPrepareOperatorsFixture);

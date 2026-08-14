@@ -1,0 +1,511 @@
+id: SW-REQ-260709-CRX1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the core_lib shall always satisfy value_transfer_checked
+description: |
+    CoreLib token transfer and storage helpers shall use checked arithmetic and reentrancy-safe external calls when moving SSV between protocol and users.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-C7S1
+component: libraries
+rationale: Library-level value movement used by all modules.
+tags:
+    - ssv
+    - library
+variables:
+    - value_transfer_checked
+traces:
+    satisfies:
+        - SYS-REQ-260709-C7S1
+    verified_by:
+        - test/unit/SSVOperators/reentrancy.test.ts
+        - test/unit/SSVOperators/withdrawOperatorEarnings.test.ts
+        - test/unit/SSVStaking/reentrancy.test.ts
+        - test/unit/packedLib.test.ts
+    implemented_by:
+        - contracts/abstract/SSVReentrancyGuard.sol
+        - contracts/abstract/SSVReentrancyGuard.sol:nonReentrant
+        - contracts/deprecated/RegisterAuth.sol
+        - contracts/libraries/CoreLib.sol
+        - contracts/libraries/CoreLib.sol:transferBalance
+        - contracts/libraries/CoreLib.sol:transferTokenBalance
+        - contracts/libraries/SSVCoreTypes.sol
+        - contracts/libraries/SSVPackedLib.sol:_pack
+        - contracts/libraries/SSVReentrancyGuardLib.sol
+        - contracts/libraries/SSVReentrancyGuardLib.sol:_nonReentrantAfter
+        - contracts/libraries/SSVReentrancyGuardLib.sol:_nonReentrantBefore
+        - contracts/libraries/storage/SSVStorage.sol
+        - contracts/libraries/storage/SSVStorageProtocol.sol
+        - contracts/libraries/storage/SSVStorageReentrancy.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/architecture.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:23.955426261Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:9fd934515bb50bdc2221d1b557b8a3b9115cca4b06110922d248c7e1235edabb
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: 'Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.'
+        fingerprint: sha256:747306021a8756ac1c0b02a956bbb185d909d66149432691355b52d552297364
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval under dual-role assurance-B policy (system_owner + lead_engineer) for Immunefi overlay; authored FRETish and traces unchanged from prior orchestrator in_review stamp after grounded review.
+              superseded_at: "2026-07-21T19:24:52Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after branch-level spec_conformance reviews REVIEW-5 (CRX1) and REVIEW-6 (STK); FRETish formulas and obligation checklists unchanged; Implements annotations and negative reentrancy witnesses added without normative intent change.
+              superseded_at: "2026-07-21T19:24:53Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer co-approval after branch-by-branch CoreLib/reentrancy/packing and SSVStaking stake/syncFees/claim/settle review; citations resolve; security negatives on reentrancy reject paths confirmed real.
+              superseded_at: "2026-07-21T19:25:16Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: 'Dual-role assurance-B: system_owner stamp after REVIEW-5/REVIEW-6 branch-level conformance; FRETish and obligation checklists unchanged.'
+              superseded_at: "2026-07-21T19:25:17Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: 'Dual-role assurance-B: lead_engineer stamp after branch-level CoreLib/SSVStaking conformance; negatives and Implements annotations resolve.'
+              superseded_at: "2026-07-21T20:07:42Z"
+              superseded_by: human:dev
+            - kind: chg
+              ref: CHG-260721-STK-CRX1-HZRD
+              superseded_at: "2026-07-22T07:20:31Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:audit-session
+    created_at: "2026-07-09T23:20:00Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:05Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - erc20_value_conserved
+    - eth_value_handled
+    - low_level_call_checked
+    - overflow_safety
+    - reentrancy_protected
+obligation_suppressions:
+    - id: access_control_state_mutation
+      reason: CoreLib transfer helpers are internal library routines without authority gates; access control is enforced exclusively at module callers (operators/clusters/staking/DAO), not at the library transfer primitives covered by CRX1.
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:42:37Z"
+      framework_refs:
+        - CWE CWE-284,CWE-862
+    - id: accounting_delta_safe
+      reason: accounting.unsafe-balance-delta sensors on intentional cluster/staking balance adjustments after fee settlement; delta safety covered by solvent/liquidation invariants not this class (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:02Z"
+      framework_refs:
+        - CWE CWE-191,CWE-682
+    - id: accumulation_bounded
+      reason: accumulation.missing-cap sensors on fee index/vUnit growth are bounded by protocol fee max, validator limits, and liquidation; not uncapped mint accumulation (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:01Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-400
+    - id: address_zero_checked
+      reason: CoreLib transferBalance/transferTokenBalance are low-level primitives; destination validity is enforced by module callers (msg.sender payouts, rescueERC20 ZeroAddress); address(0) isContract returns false and setModuleContract rejects non-contracts.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:06:50Z"
+      framework_refs:
+        - CWE CWE-20,CWE-703
+    - id: algorithm_chosen_deliberately
+      reason: CoreLib performs no security-sensitive hash; isContract uses extcodesize only, not a cryptographic algorithm choice surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:06:50Z"
+      framework_refs:
+        - CWE CWE-327,CWE-328
+        - FIPS-140-3 §7.4 Approved Hashes
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.5
+    - id: assembly_audited
+      reason: assembly hits are diamond storage load() slot computation or proxy delegatecall/mstore patterns, not arbitrary memory corruption; assembly_audited does not add a distinct contract gap (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:01Z"
+      framework_refs:
+        - CWE CWE-682,CWE-704
+    - id: block_dependence_audited
+      reason: block-dependence hits intentional fee-index/snapshot/cooldown block.number|timestamp use, not randomness; upgrade fee-window residual owned via SEC-SSV-01 on operators (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:11Z"
+      framework_refs:
+        - CWE CWE-829,CWE-330
+    - id: boundary
+      reason: Boundary obligation from cast sensors is already encoded in packing MaxValue/MaxPrecision and protocol caps (MAX_EB, fee max); not a separate unowned cast-boundary gap on this surface (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:26:59Z"
+    - id: callback_sandboxed
+      reason: CoreLib transferBalance/transferTokenBalance have no untrusted callback hooks; they are leaf low-level sends used after caller CEI, not callback-sandbox surfaces.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:41Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: cross_chain_rate_limit_symmetry
+      reason: CoreLib is single-chain EVM transfer helpers with no bridge, OFT, or per-chain rate-limit matrix; cross-chain liveness class does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:43Z"
+      framework_refs:
+        - CWE CWE-770,CWE-400
+    - id: cross_contract_token_compatibility_reviewed
+      reason: 'cross-contract-token-compatibility: SSV/cSSV are standard ERC20 without fee-on-transfer; compatibility obligation does not apply beyond conserved transfer accounting already owned (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:02Z"
+      framework_refs:
+        - CWE CWE-696,CWE-682
+    - id: delegatecall_only_enforced
+      reason: CoreLib is an internal Solidity library of pure helpers, not a connector/implementation contract with external entrypoints requiring onlyDelegateCall.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:41Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: deployment_init_sanity_complete
+      reason: CRX1 covers runtime transfer helpers not deployment scripts; module address init uses isContract check under owner upgrade path owned elsewhere.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:06:51Z"
+      framework_refs:
+        - CWE CWE-665,CWE-696
+    - id: derived_state_consistency
+      reason: state.stale_derived_state sensors flag intentional snapshot/index reads before recompute; cluster/operator fee indices are CEI-settled, not stale cache bugs (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:00Z"
+      framework_refs:
+        - CWE CWE-385,CWE-664
+    - id: external_call_recovery
+      reason: 'bare-external-call / external_call_recovery: module routing, library, and trusted ERC20/ETH helpers intentionally bubble reverts; not non-whitelisted async dependency stall surfaces needing try/catch recovery (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:00Z"
+      framework_refs:
+        - CWE CWE-754,CWE-703
+    - id: external_call_timeout_bounded
+      reason: EVM low-level calls are single-transaction and gas-bounded by the caller; HTTP-style connect/read timeouts do not apply to CoreLib transfer helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:06:51Z"
+      framework_refs:
+        - CWE CWE-1088,CWE-400
+        - NIST-800-53 SC-5
+        - OWASP-ASVS-v4 V11.1.4
+    - id: external_receiver_custody_reviewed
+      reason: 'external_receiver_custody_reviewed: ETH/token recipients are msg.sender/operator owner/DAO with checked low-level send; not arbitrary external receiver custody risk beyond owned transfer paths (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:12Z"
+      framework_refs:
+        - CWE CWE-284,CWE-863
+    - id: fixed_point_rounding_reviewed
+      reason: CoreLib transfers raw wei/token amounts without fixed-point fee math; packing/precision lives under overflow_safety and packedLib MaxValue checks, not fee rounding.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:41Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: freeze_check_all_exit_paths
+      reason: SSV and protocol ETH are not freeze/OFAC-gated regulated tokens; CoreLib has no freeze predicate and no sibling exit-path freeze matrix to enforce.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:43Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: invariant_preservation
+      reason: init-sanity invariant_preservation on views/interfaces is not a runtime invariant mutation path for this requirement contract (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:02Z"
+    - id: loop_external_call_guarded
+      reason: loop.unguarded-external-call hits operator/validator iteration without external asset refresh settlement loops; no multi-asset recovery stall pattern (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:00Z"
+      framework_refs:
+        - CWE CWE-400,CWE-754
+    - id: oracle_source_trustworthy
+      reason: CoreLib value-transfer helpers do not read price or EB oracles; oracle trust is owned on cluster EB/oracle requirements, not library transfer primitives.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:42Z"
+      framework_refs:
+        - CWE CWE-345,CWE-346
+    - id: parameter_boundary_safe
+      reason: parameter-boundary.degenerate hits constructor/interface defaults under owner deploy trust model; not unprivileged parameter attack surface for this requirement (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:02Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-733
+    - id: pause_lifecycle_safe
+      reason: CoreLib transfer helpers have no pause/unpause lifecycle or pauser role; protocol pause if any is owned outside this library requirement.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:44Z"
+      framework_refs:
+        - CWE CWE-284,CWE-682
+    - id: permit_nonce_domain_checked
+      reason: signature-replay-domain hits are keccak cluster/validator/merkle identity keys, not EIP-712/permit nonces; permit_nonce_domain_checked does not apply (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:00Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: random_source_csprng
+      reason: CoreLib has no randomness, key, nonce, or IV generation; random_source_csprng is not applicable to transfer helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:06:51Z"
+      framework_refs:
+        - CWE CWE-330,CWE-338
+        - FIPS-140-3 §7.10 RNG
+        - NIST-800-53 SC-12
+        - OWASP-ASVS-v4 V6.3.1,V6.3.2
+    - id: reward_attribution_fair
+      reason: CoreLib does not attribute staking rewards or deposit-time weights; reward fairness is owned on SSVStaking, not transfer primitives.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:44Z"
+      framework_refs:
+        - CWE CWE-840,CWE-682
+    - id: role_transition_complete
+      reason: CoreLib has no role grant/revoke surfaces; module access control transitions are owned at SSVDAO/operators, not transfer helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:42Z"
+      framework_refs:
+        - CWE CWE-269,CWE-285
+    - id: rounding_direction_correct
+      reason: CoreLib does not compute protocol fees or share conversions; it only forwards exact amount parameters with checked call success.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:42Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1339
+    - id: sanctions_list_coverage_complete
+      reason: SSV Network CoreLib does not integrate a sanctions oracle; value-path authorization is module owner/caller gates, not OFAC list coverage.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:43Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: sensitive_response_cache_control
+      reason: CoreLib is an on-chain Solidity library with no HTTP responses or cache headers; sensitive_response_cache_control does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:06:51Z"
+      framework_refs:
+        - CWE CWE-524,CWE-525
+        - OWASP-ASVS-v4 V8.2.1,V9.1.3
+    - id: signature_replay_domain_reviewed
+      reason: signature-replay-domain-reviewed fires on domain separators for merkle/cluster IDs without off-chain signed permits; no signature replay surface on this artifact (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:00Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: solc_version_pinned
+      reason: Floating pragma ^0.8.20 on interfaces is build-pinned to 0.8.24 via hardhat.config.ts multi-compiler; solc_version_pinned is satisfied at project build not interface file text (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:01Z"
+      framework_refs:
+        - CWE CWE-1104
+    - id: storage_narrowing_safe
+      reason: CoreLib does not migrate or narrow storage field widths; diamond load() and setModuleContract write full addresses without uintN downcast migrations.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:43Z"
+      framework_refs:
+        - CWE CWE-681,CWE-197,CWE-682
+    - id: storage_pointer_initialized
+      reason: storage-pointer-initialized hits are assign-before-use storage references in operator/whitelist loops; Solidity storage refs initialized before write (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:01Z"
+      framework_refs:
+        - CWE CWE-665,CWE-824
+    - id: unchecked_block_audited
+      reason: CoreLib.sol and its transfer helpers contain no Solidity unchecked arithmetic blocks; overflow_safety via 0.8.24 checked math and packing MaxValue guards covers numeric safety without unchecked_block_audited.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:06:50Z"
+      framework_refs:
+        - CWE CWE-190,CWE-191
+    - id: unsafe_narrow_cast_reviewed
+      reason: OpenGrep unsafe-narrow-cast hits are intentional PackedETH/PackedSSV/uint32 snapshot packing with _safeUint64/PackingLib guards and Solidity 0.8 checked arithmetic; no silent truncate-to-theft path (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:26:59Z"
+      framework_refs:
+        - CWE CWE-681,CWE-197
+    - id: view_execution_consistency
+      reason: CoreLib transfer helpers are state-mutating leaf calls with no view-path dual accounting that could diverge from mutative paths.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T20:12:42Z"
+      framework_refs:
+        - CWE CWE-1023,CWE-1041
+obligation_hazards:
+    - class: erc20_value_conserved
+      worst_case: Ignoring a false ERC20 transfer return would credit accounting as paid while SSV remains in the protocol, breaking module withdraw and operator earnings conservation.
+      severity: high
+    - class: eth_value_handled
+      worst_case: Unchecked low-level ETH call success would allow modules to clear balances after a failed payout, desyncing protocol ETH custody from ledgers.
+      severity: high
+    - class: low_level_call_checked
+      worst_case: Failing to check payable(to).call success on transferBalance can silently drop ETH and leave modules believing payouts completed.
+      severity: medium
+    - class: overflow_safety
+      worst_case: Unchecked arithmetic in packing helpers co-owned with CoreLib transfer surface could truncate amounts and under-pay or over-credit balances.
+      severity: medium
+    - class: reentrancy_protected
+      worst_case: If CoreLib ETH/ERC20 transfer is reentered before caller module finishes CEI updates, double-withdraw or double-pay can drain cluster, operator, or staking balances.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-21T20:12:56Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - erc20_value_conserved
+            - eth_value_handled
+            - low_level_call_checked
+            - reentrancy_protected
+          suppressed:
+            - access_control_state_mutation
+            - accounting_delta_safe
+            - accumulation_bounded
+            - address_zero_checked
+            - algorithm_chosen_deliberately
+            - assembly_audited
+            - block_dependence_audited
+            - cross_contract_token_compatibility_reviewed
+            - deployment_init_sanity_complete
+            - derived_state_consistency
+            - external_call_recovery
+            - external_call_timeout_bounded
+            - external_receiver_custody_reviewed
+            - loop_external_call_guarded
+            - parameter_boundary_safe
+            - permit_nonce_domain_checked
+            - random_source_csprng
+            - sensitive_response_cache_control
+            - signature_replay_domain_reviewed
+            - solc_version_pinned
+            - storage_pointer_initialized
+            - unchecked_block_audited
+            - unsafe_narrow_cast_reviewed
+            - callback_sandboxed
+            - cross_chain_rate_limit_symmetry
+            - delegatecall_only_enforced
+            - fixed_point_rounding_reviewed
+            - freeze_check_all_exit_paths
+            - oracle_source_trustworthy
+            - pause_lifecycle_safe
+            - reward_attribution_fair
+            - role_transition_complete
+            - rounding_direction_correct
+            - sanctions_list_coverage_complete
+            - storage_narrowing_safe
+            - view_execution_consistency
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+        - category: scenario
+          disposition: reviewed
+          not_applicable:
+            - nominal
+            - error_handling
+            - malformed_input
+            - empty_input
+            - edge_case
+            - concurrent
+            - access_denied
+          suppressed:
+            - boundary
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - idempotency
+            - commutativity
+            - monotonicity
+            - totality
+            - atomicity
+          suppressed:
+            - invariant_preservation
+lifecycle:
+    change_history:
+        - date: "2026-07-21T18:39:13Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:39:13Z comment="Immunefi overlay audit baselining: reviewed description, FRETish/guarantee statements, implemented_by modules, verified_by unit/integration suites, and obligation checklists (including known-issue residuals SEC-SSV-01..05 where listed). Content is structurally complete at status review with assurance B; approving as system_owner to fingerprint-lock the v2.0 SSV staking/ETH-payment accounting surface for external bounty-facing governance.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T19:24:52Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:39:13Z comment="Lead engineer co-approval after code-grounded review of CoreLib transfer helpers, reentrancy diamond guard, packing MaxValue/MaxPrecision gates, cluster/operator fee settlement paths, staking accumulator, DAO fee bounds, and validator lifecycle binding. Traces and witnesses align with production contracts/** for Immunefi overlay; residual SEC-SSV known issues remain tracked and do not invalidate the authored requirement fingerprints.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T19:24:53Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T19:24:52Z comment="System owner re-approval after deeper formula-to-code grounding for cssv_staking_conserved and value_transfer_checked; residual SEC-SSV-02 empty-supply fee orphan remains known Low on STK.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T19:25:16Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T19:24:53Z comment="Lead engineer co-approval: CRX1 matches checked ETH/ERC20 transfers + diamond reentrancy + packing MaxValue/MaxPrecision rejects; STK matches 1:1 cSSV mint/burn, accrual-before-mutate, floor fixed-point, empty-supply residual SEC-SSV-02.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T19:25:17Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T19:25:16Z comment="System owner dual-role stamp: STK/CRX1 formula-to-code match after deeper reviews; SEC-SSV-02 residual tracked on STK.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T20:07:42Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T19:25:17Z comment="Lead engineer dual-role stamp: value_transfer_checked and cssv_staking_conserved match production gates; reentrancy reject paths witnessed.")'
+          changed_by: human:dev
+        - date: "2026-07-21T20:07:47Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:dev" at=2026-07-21T20:07:42Z comment="Lead engineer: hazard_review complete for STK staking/cSSV and CRX1 CoreLib; obligations graded; high-severity classes campaignized (V-STK-*, V-CRX1-*); SEC-SSV-02 residual retained.")'
+          changed_by: human:dev
+        - date: "2026-07-21T20:13:39Z"
+          from: approved
+          to: review
+          reason: '[CHG-260721-STK-CRX1-HZRD] Return to review after catalog 1.7.0 hazard_review restamp and expanded library-scope suppressions (M7B2-aligned + freeze/sanctions/storage_narrowing).'
+          changed_by: agent:hazard-analysis
+        - date: "2026-07-21T20:13:54Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:dev" at=2026-07-21T20:13:54Z comment="Lead engineer: CRX1 CoreLib library hazard_review @ catalog 1.7.0; ACCEPT reentrancy_protected/erc20_value_conserved/eth_value_handled/low_level_call_checked/overflow_safety graded; suppress HTTP/auth + M7B2-aligned DeFi noise + 1.7.0 freeze/sanctions/cross_chain/storage_narrowing; V-CRX1-CORELIB-TRANSFER closed-null.")'
+          changed_by: human:dev
+        - date: "2026-07-22T07:20:31Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:dev" at=2026-07-21T20:13:54Z comment="System owner dual-role: CRX1 hazard_review @1.7.0 re-approved under CHG-260721-STK-CRX1-HZRD; library-scoped ACCEPT set and suppressions align with INT-M7B2 decomposition (integration owns cross_contract_token_compatibility; CRX1 owns call/transfer checks); FRETish unchanged.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

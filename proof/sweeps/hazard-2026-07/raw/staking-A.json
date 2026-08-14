@@ -1,0 +1,85 @@
+{
+  "component": "staking / cSSV rewards",
+  "worker_id": "staking-A",
+  "files_read": [
+    "contracts/modules/SSVStaking.sol",
+    "contracts/token/CSSVToken.sol",
+    "contracts/token/SSVToken.sol",
+    "contracts/libraries/storage/SSVStorageStaking.sol",
+    "contracts/interfaces/ISSVStaking.sol",
+    "contracts/interfaces/ICSSVToken.sol",
+    "contracts/libraries/ProtocolLib.sol",
+    "contracts/libraries/CoreLib.sol",
+    "contracts/libraries/SSVPackedLib.sol",
+    "contracts/libraries/SSVCoreTypes.sol",
+    "contracts/libraries/storage/SSVStorageProtocol.sol",
+    "contracts/modules/SSVViews.sol",
+    "contracts/modules/SSVDAO.sol",
+    "contracts/modules/SSVOperators.sol",
+    "contracts/modules/SSVClusters.sol",
+    "contracts/SSVNetwork.sol",
+    "contracts/abstract/SSVReentrancyGuard.sol",
+    "contracts/libraries/SSVReentrancyGuardLib.sol"
+  ],
+  "findings": [
+    {
+      "title": "Network fees accrued while cSSV totalSupply==0 are permanently excluded from accEthPerShare",
+      "mechanism": "contracts/modules/SSVStaking.sol:187-210 _syncFees — after computing packedNewFees = current - previous, the accEthPerShare update is gated on `totalStaked != 0`. When supply is zero the branch is skipped, but `stakingEthPoolBalance` (and `ethDaoBalance` via networkTotalEarnings settle) still advances to `current`. Later mints only participate in fees after the next non-zero-supply sync; there is no admin/staker path to attribute the skipped delta to any index or withdraw it as ETH (no ETH-network-earnings withdraw; rescueERC20 bans SSV/cSSV and does not move ETH).",
+      "worst_case": "All ETH network fee value that accrues before the first stake, or after the last cSSV is burned (full unstake), becomes permanently unclaimable while remaining reserved in ethDaoBalance/stakingEthPoolBalance. Protocol revenue is frozen for the entire zero-supply window (launch gap, mass exit, or prolonged empty stake set).",
+      "severity": "high",
+      "attacker_capability": "anyone",
+      "composition_notes": "Passive: zero stakers + active validators (daoTotalEthVUnits>0) + ethNetworkFee>0. Active grief: wait for full unstake then call syncFees repeatedly so every subsequent fee delta is sealed into the pool without index credit. Compose with requestUnstake burning supply to 0 while validators keep running."
+    },
+    {
+      "title": "Reward index uses unchecked uint128 cast; tiny supply + large fee delta truncates or freezes staking",
+      "mechanism": "contracts/modules/SSVStaking.sol:204-206 — `s.accEthPerShare += uint128((newFeesWei * PRECISION) / totalStaked)`. The division result is uint256; the explicit cast to uint128 truncates silently if the value exceeds 2^128-1 (~3.4e38). PRECISION=1e18, so truncation begins when newFeesWei/totalStaked > ~3.4e20 (e.g. ~340 ETH of unsynced fees with totalSupply=1 wei). Checked `+=` can also revert if accEthPerShare is already near the uint128 ceiling, blocking every path that calls _syncFees.",
+      "worst_case": "Truncation under-credits all stakers and permanently orphans the missing reward weight inside stakingEthPoolBalance. Overflow revert freezes stake, requestUnstake, claimEthRewards, syncFees, and all cSSV transfers (CSSVToken._beforeTokenTransfer → onCSSVTransfer → _syncFees).",
+      "severity": "medium",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Stake MINIMAL then requestUnstake down to 1 wei (requestUnstake allows any amount>0) so totalSupply is dust; delay syncFees while network fees accumulate; next sync/transfer/claim hits truncation or freeze. Requires low aggregate cSSV supply (solo/dust stake set)."
+    },
+    {
+      "title": "Staker claims pull real ETH from a shared pool against theoretical ethDaoBalance with no solvency check",
+      "mechanism": "contracts/modules/SSVStaking.sol:116-153 claimEthRewards — after _syncFees, payout is limited only by packed stakingEthPoolBalance and ethDaoBalance, then CoreLib.transferBalance sends contract ETH. ethDaoBalance grows via ProtocolLib.networkTotalEarnings (time × ethNetworkFee × daoTotalEthVUnits) independently of whether cluster balances still cover that liability. Operator withdraws use the same shared balance (SSVOperators._transferOperatorBalanceUnsafe). No reservation keeps sum(cluster.balance)+operator earnings+staking claims ≤ address(this).balance.",
+      "worst_case": "When any cluster is undercollateralized (or fee indices run ahead of posted collateral before liquidation), stakers and/or operators can drain ETH that still backs other clusters’ stored balances. Later withdraw/claim/liquidate paths revert ETHTransferFailed; honest cluster owners or late stakers lose access to funds (socialized loss / race-to-exit).",
+      "severity": "high",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Stake → wait for theoretical network fee accrual → claimEthRewards, optionally racing operator withdrawOperatorEarnings. Amplifies if liquidators are slow past minimumBlocksBeforeLiquidation while updateBalanceWithEB floors cluster.balance at 0 without clawing back already-withdrawn fee accounting."
+    },
+    {
+      "title": "cSSV totalSupply==0 hard-stops EB oracle commits (liveness coupled to stake participation)",
+      "mechanism": "contracts/modules/SSVDAO.sol:194-201 commitRoot — first vote freezes `rawSupply = CSSV.totalSupply()`; if rawSupply==0 reverts ZeroCSSVSupply; if rawSupply < oracleCount after truncation reverts InsufficientCSSVSupply. requestUnstake burns cSSV immediately (SSVStaking.sol:92), so pending unstake queues do not count toward supply.",
+      "worst_case": "After a full exit from staking (or before any stake post-upgrade), oracles cannot commit EB merkle roots. Effective-balance updates halt protocol-wide, freezing EB-dependent fee/liquidation accuracy until someone stakes again (≥ oracle slot count wei effectively).",
+      "severity": "medium",
+      "attacker_capability": "anyone",
+      "composition_notes": "Compose mass requestUnstake (burns supply) with need for RootCommitted; not theft but protocol liveness dependency on residual cSSV. Permissionless stake can heal if SSV is available; grief works if market/liquidity or cooldown politics delay re-stake."
+    },
+    {
+      "title": "onCSSVTransfer mutates global fee/index state without nonReentrant while claim holds the guard",
+      "mechanism": "contracts/modules/SSVStaking.sol:176-184 onCSSVTransfer is external, only checks msg.sender==CSSV_ADDRESS, and calls _syncFees + _settle for both parties with no nonReentrant. CSSVToken.sol:26-30 invokes it from _beforeTokenTransfer. claimEthRewards (nonReentrant) updates pool/dao then CoreLib.transferBalance (ETH call); a contract recipient can CSSV.transfer mid-claim and re-enter onCSSVTransfer, rewriting ethDaoBalance, stakingEthPoolBalance, accEthPerShare, and user accruals while the outer claim still holds SSVStorageReentrancy status=ENTERED (so other guarded functions block, but this path does not consult the guard).",
+      "worst_case": "Same-block reentrant sync after dao/pool were already debited for the outer claim can force the current.lte(previous) pool clamp path and extra settles. No clean same-block fee theft was confirmed (fee delta is 0 in-block), but this is an unprotected global accounting entrypoint during value transfer that breaks the stated reentrancy boundary for staking state.",
+      "severity": "low",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "claimEthRewards → malicious receive/fallback → CSSV.transfer → onCSSVTransfer._syncFees. Also any future unguarded external call that ends in cSSV movement inherits this surface."
+    },
+    {
+      "title": "Floor rounding on fee index and claim packing permanently traps dust with no sweep",
+      "mechanism": "contracts/modules/SSVStaking.sol:206 `(newFeesWei * PRECISION) / totalStaked` floors; :225 `(bal * (idx - userIdx)) / PRECISION` floors; :125-148 claim pays only multiples of ETH_DEDUCTED_DIGITS and zeros remainder when userBalance==0. Pool still stores full packed fee deltas. No function reduces ethDaoBalance/stakingEthPoolBalance for residual dust except successful claims of packable accrued amounts.",
+      "worst_case": "Over many syncs/settles, sub-precision wei accumulate as eternally unclaimable ethDaoBalance. Last exiting staker forfeits up to ETH_DEDUCTED_DIGITS-1 wei of remainder. Economic loss is small per event but strictly one-way and irreversible.",
+      "severity": "low",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Natural operation; can be accelerated by frequent syncFees and many tiny cSSV holders maximizing floor loss per settle."
+    }
+  ],
+  "dead_paths_considered": [
+    "JIT stake to steal already-accrued fees: stake() _syncFees uses totalSupply before mint, then settles old balance — past fees correctly go only to prior stakers.",
+    "onCSSVTransfer callable by EOA via proxy: msg.sender must be CSSV_ADDRESS; direct calls revert NotCSSV.",
+    "requestUnstake uint192 truncation theft: Solidity 0.8 checked cast reverts on overflow; supply cannot approach uint192.max in practice.",
+    "current < previous pool clamp stealing accrued: under normal writers ethDaoBalance and stakingEthPoolBalance move together; strict less-than path not reachable as a theft primitive.",
+    "Double-dip rewards on cSSV transfer: _beforeTokenTransfer settles both sides on pre-transfer balances; receiver starts at current index.",
+    "withdrawUnlocked pops requests before SSV transfer: false return/revert rolls back storage; no lost unstake tickets.",
+    "Reentrancy into stake/claim/operator withdraw during claim: shared diamond nonReentrant blocks those; only unguarded paths remain.",
+    "Share-inflation first depositor attack: cSSV is 1:1 minted for SSV, not virtual-share priced — classic ERC4626 inflation does not apply.",
+    "Owner rescueERC20 of staked SSV: explicitly blocked for SSV and cSSV token addresses."
+  ]
+}

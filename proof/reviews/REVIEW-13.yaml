@@ -1,0 +1,23 @@
+id: REVIEW-13
+kind: obligation_evidence
+reviewer: agent:coverage
+reviewed_at: "2026-07-21T22:15:00Z"
+subject: SYS-REQ-260709-STK
+decision: approved
+comment: >-
+  Staking conservation review for remaining obligations.
+  accounting_input_verified: stake mints cSSV only after SSV transferFrom of the
+  same amount (balanceOf deltas asserted); claimEthRewards pays from on-chain
+  userAccrued/accEthPerShare and pool watermarks, not a caller-supplied reward
+  amount; onCSSVTransfer rejects non-cSSV callers so index settlement cannot be
+  gamed. derived_state_consistency: stake and onCSSVTransfer settle userIndex to
+  current accEthPerShare before balance changes; transfer path accrues pending
+  rewards from stored balances prior to index write so derived reward state does
+  not lag source share balance.
+citations:
+  - contracts/modules/SSVStaking.sol@stake
+  - contracts/modules/SSVStaking.sol@claimEthRewards
+  - contracts/modules/SSVStaking.sol@onCSSVTransfer
+  - test/unit/SSVStaking/stake.test.ts
+  - test/unit/SSVStaking/onCSSVTransfer.test.ts
+  - test/unit/SSVStaking/claimEthRewards.test.ts

@@ -1,0 +1,18 @@
+component: ssv_staking_module
+variables:
+- name: staking_lifecycle_implemented
+  type: bool
+  direction: output
+  description: SSVStaking implements stake/unstake/claim with accumulator integrity
+  proof_auxiliary: true
+  proof_auxiliary_reason: Cross-layer peer copy of FRETish atom owned by the sibling
+    layer requirement; kept for symlink/layer symmetry, not a free solver variable
+    on this layer.
+- name: cssv_staking_token_interface
+  type: bool
+  direction: output
+  description: Staking+cSSV coordinate mint/burn authority and transfer reward settlement
+  proof_auxiliary: true
+  proof_auxiliary_reason: Cross-layer peer copy of FRETish atom owned by the sibling
+    layer requirement; kept for symlink/layer symmetry, not a free solver variable
+    on this layer.

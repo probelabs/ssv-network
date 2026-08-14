@@ -1,0 +1,51 @@
+# SIG-10 narrowing-cast-unbounded-input -- Solidity INFO-severity worklist rule.
+#
+# What it detects: a narrowing integer cast (uint256 -> uint32/uint48/uint64/
+# uint96/uint128, or int256 -> int128) where the input is NOT dominated by a
+# prior `require(...)` or `if (...)` range check. Solidity explicit casts
+# silently truncate per the language spec, so any unbounded source produces
+# silent data corruption.
+#
+# Relationship to solidity.unsafe_narrow_cast_reviewed (data/solidity/security.yaml):
+# that rule is the authoritative WARNING-severity detector over the FULL cast
+# set. This pack is the lighter SIG-10 review-prompt variant -- a smaller cast
+# subset targeted at the common storage-slot narrowing widths, reported at INFO
+# so reviewers can cite a stable signal_id when triaging the boundary-value
+# worklist. Casts inside a `library SafeCast { ... }` are excluded: those are
+# the *checked* helpers every other cast should be routed through.
+#
+# Carries the existing catalog obligations unsafe_narrow_cast_reviewed
+# (ethereum_safety) and overflow_safety (structural); no new catalog entry.
+# Fixtures: data/solidity/fixtures/<signal_id>/{positive,negative}/ -- validated
+# by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.narrowing-cast.unbounded-input
+    message: Narrowing integer cast on possibly-unbounded input -- reviewer confirms upstream require/if range check
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.narrowing_cast_unbounded
+        provider: opengrep
+        tags: [casts, overflow]
+        obligations: [unsafe_narrow_cast_reviewed, overflow_safety]
+        confidence: low
+        notes: |
+          INFO-severity worklist rule (SIG-10). Fires on the common storage-slot
+          narrowing casts (uint32/uint48/uint64/uint96/uint128/int128) where the
+          source is often a uint256 sum that can exceed type(T).max. The reviewer
+          confirms whether the source expression is dominated by a prior
+          require()/if() range check; if not, the cast silently truncates.
+          Complements solidity.unsafe_narrow_cast_reviewed, which is the
+          authoritative WARNING-severity detector over the full cast set.
+    pattern-either:
+      - pattern: uint32($X)
+      - pattern: uint48($X)
+      - pattern: uint64($X)
+      - pattern: uint96($X)
+      - pattern: uint128($X)
+      - pattern: int128($X)
+    pattern-not-inside: |
+      library SafeCast {
+        ...
+      }

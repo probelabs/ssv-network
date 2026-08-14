@@ -1,0 +1,17 @@
+component: ssv_dao_module
+variables:
+- name: dao_governance_implemented
+  type: bool
+  direction: output
+  description: SSVDAO implements owner-gated parameter and oracle governance
+  proof_auxiliary: true
+  proof_auxiliary_reason: Cross-layer peer copy of SW FRETish atom; not free solver
+    variable on integration layer.
+- name: oracle_commit_quorum_interface
+  type: bool
+  direction: output
+  description: SSVDAO commitRoot/oracle admin require authorized quorum
+  proof_auxiliary: true
+  proof_auxiliary_reason: Cross-layer peer copy of FRETish atom owned by the sibling
+    layer requirement; kept for symlink/layer symmetry, not a free solver variable
+    on this layer.

@@ -1,0 +1,20 @@
+{
+  "candidate": "C8",
+  "skeptic": "S3",
+  "classification": "intended_design",
+  "severity": null,
+  "confidence": 0.9,
+  "evidence": [
+    "contracts/libraries/storage/SSVStorageStaking.sol:20-21: `uint128 accEthPerShare` is the intentional packed storage type for the global index (scaled by PRECISION)",
+    "contracts/modules/SSVStaking.sol:206 mirrors SPEC/docs formula: accEthPerShare += (unpack(newFees) * 1e18) / totalSupply — floor division is explicit product design (docs/SPEC.md:394-400, 976-982; CLAUDE.md staking rewards)",
+    "No SafeCast on this line by design: domain assumes totalSupply and fee mass keep delta and cumulative index inside uint128; contrast SSVCoreTypes._safeUint64 used where PackedETH/SSV writers must enforce pack bounds",
+    "docs/audit/signal-manual-checklist.md:71 — same site reviewed under narrow-cast signal and closed FP_SAFE: `uint128((newFeesWei*PRECISION)/totalStaked)` floor into acc",
+    "docs/audit/role-amm-defi-audit.md:129-141 and agent-staking-eb.md:62-67 quote the identical _syncFees body; residual called out is totalSupply==0 orphan (SEC-SSV-02 / BUG-6), not uint128 width",
+    "docs/audit/role-protocol-accounting-audit.md:197 — invariant accEthPerShare monotonic; empty supply skips increase — design of the accumulator, not an open cast bug",
+    "Floor settle/claim: pending = bal*(idx-userIdx)/PRECISION; claim truncates to ETH_DEDUCTED_DIGITS — pool-favoring dust is intentional (SPEC forfeited dust discussion; impl orphans sub-precision wei, Info)",
+    "CANDIDATES.md already-known list includes SEC-SSV-02 empty cSSV accEthPerShare skip; dust ultra-low supply is the continuous extension of that empty-liquidity schedule, already in empty_liquidity_reward_time_reviewed obligation coverage",
+    "proof/sweeps/hazard-2026-07/raw/staking-A.json dead_paths: requestUnstake uint192 cast reverts in 0.8; JIT stake does not steal past fees — surrounding staking arithmetic treated as domain-safe"
+  ],
+  "refutation_or_confirm": "REFUTE novelty and Med+ severity. Storing and updating accEthPerShare as uint128 with an explicit cast after floor division is intentional accumulator design (storage layout + 1e18 fixed-point), not a forgotten overflow check. Prior signal and staking audits already examined this line and closed it as domain-safe, while separately filing the real empty-supply behavior as SEC-SSV-02 (Low). Elevating silent cast truncation under pathological 1-wei supply to a new medium freeze finding re-litigates the same empty/dust liquidity design surface without a new fund-loss mechanism: rewards remain pool-capped, index floors against over-claim, and uint128 width is adequate for any MINIMAL-bounded supply. Classification: intended_design (with empty-market residual already known as SEC-SSV-02 class), not real_novel.",
+  "realistic_reachability": "Code path runs on every stake, unstake, claim, syncFees, and cSSV transfer settle — fully reachable. Harmful truncation or `+=` freeze is not reachable under intended operating assumptions (non-dust totalSupply, packed fee bounds, projected ethNetworkFee). Empty/dust market yield quirks are accepted Low design residuals already documented; no separate novel cast exploit is in scope as a product bug."
+}

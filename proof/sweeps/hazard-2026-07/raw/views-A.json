@@ -1,0 +1,85 @@
+{
+  "component": "views / dual-book read paths / liquidator bot surface",
+  "worker_id": "views-A",
+  "files_read": [
+    "contracts/modules/SSVViews.sol",
+    "contracts/SSVNetworkViews.sol",
+    "contracts/interfaces/ISSVViews.sol",
+    "contracts/libraries/ClusterLib.sol",
+    "contracts/libraries/OperatorLib.sol",
+    "contracts/libraries/ProtocolLib.sol",
+    "contracts/libraries/SSVPackedLib.sol",
+    "contracts/libraries/SSVCoreTypes.sol",
+    "contracts/libraries/storage/SSVStorage.sol",
+    "contracts/libraries/storage/SSVStorageProtocol.sol",
+    "contracts/libraries/storage/SSVStorageEB.sol",
+    "contracts/libraries/storage/SSVStorageStaking.sol",
+    "contracts/modules/SSVClusters.sol",
+    "contracts/modules/SSVOperators.sol",
+    "contracts/modules/SSVStaking.sol",
+    "contracts/modules/SSVDAO.sol",
+    "contracts/SSVNetwork.sol"
+  ],
+  "findings": [
+    {
+      "title": "SSV balance/liquidation math overflows uint64 — freezes liquidateSSV, migrate, and SSV views",
+      "mechanism": "contracts/libraries/ClusterLib.sol:22-29 updateBalanceSSV — `(newIndex - cluster.index) * cluster.validatorCount + networkFee` and `networkFeeIndexDelta * validatorCount` are uint64 products that revert on overflow under Solidity 0.8 checked arithmetic. Same pattern in isLiquidatable (lines 50-52): `minimumBlocksBeforeLiquidation * (burnRate + networkFee) * validatorCount` as uint64. SSVViews.isLiquidatableSSV/getBalanceSSV call these; SSVClusters.liquidateSSV and migrateClusterToETH also call updateBalanceSSV before any exit path. With validatorsPerOperatorLimit defaulting to ~3000, a multi-thousand-validator SSV cluster idle for a long fee window can make indexDelta*validatorCount exceed 2^64-1.",
+      "worst_case": "Legacy SSV cluster balance and validators permanently stuck: third-party liquidators revert, owner self-liquidate reverts, migrateClusterToETH reverts, and liquidator bots see isLiquidatableSSV/getBalanceSSV revert (no actionable signal). Bad debt cannot be cleared via SSV book; no withdrawSSV exists.",
+      "severity": "high",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Passive: large validatorCount + high packed fees + long time since last index settlement. No special role required beyond cluster growing under default validatorsPerOperatorLimit. ETH book uses uint128/uint256 in updateBalanceWithEB/isLiquidatableWithEB and is not affected."
+    },
+    {
+      "title": "getBurnRateSSV silently truncates burn rate via uint64 cast — false safety for bots",
+      "mechanism": "contracts/modules/SSVViews.sol:362-363 getBurnRateSSV — `uint128 burnRate = PackedSSV.unwrap(aggregateFee.add(networkFee)) * cluster.validatorCount; return PackedSSVLib.unpack(PackedSSV.wrap(uint64(burnRate)));` Truncates without revert when product > type(uint64).max. Contrast isLiquidatable (ClusterLib:50-52) which multiplies the same factors in uint64 and reverts, or succeeds with the true magnitude when in range.",
+      "worst_case": "Liquidator/monitoring bots that estimate time-to-liquidation as balance/getBurnRateSSV see a much lower burn rate after truncation, delay liquidation, and leave undercollateralized SSV clusters draining longer. Opposite of isLiquidatableSSV (revert or true) — pure view under-reporting creates silent false safety.",
+      "severity": "medium",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Same size/fee regime as the uint64 overflow finding; truncation path is the non-reverting sibling that misleads off-chain automation while on-chain isLiquidatableSSV may still revert."
+    },
+    {
+      "title": "getBurnRate (ETH) ignores cluster.active — reports ongoing burn for liquidated clusters",
+      "mechanism": "contracts/modules/SSVViews.sol:309-338 getBurnRate — after VERSION_ETH hash check, sums operator ethFees * vUnits with no `cluster.active` / validateClusterIsNotLiquidated gate. SSVClusters._executeLiquidation leaves clusterEB.vUnits in place for reactivate and only sets active=false. Meanwhile isLiquidatable (SSVViews:231-232) returns false when !active; getBalance reverts ClusterIsLiquidated.",
+      "worst_case": "Liquidator bots using getBurnRate for risk dashboards or secondary ETA logic treat already-liquidated clusters as still burning at full operator+network rate (vUnits retained). Wastes monitoring/gas chasing non-liquidatable clusters and desynchronizes from isLiquidatable/isLiquidated. Not direct theft, but breaks view_execution_consistency on the liquidator surface.",
+      "severity": "medium",
+      "attacker_capability": "anyone",
+      "composition_notes": "After any liquidate/_liquidateAfterEBUpdateIfNeeded, dual signal: isLiquidatable=false / isLiquidated=true vs getBurnRate>0. reactivate intentionally preserves EB snapshot — view should still not imply live burn while inactive."
+    },
+    {
+      "title": "Three-way burn-rate inclusion mismatch: isLiquidatable (all ops) vs liquidate (ethSnapshot.block!=0) vs getBurnRate (owner!=0)",
+      "mechanism": "contracts/modules/SSVViews.sol:238-241 isLiquidatable adds every operator's ethFee and `(block.number - ethSnapshot.block)*ethFee` with no active-operator gate. contracts/libraries/OperatorLib.sol:251-264 updateClusterOperators (used by liquidate) only adds fee when ethSnapshot.block!=0. contracts/modules/SSVViews.sol:324-328 getBurnRate includes fee when owner!=address(0). removeOperator resets ethFee/block but intentionally leaves owner set and freezes index (_resetOperatorState), so criteria are not equivalent by construction.",
+      "worst_case": "If ethFee is ever non-zero while ethSnapshot.block==0 (invariant break, partial upgrade state, or future code path), views/withdraw over-accrue index via `(block.number - 0)*fee` and overstate burnRate, while liquidate under-counts burnRate and uses frozen index only — isLiquidatable can return true when liquidate reverts ClusterNotLiquidatable (false positive liquidations) or getBurnRate diverges from both. Today removeOperator zeroes fee so practical impact is latent, but liquidator surface has no single inclusion rule.",
+      "severity": "medium",
+      "attacker_capability": "operator_owner",
+      "composition_notes": "withdraw (SSVClusters:223-229) shares the view-style ungated loop; liquidate uses OperatorLib gating. Composition: removeOperator → leave fee/block invariant → isLiquidatable vs liquidate divergence. Also cross-checks getBurnRate owner filter which still counts removed operators (owner retained)."
+    },
+    {
+      "title": "previewClaimableEth overstates claimable vs claimEthRewards; accEthPerShare is stale",
+      "mechanism": "contracts/modules/SSVViews.sol:639-646 previewClaimableEth returns accrued+pending with no ETH_DEDUCTED_DIGITS floor. contracts/modules/SSVStaking.sol:125 claimEthRewards pays `claimable - (claimable % ETH_DEDUCTED_DIGITS)` and may revert NothingToClaim when only dust remains with non-zero cSSV balance. contracts/modules/SSVViews.sol:625-627 accEthPerShare returns stored accumulator only; live index is only in _previewAccEthPerShare used by previewClaimableEth.",
+      "worst_case": "Integrations that trust previewClaimableEth or raw accEthPerShare for routing/claim bots overestimate withdrawable ETH (up to 99999 wei dust, or larger if using stale accEthPerShare before sync). claim reverts or pays less — failed txs / accounting mismatch. Economic loss is dust-scale per claim, but view_execution_consistency is broken on the staking read surface.",
+      "severity": "low",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "stake/requestUnstake/claim sync fees first so mutation catches up; pure view consumers do not. stakingEthPoolBalance view is similarly stored/stale vs getNetworkEarnings live."
+    },
+    {
+      "title": "getClusterAssetType dual-book read omits exclusivity check enforced by validateHashedCluster",
+      "mechanism": "contracts/modules/SSVViews.sol:460-471 getClusterAssetType returns VERSION_ETH if ethClusters[hash]!=0, else VERSION_SSV if clusters[hash]!=0, with no dual-presence check. contracts/libraries/ClusterLib.sol:342-361 getClusterData (used by validateHashedCluster for isLiquidatable/getBalance/liquidate) reverts IncorrectClusterState if both ethClusters and clusters are non-zero.",
+      "worst_case": "If both books ever hold the same cluster hash (migration bug, storage corruption, or future write path), bots using getClusterAssetType route to ETH isLiquidatable/liquidate and hit IncorrectClusterState reverts — false impression of a healthy ETH cluster and failed liquidations. Protocol migration currently deletes SSV after writing ETH in one tx, so this is a consistency footgun more than a live mainnet path.",
+      "severity": "low",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Dead under correct migrateClusterToETH atomicity; becomes live if any path writes ethClusters without delete clusters (or vice versa). Liquidator routing that keys only on getClusterAssetType is brittle vs mutation validation."
+    }
+  ],
+  "dead_paths_considered": [
+    "isLiquidatable vs liquidate with removed operators (fee=0, block=0): index formulas match numerically despite different gates",
+    "Wrong-book calls (isLiquidatable on SSV / isLiquidatableSSV on ETH): validateClusterVersion reverts — fail closed",
+    "getEffectiveBalance on SSV clusters: allowed without VERSION_ETH check but uses same getVUnits fallback; no liquidation decision path",
+    "getOperatorFee DEFAULT_OPERATOR_ETH_FEE projection for SSV-only ops: matches ensureETHDefaults on first ETH use",
+    "Empty active clusters (validatorCount==0): isLiquidatableWithEB returns false; owner can withdraw full balance — not stuck",
+    "Owner self-liquidate bypass of isLiquidatable: intentional; not a view false-negative for third parties",
+    "uint32(block.number) in OperatorLib vs uint64(block.number) in views: diverges only after block > 2^32 (~centuries on Ethereum)",
+    "getOracleWeight ignoring oracleId / frozen supply: minor oracle UX mismatch, not liquidator fund flow",
+    "External whitelisting isWhitelisted in getWhitelistedOperators: can lie/revert in view; registration has separate checks",
+    "deposit into liquidated cluster without getBalance readability: owner can still reactivate/withdraw path with event state; not third-party theft"
+  ]
+}

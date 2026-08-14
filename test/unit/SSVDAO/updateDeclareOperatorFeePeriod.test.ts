@@ -19,6 +19,8 @@ describe("SSVDAO function `updateDeclareOperatorFeePeriod()`", async () => {
 
   const deployDAOFixture = async () => defaultDAOFixture(connection);
 
+  // SYS-REQ-260709-DA01:deadline_arithmetic_faithful:nominal
+  // Review record: proof/reviews/REVIEW-12.yaml (declare/execute fee period stored without width loss)
   it("Updates the declare operator fee period and emits event", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -33,6 +35,8 @@ describe("SSVDAO function `updateDeclareOperatorFeePeriod()`", async () => {
       .withArgs(newPeriod);
   });
 
+  // SYS-REQ-260709-DA01:deadline_arithmetic_faithful:nominal
+  // SYS-REQ-260709-DA01:deadline_arithmetic_faithful:review
   it("Stores the new declare operator fee period in storage", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 

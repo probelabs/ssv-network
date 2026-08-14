@@ -1,0 +1,61 @@
+# SIG-03 callback-without-reentrancy-guard -- Solidity OpenGrep signal rules.
+#
+# Detects external calls to caller-supplied addresses (callbacks) so the
+# reviewer can confirm the surrounding function is guarded by a reentrancy
+# lock (nonReentrant modifier, globalNonReentrant, or a single-shot state-
+# machine transition). The catalog obligation that owns this signal is
+# `callback_sandboxed` (pkg/catalog/data/domain/defi/callback_sandboxed.yaml).
+#
+# What it detects:
+#   A typed interface cast on `msg.sender` (the canonical Dutch-auction /
+#   flash-loan / closer callback shape): `$I(msg.sender).$M(...)`.
+#
+# Heuristic, not a proof (flag-then-review):
+#   OpenGrep 1.22's Solidity parser does not support `pattern-not-inside`
+#   over function declarations reliably enough to suppress hits inside a
+#   `nonReentrant`-guarded function body -- see fixtures/nearmiss_* for the
+#   shapes we have tried. As a result this rule fires on EVERY callback
+#   site and asks the reviewer to confirm the enclosing function's guard.
+#   The match is reported at INFO severity so a guarded site does not
+#   block the audit; the reviewer resolves the obligation by documenting
+#   the guard in force (modifier name + state observable from the callee).
+#
+# Fixtures: data/solidity/fixtures/solidity.callback_without_guard/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.reentrancy.callback-without-guard
+    message: External callback into msg.sender; confirm the enclosing function is nonReentrant-guarded.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.callback_without_guard
+        provider: opengrep
+        tags: [callback_boundary, reentrancy_boundary]
+        obligations: [callback_sandboxed]
+        confidence: medium
+        notes: |
+          Matches the typed interface cast on msg.sender -- the canonical
+          Dutch-auction / flash-loan / closer callback shape. The rule
+          fires on every callback site at INFO severity so the reviewer
+          can confirm the guard in force; a guarded site is not a defect,
+          it is the obligation's evidence of conformance.
+
+          Why we do not structurally suppress the guarded shape:
+          OpenGrep 1.22's Solidity parser does not match
+          `pattern-not-inside: function $F(...) nonReentrant { ... }`
+          (verified at authoring time -- see fixtures/nearmiss_*). The
+          flag-then-review tradeoff keeps the rule honest about its
+          precision rather than silently over-matching and then filtering
+          the safe shape on a broken guard.
+
+          Out of scope (deliberate):
+          - Untyped callbacks via `msg.sender.call(abi.encodeWithSelector(...))`
+            where the literal method name is not visible -- covered by the
+            sibling `solidity.low_level_call` rule which already reports
+            every `.call(...)` site.
+          - Callbacks on addresses other than msg.sender (function
+            parameters, storage slots) -- a precise generic bare-call rule is
+            not shipped because Solidity syntax cannot distinguish those
+            boundaries from ordinary library and inherited calls.
+    pattern: $I(msg.sender).$METHOD(...)

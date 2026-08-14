@@ -5,6 +5,7 @@
  * approvalBeginTime > UPGRADE_TIMESTAMP (incomplete legacy guard).
  * Also: execute skips FeeExceedsIncreaseLimit that declare enforces.
  */
+// Reproduces: SEC-SSV-01
 import { expect } from "chai";
 import type { NetworkConnection } from "hardhat/types/network";
 import { ssvOperatorsHarnessFixture } from "../../setup/fixtures.ts";

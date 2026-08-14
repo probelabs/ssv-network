@@ -1,0 +1,15 @@
+id: V-CRX1-CORELIB-TRANSFER
+title: CoreLib checked ETH/ERC20 transfers and call success
+priority: P0
+status: closed-null
+related_obligation_classes:
+    - reentrancy_protected
+    - erc20_value_conserved
+    - eth_value_handled
+    - low_level_call_checked
+close_note: 'Code-grounded hunt of contracts/libraries/CoreLib.sol transferBalance/transferTokenBalance: ETH uses payable.call with success check reverting ETHTransferFailed; ERC20 checks bool return reverting TokenTransferFailed; no unchecked blocks; isContract assembly only for extcodesize. Callers (SSVStaking claim, operators/clusters withdraw) wrap with nonReentrant. Witnesses reentrancy tests on operators/staking and packedLib. No NEW Med+; closed-null.'
+campaign_log:
+    - at: "2026-07-21T20:07:23Z"
+      status: closed-null
+      note: 'Code-grounded hunt of contracts/libraries/CoreLib.sol transferBalance/transferTokenBalance: ETH uses payable.call with success check reverting ETHTransferFailed; ERC20 checks bool return reverting TokenTransferFailed; no unchecked blocks; isContract assembly only for extcodesize. Callers (SSVStaking claim, operators/clusters withdraw) wrap with nonReentrant. Witnesses reentrancy tests on operators/staking and packedLib. No NEW Med+; closed-null.'
+      actor: agent

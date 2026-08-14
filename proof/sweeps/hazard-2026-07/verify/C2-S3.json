@@ -1,0 +1,22 @@
+{
+  "candidate": "C2",
+  "skeptic": "S3",
+  "classification": "intended_design",
+  "severity": null,
+  "confidence": 0.96,
+  "evidence": [
+    "OperatorLib.ensureETHDefaults (contracts/libraries/OperatorLib.sol:125-136): gate is ethSnapshot.block==0 only; sets ethSnapshot.block=block.number and ethSnapshot.balance=0; assigns ethFee=pack(DEFAULT_OPERATOR_ETH_FEE) iff ethFee==0 && SSV fee!=0; emits OperatorFeeExecuted(owner, id, block.number, DEFAULT); explicit no-revert to avoid blocking migration",
+    "DEFAULT_OPERATOR_ETH_FEE = 1778_800_000 wei (SSVCoreTypes.sol:15) — protocol constant, not operator-supplied; not max fee and not unbounded",
+    "docs/SPEC.md §1 Operator Fee Transition (262-284) and FAQ (98-99): legacy paid SSV ops get DEFAULT on first ETH interaction; free SSV (fee=0) stay ethFee=0; same call-site list as code",
+    "docs/FLOWS.md §4.3 declare / §4.5 reduce: document ensureETHDefaults as deliberate pre-step; reduce can immediately cut DEFAULT (incl. to 0 after init); declare/execute remain for increases under windows + caps",
+    "Call sites first-ETH only: OperatorLib.updateClusterOperatorsOnRegistration (~183), updateClusterOperatorsMigration (~370-372), SSVOperators.declareOperatorFee when ethSnapshot.block==0 (118-120), reduceOperatorFee when ethSnapshot.block==0 (202-204)",
+    "Post-seed operator fee changes still constrained: declareOperatorFee enforces FeeTooLow/FeeTooHigh, SameFeeChangeNotAllowed, FeeIncreaseNotAllowed (zero→nonzero pure), operatorMaxFeeIncrease, and declare+execute periods (SSVOperators.sol:110-177); ensureETHDefaults does not skip those for operator-chosen fees",
+    "Without a seed, increase math from ethFee=0: maxAllowedFee=(0*(BPS+inc)+BPS-1)/BPS=0 so any nonzero declare would FeeExceedsIncreaseLimit — DEFAULT seed is the required baseline for the increase-limit system after migration",
+    "Cluster exposure is opt-in: SSV clusters keep SSV fees until owner migrateClusterToETH; ETH register/bulkRegister are cluster-owner actions; free operators remain free; operators can reduce immediately after seed",
+    "Tests/invariants treat seed as correct: migrateClusterToETH.test.ts OperatorFeeExecuted(DEFAULT) on first ETH path; e2e ensureETHDefaults suites; echidna asserts ethFee==DEFAULT after first ETH — not a bug invariant",
+    "Not SEC-SSV-01: that is pre-upgrade declare packed as ethFee without increase recheck; C2 is the documented DEFAULT onboarding path that 01 is measured against",
+    "Adversarial residual only: seed does not re-check min/maxOperatorEthFee at assign time — if DAO set operatorMaxFee < DEFAULT, seed could exceed max; current planned/mainnet bands keep DEFAULT within [min,max]; residual is config hygiene, not fee-window bypass"
+  ],
+  "refutation_or_confirm": "REFUTE as vulnerability. Claim is mechanically accurate (DEFAULT applied without declare/execute window or operatorMaxFeeIncrease) but that path is specified protocol onboarding for legacy paid operators, not a governance or operator privilege bypass. Fee windows and increase limits exist to constrain operator-chosen ETH fee *changes* after an ETH baseline exists; a fixed, within-band constant is installed once so clusters can migrate/register without every legacy op completing a declaration. Operators cannot set arbitrary above-DEFAULT fees via ensureETHDefaults; increases still go through declare+caps; reductions are immediate by design. Classify intended_design, severity null.",
+  "realistic_reachability": "Fully reachable and expected in production: migrateClusterToETH or ETH registerValidator/bulkRegisterValidator involving any legacy paid operator (SSV fee>0, ethSnapshot.block==0) seeds ethFee=DEFAULT immediately; operator declare/reduce also seed when ethSnapshot.block==0. Reachability is the migration design, not an exploit surface."
+}

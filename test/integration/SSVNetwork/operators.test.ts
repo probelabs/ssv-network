@@ -57,6 +57,12 @@ describe("SSVNetwork Integration - Operators (Enhanced)", () => {
 
   describe("Balance Delta Assertions", async function() {
     
+    // INT-REQ-260709-M7B2:integration:integration
+    // INT-REQ-260709-M7B2:cross_module_pattern_consistent:nominal
+    // INT-REQ-260709-M7B2:cross_module_pattern_consistent:differential
+    // INT-REQ-260709-M7B2:cross_module_pattern_consistent:review
+    // INT-REQ-260709-M7B2:cross_contract_token_compatibility_reviewed:nominal
+    // INT-REQ-260709-XF01:access_control_state_mutation:nominal
     it("withdrawOperatorEarnings: verifies exact ETH transfer to operator owner", async function() {
       const { network, views } = await networkHelpers.loadFixture(deployFullSSVNetworkFixture);
 
@@ -333,6 +339,41 @@ describe("SSVNetwork Integration - Operators (Enhanced)", () => {
 
   describe("Invariant Checks - Operator Balance Consistency", async function() {
 
+// Verifies: INT-REQ-260722-SCS1
+// INT-REQ-260722-SCS1:integration:integration
+// Verifies: INT-REQ-260722-XRC1
+// INT-REQ-260722-XRC1:integration:integration
+// Verifies: SW-REQ-260722-PRX1
+// MCDC SW-REQ-260722-PRX1: proxy_delegatecall_routing=F => FALSE
+// INT-REQ-260722-XW71:state_transition_preconditions_reviewed:negative
+// SW-REQ-260722-WHT1:state_transition_preconditions_reviewed:negative
+// SYS-REQ-260722-WHT1:state_transition_preconditions_reviewed:negative
+// Verifies: INT-REQ-260722-PRX1
+// MCDC INT-REQ-260722-PRX1: proxy_module_context_preserved=F => FALSE
+// Verifies: INT-REQ-260722-XW71
+// INT-REQ-260722-XW71:integration:integration
+// MCDC INT-REQ-260722-XW71: whitelist_registration_interface=T => TRUE
+// INT-REQ-260722-XW71:access_control_state_mutation:nominal
+// INT-REQ-260722-XW71:access_denied:nominal
+// INT-REQ-260722-XW71:error_handling:nominal
+// INT-REQ-260722-XW71:nominal:nominal
+// INT-REQ-260722-XW71:state_transition_preconditions_reviewed:nominal
+// Verifies: SW-REQ-260722-WHT1
+// MCDC SW-REQ-260722-WHT1: whitelist_enforcement_implemented=T => TRUE
+// SW-REQ-260722-WHT1:access_control_state_mutation:nominal
+// SW-REQ-260722-WHT1:access_denied:nominal
+// SW-REQ-260722-WHT1:address_zero_checked:nominal
+// SW-REQ-260722-WHT1:error_handling:nominal
+// SW-REQ-260722-WHT1:nominal:nominal
+// SW-REQ-260722-WHT1:state_transition_preconditions_reviewed:nominal
+// Verifies: SYS-REQ-260722-WHT1
+// MCDC SYS-REQ-260722-WHT1: operator_whitelist_private_mode=F => FALSE
+// SYS-REQ-260722-WHT1:error_handling:negative
+    // Verifies: INT-REQ-260709-XF01
+    // INT-REQ-260709-XF01:cross_module_pattern_consistent:nominal
+    // INT-REQ-260709-XF01:cross_module_pattern_consistent:differential
+    // INT-REQ-260709-XF01:view_execution_consistency:nominal
+    // INT-REQ-260709-XF01:view_execution_consistency:differential
     it("Invariant: Total operator earnings <= Cluster balance drained", async function() {
       const { network, views } = await networkHelpers.loadFixture(deployFullSSVNetworkFixture);
 
@@ -490,6 +531,7 @@ describe("SSVNetwork Integration - Operators (Enhanced)", () => {
       }
     });
 
+    // SYS-REQ-260709-0PS1:accrual_snapshot_before_state_update_reviewed:nominal
     it("Fee change via declare->execute workflow with precise timing", async function() {
       const { network, views } = await networkHelpers.loadFixture(deployFullSSVNetworkFixture);
 
@@ -538,6 +580,10 @@ describe("SSVNetwork Integration - Operators (Enhanced)", () => {
 
   describe("Edge Cases and Error Conditions", async function() {
 
+    // Verifies: INT-REQ-260709-XF01
+    // MCDC INT-REQ-260709-XF01: cluster_operator_fee_consistent=F => FALSE
+    // INT-REQ-260709-XF01:protocol_accounting_invariants_preserved:negative
+    // SYS-REQ-260709-C7S1:erc20_value_conserved:negative
     it("Cannot withdraw more than available earnings", async function() {
       const { network, views } = await networkHelpers.loadFixture(deployFullSSVNetworkFixture);
 

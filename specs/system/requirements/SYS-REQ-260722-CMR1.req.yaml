@@ -1,0 +1,351 @@
+id: SYS-REQ-260722-CMR1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the ssv_network shall always satisfy eth_rewards_claim_settled
+description: claimEthRewards, syncFees, and onCSSVTransfer must settle pending ETH rewards pro-rata from the accumulator so transfers and claims cannot double-pay or skip owed rewards.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+component: staking
+rationale: 'Product surface: claimEthRewards + syncFees + onCSSVTransfer settle. (ID remapped from CLM1: L forbidden in hash alphabet.)'
+tags:
+    - ssv
+    - staking
+    - rewards
+variables:
+    - eth_rewards_claim_settled
+traces:
+    satisfies:
+        - STK-REQ-260722-STK1
+    verified_by:
+        - test/unit/SSVStaking/reentrancy.test.ts
+        - test/unit/SSVStaking/stake.test.ts
+    implemented_by:
+        - contracts/modules/SSVStaking.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:25.159543026Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:4fea034a7f7d0fc35dcbe72cfeeb05b9c5107567d59cecee65587ec4dd7b8d3a
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:14b3ce66b857bb1a42b2aec22019cc2354043a4c1eecbe7e919ed303bf3f25ae
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:26:08Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:05Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - accounting_input_verified
+    - accrual_snapshot_before_state_update_reviewed
+    - boundary
+    - derived_state_consistency
+    - empty_liquidity_reward_time_reviewed
+    - erc20_value_conserved
+    - error_handling
+    - eth_value_handled
+    - fixed_point_rounding_reviewed
+    - low_level_call_checked
+    - nominal
+    - overflow_safety
+    - protocol_accounting_invariants_preserved
+    - reentrancy_protected
+    - reward_schedule_liveness_reviewed
+    - shared_pool_liability_fully_backed
+obligation_suppressions:
+    - id: accounting_delta_safe
+      reason: Fee sync uses PackedETH index deltas with explicit guards not balanceAfter-balanceBefore around untrusted external calls.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:35Z"
+      framework_refs:
+        - CWE CWE-191,CWE-682
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserves on claim path; pro-rata ETH rewards are not token0/token1 oriented.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:32Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: bridge_settlement_liveness_reviewed
+      reason: Reward claim is single-chain ETH transfer; no cross-chain bridge message settlement on CMR1.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:31Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cert_chain_validated
+      reason: No TLS certificate verification on-chain for claim/sync settle paths.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:33Z"
+      framework_refs:
+        - CWE CWE-295,CWE-296,CWE-297
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-23,SC-17
+        - OWASP-ASVS-v4 V9.2.1,V9.2.4
+    - id: cross_chain_oracle_freshness_reviewed
+      reason: Reward settle does not consume cross-chain oracles; fee deltas use on-chain networkTotalEarnings only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:36Z"
+      framework_refs:
+        - CWE CWE-345,CWE-367
+    - id: derivative_mint_requires_backing
+      reason: Claim/sync/transfer settle do not mint cSSV; derivative mint backing is owned by STA1 stake path not CMR1.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:34Z"
+      framework_refs:
+        - CWE CWE-682,CWE-841
+    - id: epoch_vesting_jit_resistant
+      reason: Rewards use continuous accEthPerShare not ERC4626 epochRewardsLocked; mid-epoch JIT deposit extraction class does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:32Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: erc4626_rounding_inflation_reviewed
+      reason: Reward settlement is not ERC4626 convertToShares; fixed_point_rounding_reviewed owns accEthPerShare dust rules.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:33Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: external_call_failure_observable
+      reason: ETH send failure reverts via CoreLib checked transfer; separate observability class beyond low_level_call_checked is not needed.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:36Z"
+      framework_refs:
+        - CWE CWE-754
+        - NIST-800-53 SI-11
+        - OWASP-ASVS-v4 V7.4.1
+    - id: fill_charge_net_consistent
+      reason: claimEthRewards pays stored accrued after pool debit, not fee-after-consume limit-order fill residual charges.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:32Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: flash_loan_callback_atomic
+      reason: Claim/sync/transfer settle has no flash-loan callback; ordinary ETH send and cSSV transfer hooks only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:32Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: freeze_check_all_exit_paths
+      reason: Protocol has no account freeze registry on claim exits; freeze_check_all_exit_paths does not apply to open claimEthRewards.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:35Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: idempotency
+      reason: Repeated claim after zero accrued is intentional no-op settle; not a duplicate-submit payment system requiring idempotency keys.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:36Z"
+    - id: iv_uniqueness
+      reason: No encryption IV/nonce generation on claimEthRewards or fee sync; crypto IV class does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:33Z"
+      framework_refs:
+        - CWE CWE-329,CWE-323
+        - FIPS-140-3 §7.4 IV Uniqueness
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.1,V6.2.2
+    - id: limit_order_match_in_out_consistent
+      reason: No order-book match engine on claim/sync; exact-in/out fill consistency is out of scope for reward settlement.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:31Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: pause_lifecycle_safe
+      reason: CMR1 has no pause switch on claim; no emergency-stop lifecycle for reward settlement.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:34Z"
+      framework_refs:
+        - CWE CWE-284,CWE-682
+    - id: sanctions_list_coverage_complete
+      reason: No sanctions oracle freezes claimEthRewards or onCSSVTransfer; sanctions coverage out of scope for CMR1.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:33Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: slippage_protection_reviewed
+      reason: claimEthRewards pays fixed accrued wei from accumulator; no pool price quote or minOut slippage on reward claim path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:30Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-840
+    - id: state_transition_preconditions_reviewed
+      reason: Claim and settle are not multi-state machine transitions with companion grace fields; cooldown/pending-request preconditions live on STA1.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:34Z"
+      framework_refs:
+        - CWE CWE-841,CWE-840,CWE-665
+    - id: sticky_state_cleared_on_empty_transition
+      reason: Settle leaves intentional userIndex dust after zero claim; not sticky EB residual that injects unbacked liability on revive.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:35Z"
+      framework_refs:
+        - CWE CWE-841,CWE-665,CWE-682
+    - id: swap_slippage_bounds_reviewed
+      reason: No swap/reinvest path on claim/sync/onCSSVTransfer; rewards settle from accEthPerShare without AMM minOut.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:31Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: onCSSVTransfer callable by non-cSSV token or claim mutates another users accrued ledger, stealing pending ETH rewards.
+      severity: high
+    - class: accounting_input_verified
+      worst_case: claim or fee sync accepts caller-supplied reward amounts instead of on-chain accEthPerShare and networkTotalEarnings, enabling over-claim.
+      severity: medium
+    - class: accrual_snapshot_before_state_update_reviewed
+      worst_case: Updating cSSV balances or accEthPerShare before settling userIndex lets transfers skip owed rewards or double-credit receivers.
+      severity: high
+    - class: boundary
+      worst_case: Zero-accrued claim or empty-supply sync edges orphan fees or no-op incorrectly without defined empty-liquidity behavior.
+      severity: medium
+    - class: derived_state_consistency
+      worst_case: userIndex or accEthPerShare lag cSSV balance changes on transfer so senders or receivers steal or dilute pro-rata ETH rewards.
+      severity: high
+    - class: empty_liquidity_reward_time_reviewed
+      worst_case: When cSSV totalSupply is zero, fee deltas skip accEthPerShare and orphan ETH into pool watermark with no claim path (SEC-SSV-02 residual).
+      severity: medium
+    - class: erc20_value_conserved
+      worst_case: onCSSVTransfer settle path paired with failed cSSV balance update could strand rewards or allow double settlement on transfer.
+      severity: medium
+    - class: error_handling
+      worst_case: Failed ETH send on claim leaves rewards marked paid while ETH remains or reverts inconsistently desyncing custody.
+      severity: medium
+    - class: eth_value_handled
+      worst_case: claimEthRewards sends ETH without debiting stakingEthPoolBalance first or fails open so claimants double-pay or strand protocol reward ETH.
+      severity: high
+    - class: fixed_point_rounding_reviewed
+      worst_case: Wrong floor/ceil on accEthPerShare or claim packing leaks protocol ETH dust to claimants or permanently locks unpaid reward dust.
+      severity: medium
+    - class: low_level_call_checked
+      worst_case: Ignoring ETH call failure on claim payout marks rewards claimed while ETH remains, desyncing accrued ledger from custody.
+      severity: medium
+    - class: nominal
+      worst_case: claimEthRewards happy path fails to pay correct pro-rata ETH so stakers cannot realize owed rewards.
+      severity: medium
+    - class: overflow_safety
+      worst_case: accEthPerShare or pending reward multiplication wraps and under or over-pays claimants from the shared ETH reward pool.
+      severity: medium
+    - class: protocol_accounting_invariants_preserved
+      worst_case: claim/sync/transfer settle breaks accEthPerShare vs stakingEthPoolBalance vs user accrued partition so one staker drains others rewards.
+      severity: high
+    - class: reentrancy_protected
+      worst_case: Reentering claimEthRewards or onCSSVTransfer mid-ETH-send double-claims shared rewards or desyncs userIndex before balance updates complete.
+      severity: high
+    - class: reward_schedule_liveness_reviewed
+      worst_case: Broken zero-staker or dust schedule rules permanently strand network fee emissions or freeze claim liveness for later stakers.
+      severity: medium
+    - class: shared_pool_liability_fully_backed
+      worst_case: Sum of accrued ETH liabilities exceeds stakingEthPoolBalance so claimEthRewards drains other stakers or protocol ETH custody.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:46:36Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - error_handling
+            - boundary
+        - category: property
+          disposition: reviewed
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+        - category: domain
+          disposition: reviewed
+          applied:
+            - eth_value_handled
+            - reentrancy_protected
+            - protocol_accounting_invariants_preserved
+            - fixed_point_rounding_reviewed
+            - accrual_snapshot_before_state_update_reviewed
+            - access_control_state_mutation
+            - reward_schedule_liveness_reviewed
+            - empty_liquidity_reward_time_reviewed
+            - accounting_input_verified
+            - shared_pool_liability_fully_backed
+            - derived_state_consistency
+            - low_level_call_checked
+            - erc20_value_conserved
+          suppressed:
+            - slippage_protection_reviewed
+            - swap_slippage_bounds_reviewed
+            - bridge_settlement_liveness_reviewed
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - epoch_vesting_jit_resistant
+            - flash_loan_callback_atomic
+            - amm_reserve_orientation_reviewed
+            - sanctions_list_coverage_complete
+            - cert_chain_validated
+            - iv_uniqueness
+            - erc4626_rounding_inflation_reviewed
+            - pause_lifecycle_safe
+            - derivative_mint_requires_backing
+            - state_transition_preconditions_reviewed
+            - sticky_state_cleared_on_empty_transition
+            - accounting_delta_safe
+            - freeze_check_all_exit_paths
+            - idempotency
+            - external_call_failure_observable
+            - cross_chain_oracle_freshness_reviewed
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:26:34Z"
+          from: draft
+          to: review
+          reason: '[ONBOARD-260722] ONBOARD breadth: product-surface SYS requirements ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

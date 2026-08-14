@@ -1,0 +1,135 @@
+# Balance-delta safety -- OpenGrep signal rules for the Reserve Protocol
+# "balanceOf before / external call / balanceOf after / subtract" anti-pattern
+# family and the related ERC4626 "credit-then-measure" anti-pattern.
+#
+# Both shapes share catalog obligation `accounting_delta_safe`
+# (pkg/catalog/data/domain/defi/accounting_delta_safe.yaml): every balance
+# delta computed by subtraction shall be saturating or explicitly guarded so
+# it cannot underflow when the callee moves tokens between the two reads or
+# when the asset is fee-on-transfer / rebasing.
+#
+# SIG-01 (unsafe-balance-delta) detects the raw subtraction shape; it is
+# intentionally loose -- opengrep has no interprocedural taint, so the rule
+# anchors on (a) a `balanceOf(...)` read inside the same function and
+# (b) a subtraction assignment in the same scope, then suppresses the
+# saturating ternary forms the safe pattern documents. The reviewer
+# adjudicates each hit.
+#
+# SIG-09 (unchecked-subtraction-after-deposit) detects the ERC4626
+# "credit then measure" anti-pattern where `totalDeposited += assets` uses
+# the requested amount and `balanceOf(this) - totalDeposited` later
+# underflows when the actual received amount (fee-on-transfer) is less.
+# Anchored on the smoking gun: a subtraction of a `total*|deposited|principal|credited`
+# accumulator from a `balanceOf(...)` read, suppressed by ternary guards.
+#
+# The `safe-balance-delta` INFO rule records the inverse shape
+# (saturating ternary) for cross-reference so a reviewer can confirm the
+# codebase knows the pattern and any unsaturated sibling is an oversight.
+#
+# Fixtures: data/solidity/fixtures/<signal_id>/{positive,negative}/ --
+# validated by `proof signals validate --signal <id> --strict`. The
+# fixture directory is overridden via `metadata.proof.fixtures` to drop
+# the dotted signal-id prefix and keep the paths the spec/explainer use
+# (`unsafe_balance_delta/`, `safe_balance_delta/`,
+# `unchecked_subtraction_after_deposit/`).
+rules:
+  - id: solidity.accounting.unsafe-balance-delta
+    message: >-
+      Raw subtraction of balanceOf reads without saturating arithmetic. If a
+      callback / fee-on-transfer / rebasing asset can reduce the balance
+      between the two reads, the subtraction underflows. Use a ternary
+      (balAfter > balBefore ? balAfter - balBefore : 0) or an explicit
+      require(balAfter >= balBefore) before subtracting.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.accounting.unsafe_balance_delta
+        provider: opengrep
+        fixtures: fixtures/unsafe_balance_delta
+        tags: [token_accounting, unchecked_arithmetic, callback_boundary]
+        obligations: [accounting_delta_safe]
+        confidence: low
+        notes: |
+          Heuristic: matches a subtraction assignment `$D = $A - $B` (or the
+          inline `balanceOf(...) - $X` forms) anchored inside a function that
+          also reads `$TOK.balanceOf(...)`. The saturating ternary forms are
+          excluded via pattern-not. opengrep has no interprocedural taint, so
+          the same-function anchor is structural; each hit must be adjudicated
+          for whether the subtraction operands can really diverge.
+    patterns:
+      - pattern-either:
+          - pattern: '$D = $T.balanceOf($A) - $X'
+          - pattern: '$D = $X - $T.balanceOf($A)'
+          - pattern: '$D = $A - $B'
+      - pattern-inside: |
+          function $F(...) {
+            ...
+            $TYPE $BEFORE = $TOK.balanceOf(...);
+            ...
+          }
+      - pattern-not: '$D = $COND ? $X - $Y : $Z'
+
+  - id: solidity.accounting.safe-balance-delta
+    message: >-
+      Saturating balance-delta subtraction (ternary guarded). Cross-reference:
+      a codebase that uses this form and ALSO has unsaturated siblings has an
+      oversight -- every balanceOf-pair subtraction site should follow this
+      shape or require an explicit bound.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.accounting.safe_balance_delta
+        provider: opengrep
+        fixtures: fixtures/safe_balance_delta
+        tags: [token_accounting, unchecked_arithmetic]
+        obligations: [accounting_delta_safe]
+        confidence: high
+        notes: |
+          Records the canonical safe shape (`$A > $B ? $A - $B : 0` and the
+          `>=` variant). Cross-reference with unsafe_balance_delta signals --
+          if a module uses both, the unsaturated sites are the candidates.
+    pattern-either:
+      - pattern: '$D = $A > $B ? $A - $B : $Z'
+      - pattern: '$D = $A >= $B ? $A - $B : $Z'
+      - pattern: 'return $A > $B ? $A - $B : $Z;'
+      - pattern: 'return $A >= $B ? $A - $B : $Z;'
+
+  - id: solidity.accounting.unchecked-subtraction-after-deposit
+    message: >-
+      Subtraction of a credited accumulator (totalDeposited / principal /
+      credited) from balanceOf(this) without saturating arithmetic. If the
+      asset is fee-on-transfer or rebasing, the actual received amount is
+      less than the credited (requested) amount and the subtraction
+      underflows -- brick-on-first-deposit for non-standard ERC20s. Credit
+      the measured (post-transfer) delta, not the requested amount, or
+      guard the subtraction with a saturating ternary.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.accounting.unchecked_subtraction_after_deposit
+        provider: opengrep
+        fixtures: fixtures/unchecked_subtraction_after_deposit
+        tags: [token_accounting, unchecked_arithmetic, erc4626_vault]
+        obligations: [accounting_delta_safe]
+        confidence: low
+        notes: |
+          Smoking gun: `balanceOf(this) - $TOTAL` where $TOTAL is a credited
+          accumulator (totalDeposited, totalAssetsDeposited, principalCredited,
+          ...). The metavariable-regex on $TOTAL pins the deposit-side naming
+          so unrelated balanceOf subtractions (e.g. `balanceOf - lastPrice`)
+          don't fire. Saturating ternary forms are excluded via pattern-not;
+          opengrep has no interprocedural taint, so the rule does not try to
+          link the `+=` credit site to the subtraction site -- each hit is
+          adjudicated for whether the accumulator can really exceed the
+          balance.
+    patterns:
+      - pattern-either:
+          - pattern: 'return $T.balanceOf($A) - $TOTAL;'
+          - pattern: '$D = $T.balanceOf($A) - $TOTAL;'
+      - metavariable-regex:
+          metavariable: $TOTAL
+          regex: '(?i).*(total|deposited|principal|credited).*'
+      - pattern-not: '$D = $COND ? $X - $Y : $Z'

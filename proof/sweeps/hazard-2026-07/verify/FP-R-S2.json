@@ -1,0 +1,21 @@
+{
+  "candidate": "FP-R",
+  "skeptic": "S2",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.97,
+  "evidence": [
+    "contracts/libraries/OperatorLib.sol:180-222 updateClusterOperatorsOnRegistration — precise order for each operatorId: (1) storage ref operatorSt; (2) ensureOperatorExist; (3) ensureETHDefaults(operatorSt) mutates storage if needed; (4) `Operator memory operator = operatorSt` copy; (5) whitelist checks including external isWhitelisted; (6) updateSnapshot(operator, operatorId) on MEMORY; (7) ethValidatorCount += delta on MEMORY; (8) `s.operators[operatorId] = operator` full struct writeback",
+    "The claimed double-pay gadget is exactly stale-memory writeback: if between steps (4) and (8) a nested removeOperator/withdraw zeroed storage.ethSnapshot.balance and paid ETH, step (8) would restore pre-callback balance from memory — classic CEI/TOCTOU pattern IF the external call were a mutating CALL",
+    "But step (5) cannot complete a nested payout: isWhitelisted is interface-view → STATICCALL; nested removeOperator does _resetOperatorState + transfer after reading balance into locals — all SSTOREs/value-CALLs revert under STATIC before any ETH leaves and before any successful return to the outer frame",
+    "Even hypothetically if withdraw only transferred without clearing storage, writeback would still not double-pay beyond true balance — the actual claim needs successful clear+pay then restore; STATICCALL blocks the clear+pay half",
+    "removeOperator CEI (SSVOperators.sol:72-104): reads balances into locals, _resetOperatorState (zeros operator), deletes auxiliary maps, THEN transfers. Under a real CALL this would be CEI-safe against same-function reentry AND nonReentrant; under STATICCALL it never reaches transfer",
+    "OperatorLib.sol:202 short-circuit: if operatorsWhitelist[op] == msg.sender, isWhitelisted is never invoked — so the whitelist-contract callback path only runs when the registrant is NOT the whitelist address itself. Attacker-as-owner must be the whitelisting contract answering for a third-party registrant; still STATICCALL-sandboxed",
+    "ensureETHDefaults runs on storage BEFORE the memory copy (L183-184) — any first-ETH fee seed is already committed; a failed static reentry cannot leave half-seeded fee state from the callback (callback cannot SSTORE)",
+    "Post-callback updateSnapshot on memory uses operator.ethSnapshot from the pre-callback copy and current block; writeback is the single source of truth for that registration step — no second independent balance credit from the callback path",
+    "docs/audit/agent-clusters-operators.md:68-69 notes memory write-back after ensureETHDefaults was already fixed for a prior issue (copy taken after storage init) — authors were aware of writeback hazards and still classified whitelist reentrancy as staticcall-safe",
+    "Shared reentrancy mutex (SSVStorageReentrancy) is indeed not set by registerValidator — S2 does not dispute that structural observation — but it is not the protecting mechanism on this edge; opcode-level STATIC is"
+  ],
+  "refutation_or_confirm": "Memory-writeback analysis confirms the *shape* of a dangerous pattern: Operator is snapshotted to memory, an external call sits in the middle, then the full struct is written back. Under a normal CALL, that would be a credible CRITICAL double-pay if the callback could drain and zero ethSnapshot.balance. Under the real code, the middle call is STATICCALL to a view interface, so the callback cannot alter SSV storage or transfer value. Therefore the writeback only commits the legitimate registration mutation (validatorCount / index / fee accrual on the same memory image), never a resurrected balance after a successful nested remove/withdraw. The claim confuses a latent CEI smell (unguarded register + memory copy) with an instantiated exploit; without a state-mutating callback the smell is not a bug. Classification: false_positive.",
+  "realistic_reachability": "Source-level TOCTOU window exists only as dead code relative to EVM semantics: no successful path reaches 'pay once in callback + writeback restore + pay again'. Fuzzing or mainnet operators setting malicious whitelisting contracts can DoS their own private registration (revert/gas) but cannot double-withdraw operator ETH via this writeback."
+}

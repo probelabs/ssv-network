@@ -1,0 +1,79 @@
+# SIG-13 stale-derived-state -- Solidity INFO-severity review-prompt rule.
+#
+# What it detects: every write to a storage variable whose name matches
+# the derived-value vocabulary (weight, totalWeights, rate, index, accrued,
+# eligible) so the reviewer can enumerate every source-value mutation path
+# and confirm the derived value is recomputed or invalidated on each.
+#
+# This is the structural shape behind the prior-audit findings:
+#   - _totalweights mis-updated in merge (source weights merged but the
+#     derived total not reconciled)
+#   - loan.weight never updated after origination
+#   - _recordDepositOnManagedNft skipped in _claimRebase so the derived
+#     balance drifts from the source deposit state
+#
+# The catalog obligation that owns this signal is `derived_state_consistency`
+# (pkg/catalog/data/domain/defi/derived_state_consistency.yaml).
+#
+# Heuristic, not a proof (flag-then-review):
+#   OpenGrep cannot do cross-function mutation-order analysis -- it cannot
+#   see "function B mutates the source value but does not recompute the
+#   derived value." The rule therefore fires on every write to a name that
+#   matches the derived-value vocabulary and asks the reviewer to confirm
+#   every source-value mutation path also updates or invalidates the
+#   derived value.
+#
+# Why pattern-regex (not pattern-either over structural patterns):
+#   OpenGrep 1.22's Solidity parser does not unify a metavariable against
+#   the LHS identifier of a `mapping[k] = v` shape and the named property
+#   `$OBJ.$PROP = $V` shape in a single rule (verified at authoring time).
+#   Using pattern-regex with a backreference over the identifier (the
+#   canonical `name =` / `name [` shapes) catches both forms in one rule
+#   and is the same trick the accumulation_safety pack uses for the
+#   `x = x + v` self-add shape.
+#
+# Fixtures: data/solidity/fixtures/solidity.state.stale_derived_state/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.state.stale-derived-state
+    message: >-
+      Write to a derived value (weight / totalWeights / rate / index /
+      accrued / eligible) -- reviewer confirms every source-value mutation
+      path also recomputes or invalidates this derived value.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.state.stale_derived_state
+        provider: opengrep
+        tags: [derived_state, token_accounting, rate_math]
+        obligations: [derived_state_consistency]
+        confidence: low
+        notes: |
+          INFO-severity review-prompt worklist (SIG-13). Fires on every
+          write to a storage variable whose name matches the derived-value
+          vocabulary. The reviewer resolves the obligation by:
+          (a) identifying the source value(s) the derived value is
+              computed from,
+          (b) enumerating every mutation path for those source values,
+          (c) confirming each mutation path also recomputes or
+              invalidates the derived value, OR documenting that the
+              derived value is lazily recomputed on read and the lazy
+              window is bounded.
+
+          Out of scope (deliberate):
+          - Plain user-credit accumulators (e.g. `userBalances[to] += amount`)
+            -- those are value-flow writes, covered by accounting_delta_safe
+            and the erc20-value-flow security rules. The vocabulary regex
+            excludes names that don't suggest derivation.
+          - Function-local temporary variables (the regex matches any
+            `weight[X] =` / `rate =` shape regardless of storage vs
+            memory; the reviewer adjudicates whether the write is
+            storage-persistent).
+
+          The derived-value vocabulary is anchored on names seen in the
+          prior-audit findings (weight, totalWeights, rate, index,
+          accrued, eligible). The regex allows these as either the
+          property name (rate = x) or the mapping key (weights[tokenId]
+          = x).
+    pattern-regex: '(?i)\b(\w*[Ww]eight[s]?|total[Ww]eight[s]?|total_weights?|\w*[Rr]ate|\w*[Ii]ndex|\w*[Aa]ccrued|\w*[Ee]ligible)\b\s*(\[[^\]]*\])?\s*(\+?=)'

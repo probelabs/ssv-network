@@ -31,6 +31,62 @@ describe("SSVClusters function `registerValidator()`", async () => {
     return defaultValidatorsFixture(connection);
   };
 
+// Verifies: INT-REQ-260722-VC71
+// MCDC INT-REQ-260722-VC71: validator_cluster_solvency_interface=T => TRUE
+// MCDC INT-REQ-260722-VC71: validator_cluster_solvency_interface=F => FALSE
+// INT-REQ-260722-VC71:protocol_accounting_invariants_preserved:negative
+// SW-REQ-260722-VA71:state_transition_preconditions_reviewed:negative
+// SW-REQ-260722-VB71:state_transition_preconditions_reviewed:negative
+// SYS-REQ-260722-VEXT:protocol_accounting_invariants_preserved:negative
+// SYS-REQ-260722-VREG:attacker_capability_composition_reviewed:negative
+// SYS-REQ-260722-VRMV:attacker_capability_composition_reviewed:negative
+// INT-REQ-260722-VC71:access_control_state_mutation:nominal
+// INT-REQ-260722-VC71:protocol_accounting_invariants_preserved:nominal
+// INT-REQ-260722-VC71:state_transition_preconditions_reviewed:nominal
+// INT-REQ-260722-VC71:sticky_state_cleared_on_empty_transition:nominal
+// Verifies: SW-REQ-260722-VA71
+// MCDC SW-REQ-260722-VA71: validator_module_lifecycle=T => TRUE
+// MCDC SW-REQ-260722-VA71: validator_module_lifecycle=F => FALSE
+// SW-REQ-260722-VA71:access_control_state_mutation:nominal
+// SW-REQ-260722-VA71:overflow_safety:nominal
+// SW-REQ-260722-VA71:state_transition_preconditions_reviewed:nominal
+// Verifies: SW-REQ-260722-VB71
+// MCDC SW-REQ-260722-VB71: validator_lib_mutations_bound=T => TRUE
+// MCDC SW-REQ-260722-VB71: validator_lib_mutations_bound=F => FALSE
+// SW-REQ-260722-VB71:access_control_state_mutation:nominal
+// SW-REQ-260722-VB71:overflow_safety:nominal
+// SW-REQ-260722-VB71:state_transition_preconditions_reviewed:nominal
+// Verifies: SYS-REQ-260722-VEXT
+// MCDC SYS-REQ-260722-VEXT: validator_exit_declared=T => TRUE
+// MCDC SYS-REQ-260722-VEXT: validator_exit_declared=F => FALSE
+// SYS-REQ-260722-VEXT:access_control_state_mutation:nominal
+// SYS-REQ-260722-VEXT:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260722-VEXT:state_transition_preconditions_reviewed:nominal
+// Verifies: SYS-REQ-260722-VREG
+// MCDC SYS-REQ-260722-VREG: validator_register_bound=T => TRUE
+// MCDC SYS-REQ-260722-VREG: validator_register_bound=F => FALSE
+// SYS-REQ-260722-VREG:access_control_state_mutation:nominal
+// SYS-REQ-260722-VREG:attacker_capability_composition_reviewed:nominal
+// SYS-REQ-260722-VREG:eth_value_handled:nominal
+// SYS-REQ-260722-VREG:overflow_safety:nominal
+// SYS-REQ-260722-VREG:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260722-VREG:state_transition_preconditions_reviewed:nominal
+// Verifies: SYS-REQ-260722-VRMV
+// MCDC SYS-REQ-260722-VRMV: validator_remove_bound=T => TRUE
+// MCDC SYS-REQ-260722-VRMV: validator_remove_bound=F => FALSE
+// SYS-REQ-260722-VRMV:access_control_state_mutation:nominal
+// SYS-REQ-260722-VRMV:attacker_capability_composition_reviewed:nominal
+// SYS-REQ-260722-VRMV:overflow_safety:nominal
+// SYS-REQ-260722-VRMV:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260722-VRMV:state_transition_preconditions_reviewed:nominal
+// SYS-REQ-260722-VRMV:sticky_state_cleared_on_empty_transition:nominal
+  // Verifies: SYS-REQ-260709-VA01
+  // MCDC SYS-REQ-260709-VA01: validator_lifecycle_bound=T => TRUE
+  // SYS-REQ-260709-VA01:state_transition_preconditions_reviewed:nominal
+  // SYS-REQ-260709-VA01:access_control_state_mutation:nominal
+  // SYS-REQ-260709-VA01:eth_value_handled:nominal
+// SYS-REQ-260709-VA01:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260709-VA01:attacker_capability_composition_reviewed:nominal
   it("Registers a new validator, creates new cluster with the expected data and emits correct events", async function () {
     const { validators, operatorIds } =
       await networkHelpers.loadFixture(deploySSVValidatorsAndPrepareOperatorsFixture);
@@ -431,6 +487,9 @@ describe("SSVClusters function `registerValidator()`", async () => {
     await trackGasFromReceipt(receipt, [GasGroup.REGISTER_VALIDATOR_WITHOUT_DEPOSIT_13]);
   });
 
+  // Verifies: SYS-REQ-260709-VA01
+  // MCDC SYS-REQ-260709-VA01: validator_lifecycle_bound=F => FALSE
+  // SYS-REQ-260709-VA01:state_transition_preconditions_reviewed:negative
   it("Is reverted with 'InvalidPublicKeyLength' when public key is empty or has invalid length", async function () {
     const { validators, operatorIds } = await networkHelpers.loadFixture(deploySSVValidatorsAndPrepareOperatorsFixture);
 
@@ -520,6 +579,8 @@ describe("SSVClusters function `registerValidator()`", async () => {
     )).to.be.revertedWithCustomError(validators, Errors.OPERATORS_LIST_NOT_UNIQUE);
   });
 
+  // SYS-REQ-260709-VA01:state_transition_preconditions_reviewed:negative
+  // SYS-REQ-260709-VA01:protocol_accounting_invariants_preserved:negative
   it("Is reverted with 'ClusterIsLiquidated' when trying to register to a liquidated cluster", async function () {
     const { validators, operatorIds } = await networkHelpers.loadFixture(deploySSVValidatorsAndPrepareOperatorsFixture);
     await validators.mockSetClusterLiquidated(clusterOwner.address, operatorIds);

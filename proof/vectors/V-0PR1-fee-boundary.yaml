@@ -1,0 +1,18 @@
+id: V-0PR1-fee-boundary
+title: Operator fee declare boundary zero max and window edge
+description: Hunt fee declare at 0, type-max, operatorMaxFee edge, and exact declare-window boundary for silent cap disable or skipped delay.
+priority: P0
+status: closed-null
+threat_model:
+    - T
+related_obligation_classes:
+    - boundary
+    - parameter_boundary_safe
+stacks:
+    - solidity
+close_note: 'Hunted declareOperatorFee/executeOperatorFee boundaries: operatorMaxFee, minimumOperatorEthFee, operatorMaxFeeIncrease, and declare window enforced; zero/max reject or document safe behavior in SSVOperators and unit declareOperatorFee/executeOperatorFee tests. No NEW Med+ silent false-safety on fee boundaries beyond semi-trusted fee design.'
+campaign_log:
+    - at: "2026-07-22T06:52:16Z"
+      status: closed-null
+      note: 'Hunted declareOperatorFee/executeOperatorFee boundaries: operatorMaxFee, minimumOperatorEthFee, operatorMaxFeeIncrease, and declare window enforced; zero/max reject or document safe behavior in SSVOperators and unit declareOperatorFee/executeOperatorFee tests. No NEW Med+ silent false-safety on fee boundaries beyond semi-trusted fee design.'
+      actor: agent

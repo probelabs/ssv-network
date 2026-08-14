@@ -1,0 +1,369 @@
+id: SYS-REQ-260722-ERN1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the ssv_network shall always satisfy operator_earnings_withdraw_conserved
+description: Withdrawing operator earnings in ETH or legacy SSV must pay at most accrued fees after settlement and must not drain other operators or cluster collateral.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+component: operators
+rationale: 'Product surface: operator earnings withdrawal ETH/SSV.'
+tags:
+    - ssv
+    - operator
+    - earnings
+variables:
+    - operator_earnings_withdraw_conserved
+traces:
+    satisfies:
+        - STK-REQ-260722-0PR1
+    verified_by:
+        - test/unit/SSVOperators/withdrawOperatorEarnings.test.ts
+    implemented_by:
+        - contracts/modules/SSVOperators.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:25.272283404Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:40e7fefe06c7e0ed18d66fef08210a96669b3e6660db2c39cb0d53afea243da8
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:d61bed9c46b02afbbaab11f84bd9a5dd4f83f0425ca0aa80a8af2965e46d0fa7
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:25:50Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:06Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - access_denied
+    - accounting_input_verified
+    - accrual_snapshot_before_state_update_reviewed
+    - erc20_value_conserved
+    - error_handling
+    - eth_value_handled
+    - external_receiver_custody_reviewed
+    - nominal
+    - overflow_safety
+    - reentrancy_protected
+obligation_suppressions:
+    - id: accounting_delta_safe
+      reason: accounting.unsafe-balance-delta sensors on intentional snapshot balance adjustments after fee settlement; delta safety covered by settle-then-debit CEI not AMM balanceOf-diff pattern on this withdraw surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:58Z"
+      framework_refs:
+        - CWE CWE-191,CWE-682
+    - id: accumulation_bounded
+      reason: Earnings balances are rate-bounded by fee caps and validator counts — not a single-actor uncapped inventory mint requiring MAX on cumulative balance.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:04Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-400
+    - id: amm_price_boundary_checked
+      reason: No AMM price math on earnings withdraw.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:02Z"
+      framework_refs:
+        - CWE CWE-20,CWE-682,CWE-1284
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserves on earnings withdraw.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:03Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: attacker_capability_composition_reviewed
+      reason: Withdraw theft path is owner-gated access_control; permissionless multi-role composition is graded on STK-REQ-260709-SSV1, not this owner-only earnings claim surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:59Z"
+      framework_refs:
+        - CWE CWE-863,CWE-841,CWE-284
+    - id: bridge_settlement_liveness_reviewed
+      reason: No bridge on earnings withdraw; L1-only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:03Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: epoch_vesting_jit_resistant
+      reason: No epoch-vesting vault path on operator earnings withdraw.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:05Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: fill_charge_net_consistent
+      reason: No fill-charge on earnings withdraw.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:02Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: fixed_point_rounding_reviewed
+      reason: Fixed-point packing/dust on PackedETH/PackedSSV is owned by SW packing + SYS-0PS1; ERN1 scopes claim conservation after settle, not fee-scale migration.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:00Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: governance_parameter_bounds_reviewed
+      reason: No governance parameter setter on earnings withdraw; amount is user-supplied clamped to snapshot.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:00Z"
+      framework_refs:
+        - CWE CWE-20,CWE-681
+    - id: limit_order_match_in_out_consistent
+      reason: No LO/CLMM match on earnings withdraw.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:01Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: loop_external_call_guarded
+      reason: Withdraw paths are single-operator transfers, not multi-asset recovery loops over external protocols.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:00Z"
+      framework_refs:
+        - CWE CWE-400,CWE-754
+    - id: low_level_call_checked
+      reason: ETH/SSV transfers use CoreLib checked helpers owned by SW-REQ-260709-CRX1; ERN1 scopes custody debit and reentrancy not raw call success.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:01Z"
+      framework_refs:
+        - CWE CWE-252,CWE-754
+    - id: manual_memory_ownership_clear
+      reason: Solidity/EVM managed memory only on earnings withdraw.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:04Z"
+      framework_refs:
+        - CWE CWE-401,CWE-415,CWE-416,CWE-672
+        - MISRA-C Rule 22.1,Rule 22.2
+    - id: path_traversal_prevented
+      reason: No filesystem paths on Solidity earnings withdraw.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:03Z"
+      framework_refs:
+        - CWE CWE-22,CWE-23,CWE-36,CWE-59
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V12.3.1,V12.3.2
+    - id: permissionless_state_collection_liveness_reviewed
+      reason: No permissionless harvest/collection loop for operator earnings; owner withdraw is direct claim.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:01Z"
+      framework_refs:
+        - CWE CWE-400,CWE-407
+    - id: position_solvency_maintained
+      reason: Operator earnings are accrued fee claims, not leveraged positions with maintenance margin; solvency is snapshot <= custody via eth/erc20 conservation.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:59Z"
+      framework_refs:
+        - CWE CWE-840,CWE-682
+    - id: protocol_accounting_invariants_preserved
+      reason: Cross-module fee/EB partitions owned by STK-SSV1/0PS1; ERN1 is withdraw conservation only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:01Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670,CWE-841
+    - id: reward_attribution_fair
+      reason: Operator fees credit the operator owner snapshot only — not multi-LP pro-rata farm attribution.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:04Z"
+      framework_refs:
+        - CWE CWE-840,CWE-682
+    - id: role_transition_complete
+      reason: No governance role handoff on earnings withdraw; receiver is operator.owner set at register.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:59Z"
+      framework_refs:
+        - CWE CWE-269,CWE-285
+    - id: sanctions_list_coverage_complete
+      reason: No sanctions oracle on earnings withdraw.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:03Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: semi_trusted_bound_enforced
+      reason: Withdraw is owner claim of accrued fees, not semi-trusted role setting fees; fee bounds owned by SYS-REQ-260722-FEE1.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:05Z"
+    - id: shared_pool_liability_fully_backed
+      reason: Operator earnings conservation is per-operator packed snapshot debit before transfer (eth_value_handled/erc20_value_conserved); shared-pool float backing of aggregate liabilities is owned at STK-REQ-260709-SSV1 / SYS-REQ-260709-0PS1, not a distinct ERN1 claim obligation.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:58Z"
+      framework_refs:
+        - CWE CWE-682,CWE-841
+    - id: slippage_covers_gross_transfer
+      reason: No AMM swap gross-transfer on earnings withdraw.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:05Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: swap_slippage_bounds_reviewed
+      reason: Direct balance claim, not priced swap with slippage.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:02Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: zero_amount_settlement_liveness_reviewed
+      reason: Zero-amount withdraw is a no-op or revert path; not a settlement queue liveness hazard for continuous markets.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:59Z"
+      framework_refs:
+        - CWE CWE-703,CWE-20
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Non-owner calls withdrawOperatorEarnings and steals another operator's accrued ETH/SSV earnings.
+      severity: high
+    - class: access_denied
+      worst_case: Unauthorized withdraw is not rejected, enabling theft of operator earnings custody.
+      severity: high
+    - class: accounting_input_verified
+      worst_case: Caller-supplied withdraw amount is trusted without clamping to the settled on-chain snapshot balance, enabling over-claim of operator earnings.
+      severity: high
+    - class: accrual_snapshot_before_state_update_reviewed
+      worst_case: Withdraw settles without updateSnapshotSt first, so claimed amount ignores elapsed accrual and under/overpays relative to true earnings.
+      severity: high
+    - class: erc20_value_conserved
+      worst_case: SSV operator withdraw fails to debit packed snapshot balance before transfer, minting phantom token value from the earnings module.
+      severity: high
+    - class: error_handling
+      worst_case: Failed withdraw leaves partial debit or unclear errors so operators cannot recover remaining earnings safely.
+      severity: medium
+    - class: eth_value_handled
+      worst_case: Unsafe ETH transfer ordering or unaccounted payout on withdrawOperatorEarnings lets an attacker extract native balance without a matching snapshot debit.
+      severity: high
+    - class: external_receiver_custody_reviewed
+      worst_case: Earnings route to an unintended receiver (wrong owner mapping or zero address) permanently stranding or redirecting operator ETH/SSV.
+      severity: high
+    - class: nominal
+      worst_case: Happy-path owner withdraw of full accrued ETH/SSV fails to pay the settled amount to the operator owner.
+      severity: medium
+    - class: overflow_safety
+      worst_case: Packed fee index or balance arithmetic overflows and corrupts operator earnings snapshot so withdraw under/overpays.
+      severity: medium
+    - class: reentrancy_protected
+      worst_case: Malicious operator-owner receiver reenters withdrawOperatorEarnings/withdrawAll and double-claims ETH or SSV against the same settled snapshot before zeroing.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:47:06Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - error_handling
+            - access_denied
+          not_applicable:
+            - empty_input
+            - malformed_input
+            - boundary
+            - concurrent
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - commutativity
+            - monotonicity
+            - totality
+            - idempotency
+            - invariant_preservation
+            - atomicity
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+          suppressed:
+            - manual_memory_ownership_clear
+        - category: domain
+          disposition: reviewed
+          applied:
+            - eth_value_handled
+            - erc20_value_conserved
+            - reentrancy_protected
+            - access_control_state_mutation
+            - external_receiver_custody_reviewed
+            - accrual_snapshot_before_state_update_reviewed
+            - accounting_input_verified
+          suppressed:
+            - shared_pool_liability_fully_backed
+            - accounting_delta_safe
+            - attacker_capability_composition_reviewed
+            - role_transition_complete
+            - position_solvency_maintained
+            - zero_amount_settlement_liveness_reviewed
+            - fixed_point_rounding_reviewed
+            - governance_parameter_bounds_reviewed
+            - loop_external_call_guarded
+            - low_level_call_checked
+            - permissionless_state_collection_liveness_reviewed
+            - protocol_accounting_invariants_preserved
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - swap_slippage_bounds_reviewed
+            - amm_price_boundary_checked
+            - amm_reserve_orientation_reviewed
+            - bridge_settlement_liveness_reviewed
+            - sanctions_list_coverage_complete
+            - path_traversal_prevented
+            - accumulation_bounded
+            - reward_attribution_fair
+            - slippage_covers_gross_transfer
+            - epoch_vesting_jit_resistant
+            - semi_trusted_bound_enforced
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:26:34Z"
+          from: draft
+          to: review
+          reason: '[ONBOARD-260722] ONBOARD breadth: product-surface SYS requirements ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

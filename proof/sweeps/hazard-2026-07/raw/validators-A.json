@@ -1,0 +1,70 @@
+{
+  "component": "validators lifecycle / EB coupling",
+  "worker_id": "validators-A",
+  "files_read": [
+    "contracts/modules/SSVValidators.sol",
+    "contracts/libraries/ValidatorLib.sol",
+    "contracts/interfaces/ISSVValidators.sol",
+    "contracts/libraries/ClusterLib.sol",
+    "contracts/libraries/OperatorLib.sol",
+    "contracts/libraries/ProtocolLib.sol",
+    "contracts/libraries/storage/SSVStorageEB.sol",
+    "contracts/libraries/SSVCoreTypes.sol",
+    "contracts/modules/SSVClusters.sol",
+    "contracts/libraries/CoreLib.sol",
+    "contracts/modules/SSVOperators.sol"
+  ],
+  "findings": [
+    {
+      "title": "SSV remove leaves sticky clusterEB.vUnits; migrate materializes unbacked operator/DAO vUnit deviation",
+      "mechanism": "contracts/modules/SSVValidators.sol:231-250 _bulkRemoveValidator (VERSION_SSV branch) decrements validatorCount and updates only SSV operator/DAO books — never touches SSVStorageEB.clusterEB[hashedCluster].vUnits. ETH branch at :204-224 subtracts baseline per removed validator and, on empty active clusters, strips remaining deviation from operatorEthVUnits and daoTotalEthVUnits. Composition: contracts/modules/SSVClusters.sol:353-418 updateClusterBalance may set explicit EB on a still-SSV cluster; owner then removeValidator/bulkRemoveValidator (partial or full); then migrateClusterToETH (:263-348) does baseline = validatorCount * BPS_DENOMINATOR and if (vUnitsCluster > baseline) adds (vUnitsCluster - baseline) to sp.daoTotalEthVUnits and each live operatorEthVUnits. With validatorCount==0 after full SSV remove, baseline=0 so the entire sticky vUnits is injected as pure deviation while ethValidatorCount gains 0. isLiquidatableWithEB (ClusterLib.sol:76) returns false for count==0, so migrate succeeds with msg.value==0.",
+      "worst_case": "Any legacy SSV cluster owner, after a normal permissionless EB update, removes all validators and migrates (including the honest path of reclaiming leftover SSV balance). Protocol credits operators and daoTotalEthVUnits with unbacked vUnits. Subsequent operator snapshot updates accrue ETH earnings with no cluster paying; operator withdraw and staker/DAO network-fee claims drain other clusters' deposited ETH (insolvency / cross-user theft). Partial remove before migrate injects inflated deviation (sticky pre-remove EB vs reduced count).",
+      "severity": "critical",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": "updateClusterBalance(SSV) → bulkRemoveValidator(SSV, all or partial) → migrateClusterToETH. Also liquidateSSV → remove remaining → migrate. Honest users reclaiming SSV from emptied clusters hit the same path. Recovery via liquidate is impossible while count==0; only a later updateClusterBalance proving EB=0 would clear snapshot/deviation."
+    },
+    {
+      "title": "migrateClusterToETH does not re-validate sticky vUnits against current validatorCount EB bounds",
+      "mechanism": "contracts/modules/SSVClusters.sol:308-332 reads ebSnapshot.vUnits and applies deviation vs current count without calling _verifyEBLimits (which enforces DEFAULT_EB_PER_VALIDATOR..MAX_EB_PER_VALIDATOR per validator at SSVClusters.sol:458-463). After SSV removes shrink validatorCount while leaving vUnits unchanged, sticky vUnits can exceed uint256(count)*(MAX_EB_PER_VALIDATOR/1 ether) in vUnit space (e.g. many max-EB validators removed down to one). migrate still activates the ETH cluster and mints full deviation into operatorEthVUnits/daoTotalEthVUnits.",
+      "worst_case": "Cluster owner shrinks an SSV set that previously carried high explicit EB, then migrates. On-chain fee burn and operator accrual run above the per-validator EB maximum the protocol elsewhere enforces, amplifying unbacked or coercive fee pressure until a newer root leaf is applied (if ever for empty/near-empty clusters).",
+      "severity": "high",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": "Same remove→migrate chain as the critical finding; this is the missing migrate-side control that would have blocked or resized stale vUnits even if SSV remove forgot to adjust EB."
+    },
+    {
+      "title": "Empty ETH/migrated clusters cannot be liquidated while phantom vUnits remain",
+      "mechanism": "ClusterLib.isLiquidatableWithEB (contracts/libraries/ClusterLib.sol:76) and isLiquidatableWithVUnits (:105) both `if (cluster.validatorCount == 0) return false`. liquidate() requires a liquidatable (or owner) path but cannot use EB burn-rate thresholds to force cleanup of a zero-validator active ETH cluster. After poisoned migrate, cluster is active with count=0 and ebSnapshot.vUnits>0; operatorEthVUnits retain deviation. _bulkRemoveValidator empty-cleanup (SSVValidators.sol:210-223) only runs when removing the last validators on the ETH book — not available when the bad state is created at migrate time with count already 0.",
+      "worst_case": "Phantom deviation from the SSV-remove+migrate path has no liquidate-based social cleanup; unbacked operator/DAO accrual continues until an oracle root includes a (clusterId, effectiveBalance=0) leaf and someone relays updateClusterBalance. If empty clusters are omitted from the tree, residual is permanent.",
+      "severity": "high",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": " magnifies the sticky-EB migrate bug: create unbacked state that the liquidation safety net explicitly refuses to touch."
+    },
+    {
+      "title": "ETH remove uses baseline-only sticky EB shrink — excess EB fully reassigned to remaining validators",
+      "mechanism": "contracts/modules/SSVValidators.sol:204-207 on VERSION_ETH always does ebSnapshot.vUnits -= validatorsRemoved * BPS_DENOMINATOR (exactly 32 ETH worth of vUnits per removed validator) and does not reduce operatorEthVUnits deviation until the cluster is fully emptied (:210-222). OperatorLib.updateSnapshotSt effectiveVUnits = operatorEthVUnits + ethValidatorCount*BPS keeps the full prior deviation on fewer validators. ClusterLib.getVUnits returns the post-shrink sticky total for fee settlement and liquidation thresholds.",
+      "worst_case": "After an explicit multi-validator EB update, cluster owner removes one or more validators. Remaining set is charged (and operators earn) as if they still carry the entire pre-remove excess EB until the next successful updateClusterBalance. Distorts fees/liquidation collateral for that window; owner primarily self-affects unless combined with delayed oracle refresh on a large excess (up to ~2016 ETH/validator of sticky over-attribution per removed peer).",
+      "severity": "medium",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": "register (adds only baseline to explicit vUnits at SSVValidators.sol:138-141) → updateClusterBalance (sets excess) → removeValidator. Design of sticky EB; severity lower than SSV path because baseline is at least subtracted and empty ETH cleans deviation."
+    },
+    {
+      "title": "Emptying an ETH cluster zeros vUnits but retains EB rate-limit/staleness stamps",
+      "mechanism": "contracts/modules/SSVValidators.sol:210-223 sets ebSnapshot.vUnits = 0 when validatorCount reaches 0 for an explicit cluster, but never clears ClusterEBSnapshot.lastRootBlockNum or lastUpdateBlock (SSVStorageEB.sol:4-7). Subsequent reincarnation via registerValidator on the same owner+operatorIds cluster keeps those stamps. updateClusterBalance then enforces UpdateTooFrequent against lastUpdateBlock (SSVClusters.sol:430-436) and StaleUpdate against lastRootBlockNum (:444-447).",
+      "worst_case": "Cluster owner who fully exits then re-registers on the same operator set inherits prior EB update cooldowns and must wait for a strictly newer committed root block than the previous life. Delays legitimate EB accounting for the new validator set (grief/liveness), not direct fund theft.",
+      "severity": "low",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": "bulkRemoveValidator to empty → later registerValidator/bulkRegisterValidator → updateClusterBalance friction."
+    }
+  ],
+  "dead_paths_considered": [
+    "Whitelist isWhitelisted reentrancy during register: interface marks view → STATICCALL; cannot mutate SSV state mid-register.",
+    "ebSnapshot.vUnits underflow on ETH remove: min-EB floor keeps vUnits >= count*BPS so baseline subtract per removal cannot underflow under honest updates.",
+    "Register on still-SSV cluster: validateClusterOnRegistration reverts IncorrectClusterVersion when only s.clusters[hash] is set — forces migrate first.",
+    "Register/remove on liquidated ETH without reactivate: validateClusterIsNotLiquidated blocks register; remove-while-liquidated skips op/DAO (already cleared at liquidate) and zeros vUnits on empty without double-clean.",
+    "exitValidator/bulkExitValidator accounting bypass: events only; fee state unchanged by design (must removeValidator to drop counts).",
+    "Duplicate publicKeys in bulkRemove: second delete hits ValidatorDoesNotExist; no double-decrement.",
+    "Implicit EB (vUnits==0) SSV remove+migrate: no deviation branch; baseline-only via ethValidatorCount — safe.",
+    "Operator remove deletes operatorEthVUnits: empty/liquidate skip block==0 operators; DAO deviation still adjusted on cluster cleanup — no extra inject path.",
+    "Packing/rounding floor on updateBalanceWithEB vs per-operator floors: sum of floors <= floor of sum → operators earn ≤ cluster pay (dust to protocol), not theft."
+  ]
+}

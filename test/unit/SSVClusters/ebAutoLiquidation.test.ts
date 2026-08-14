@@ -143,6 +143,7 @@ describe("EB auto-liquidation on updateClusterBalance", async () => {
       "Auto-liquidation correctly fires when cluster is insolvent");
   });
 
+  // SYS-REQ-260709-C7S1:reentrancy_protected:nominal
   it("Blocks reentrant guarded calls during updateClusterBalance auto-liquidation callback", async function () {
     const { clusters, operatorIds } = await networkHelpers.loadFixture(deployClustersWithFeeAndEightOperators);
 

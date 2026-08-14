@@ -33,6 +33,7 @@ describe("SSVClusters function `withdraw()`", async () => {
 
 
 
+  // SYS-REQ-260709-C7S1:access_control_state_mutation:nominal
   it("Withdraws from an existing cluster, updates balance and emits correct event", async function () {
     const { clusters, operatorIds } =
       await networkHelpers.loadFixture(deploySSVClustersAndPrepareOperatorsFixture);
@@ -65,6 +66,47 @@ describe("SSVClusters function `withdraw()`", async () => {
       .to.be.revertedWithCustomError(clusters, Errors.INCORRECT_CLUSTER_STATE);
   });
 
+// Verifies: SW-REQ-260722-CB71
+// MCDC SW-REQ-260722-CB71: cluster_balance_math_sound=T => TRUE
+// SW-REQ-260722-CB71:accounting_delta_safe:nominal
+// SW-REQ-260722-CB71:accounting_delta_safe:review
+// SW-REQ-260722-CB71:derived_state_consistency:nominal
+// SW-REQ-260722-CB71:derived_state_consistency:review
+// SW-REQ-260722-CB71:fixed_point_rounding_reviewed:nominal
+// SW-REQ-260722-CB71:overflow_safety:nominal
+// SW-REQ-260722-CB71:protocol_accounting_invariants_preserved:nominal
+// SW-REQ-260722-CB71:state_transition_preconditions_reviewed:nominal
+// MCDC SYS-REQ-260722-WDW1: withdraw_cluster_balance_safe=T => TRUE
+// SYS-REQ-260722-WDW1:access_control_state_mutation:nominal
+// SYS-REQ-260722-WDW1:accounting_delta_safe:nominal
+// SYS-REQ-260722-WDW1:accounting_delta_safe:review
+// SYS-REQ-260722-WDW1:eth_value_handled:nominal
+// SYS-REQ-260722-WDW1:overflow_safety:nominal
+// SYS-REQ-260722-WDW1:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260722-WDW1:reentrancy_protected:nominal
+// SYS-REQ-260722-WDW1:state_transition_preconditions_reviewed:nominal
+// Verifies: SW-REQ-260722-CS71
+// MCDC SW-REQ-260722-CS71: cluster_lifecycle_implemented=F => FALSE
+// SW-REQ-260722-CS71:protocol_accounting_invariants_preserved:negative
+// SYS-REQ-260722-WDW1:protocol_accounting_invariants_preserved:negative
+// SW-REQ-260722-CS71:accounting_delta_safe:negative
+// SW-REQ-260722-CS71:accounting_input_verified:negative
+// SW-REQ-260722-CS71:erc20_value_conserved:negative
+// Verifies: SYS-REQ-260722-DEP1
+// MCDC SYS-REQ-260722-DEP1: deposit_eth_ssv_credited=F => FALSE
+// SYS-REQ-260722-DEP1:accounting_delta_safe:negative
+// SYS-REQ-260722-DEP1:erc20_value_conserved:negative
+// Verifies: SYS-REQ-260722-WDW1
+// MCDC SYS-REQ-260722-WDW1: withdraw_cluster_balance_safe=F => FALSE
+// SYS-REQ-260722-WDW1:accounting_delta_safe:negative
+  // Verifies: SYS-REQ-260709-C7S1
+  // MCDC SYS-REQ-260709-C7S1: cluster_balance_solvent=F => FALSE
+  // SYS-REQ-260709-C7S1:erc20_value_conserved:negative
+  // SYS-REQ-260709-C7S1:protocol_accounting_invariants_preserved:negative
+// SYS-REQ-260709-C7S1:accounting_delta_safe:negative
+// SYS-REQ-260709-C7S1:accumulation_bounded:negative
+// SYS-REQ-260709-C7S1:accounting_input_verified:negative
+// SYS-REQ-260709-C7S1:derived_state_consistency:negative
   it("Is reverted with 'InsufficientBalance' when withdrawal would make the cluster liquidatable", async function () {
     const { clusters, operatorIds } =
       await networkHelpers.loadFixture(deploySSVClustersAndPrepareOperatorsFixture);
@@ -167,6 +209,7 @@ describe("SSVClusters function `withdraw()`", async () => {
     )).to.be.revertedWithCustomError(clusters, Errors.INCORRECT_CLUSTER_STATE);
   });
 
+  // SYS-REQ-260709-C7S1:access_control_state_mutation:negative
   it("Is reverted with 'ClusterDoesNotExists' when a non-owner tries to withdraw", async function () {
     const { clusters, operatorIds } =
       await networkHelpers.loadFixture(deploySSVClustersAndPrepareOperatorsFixture);

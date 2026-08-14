@@ -1,0 +1,355 @@
+id: SYS-REQ-260722-FEE1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the ssv_network shall always satisfy operator_fee_lifecycle_valid
+description: Operator fee declare, execute, cancel, and reduce must follow protocol timing windows and increase bounds so fee changes are predictable and bounded for cluster owners.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+component: operators
+rationale: 'Product surface: operator fee lifecycle.'
+tags:
+    - ssv
+    - operator
+    - fee
+variables:
+    - operator_fee_lifecycle_valid
+traces:
+    satisfies:
+        - STK-REQ-260722-0PR1
+    verified_by:
+        - test/unit/SSVOperators/declareOperatorFee.test.ts
+    implemented_by:
+        - contracts/modules/SSVOperators.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:25.308016849Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:804a9fdc79b9c07cf259b67bafb04bcd64668ed755d6181323fa592856043bbe
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:649e242568b2610dd80e3fbb8b00a963d68330e49d29cf79c05939d15ee92a3e
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:25:50Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:06Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - access_denied
+    - block_dependence_audited
+    - boundary
+    - error_handling
+    - nominal
+    - overflow_safety
+    - parameter_boundary_safe
+    - semi_trusted_bound_enforced
+    - state_transition_preconditions_reviewed
+obligation_suppressions:
+    - id: access_control_enforced
+      reason: State-mutation authorization is graded as access_control_state_mutation and access_denied; access_control_enforced is a broader HTTP-style class not needed alongside those.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:21Z"
+      framework_refs:
+        - CWE CWE-285,CWE-862
+    - id: accumulation_bounded
+      reason: Operator fee values are rate-bounded by operatorMaxFee/increase caps and declare windows — not a single-actor uncapped inventory mint; accumulation_bounded applies_when for unbounded += inventory does not match fee lifecycle.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:19Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-400
+    - id: amm_price_boundary_checked
+      reason: No AMM sqrt-price or tick math on operator fee paths.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:23Z"
+      framework_refs:
+        - CWE CWE-20,CWE-682,CWE-1284
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserves on fee declare/execute.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:23Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: attacker_capability_composition_reviewed
+      reason: Fee overcharge risk for semi-trusted operators is accepted as semi_trusted_bound_enforced and parameter_boundary_safe; multi-role composition is outside FEE1 declare/execute scope.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:20Z"
+      framework_refs:
+        - CWE CWE-863,CWE-841,CWE-284
+    - id: bridge_settlement_liveness_reviewed
+      reason: No bridge settlement queue on fee lifecycle; L1-only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:24Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cross_field_and_referential_validation_complete
+      reason: Fee fields validated against protocol max/increase and window; no multi-entity referential integrity graph beyond operator.owner.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:21Z"
+      framework_refs:
+        - CWE CWE-345,CWE-20,CWE-1288
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V5.1.1,V5.1.3,V13.1.3
+    - id: dual_path_guards_equivalent
+      reason: Dual SSV/ETH fee fields are denomination snapshots, not parallel guard implementations of the same security check requiring equivalence proofs.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:20Z"
+      framework_refs:
+        - CWE CWE-841,CWE-863
+    - id: epoch_vesting_jit_resistant
+      reason: No epoch-vesting vault totalAssets path on operator fee lifecycle.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:25Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: eth_value_handled
+      reason: Fee declare/execute/cancel/reduce mutates fee snapshots and pending windows only; no native ETH transfer on this surface (earnings withdraw is SYS-REQ-260722-ERN1).
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:19Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: external_receiver_custody_reviewed
+      reason: No payout receiver on fee lifecycle; custody of earnings payouts is owned by SYS-REQ-260722-ERN1.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:19Z"
+      framework_refs:
+        - CWE CWE-284,CWE-863
+    - id: fill_charge_net_consistent
+      reason: No fill-charge path on fee declare/execute; not an AMM residual-burn surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:22Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: governance_parameter_bounds_reviewed
+      reason: Operator fee max/increase bounds are graded via parameter_boundary_safe and semi_trusted_bound_enforced on this surface; separate governance-setter review is DAO-owned (SYS-REQ-260709-DA01).
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:22Z"
+      framework_refs:
+        - CWE CWE-20,CWE-681
+    - id: intended_usage_path_verified
+      reason: Audit-process class for intended-usage docs; not a runtime fee lifecycle hazard for this product surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:21Z"
+      framework_refs:
+        - NIST-800-53 CA-7,RA-3
+    - id: limit_order_match_in_out_consistent
+      reason: No limit-order/CLMM match on operator fee lifecycle; fees set via declare/execute not fill matching.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:22Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: manual_memory_ownership_clear
+      reason: Solidity/EVM managed memory only; no malloc/free on fee lifecycle.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:25Z"
+      framework_refs:
+        - CWE CWE-401,CWE-415,CWE-416,CWE-672
+        - MISRA-C Rule 22.1,Rule 22.2
+    - id: path_traversal_prevented
+      reason: No filesystem paths on Solidity fee lifecycle.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:24Z"
+      framework_refs:
+        - CWE CWE-22,CWE-23,CWE-36,CWE-59
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V12.3.1,V12.3.2
+    - id: policy_rule_restricted_to_applicable_context
+      reason: No general policy engine; fee caps and windows are hardcoded protocol checks on operator fee paths only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:21Z"
+      framework_refs:
+        - CWE CWE-863,CWE-841,CWE-840
+        - NIST-800-53 AC-3,AC-6
+        - OWASP-ASVS-v4 V4.1.3,V4.1.5
+    - id: reward_attribution_fair
+      reason: Fee declaration sets operator rate, not multi-LP pro-rata reward attribution across depositors.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:25Z"
+      framework_refs:
+        - CWE CWE-840,CWE-682
+    - id: sanctions_list_coverage_complete
+      reason: No sanctions oracle on fee declare/execute paths.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:24Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: shared_pool_liability_fully_backed
+      reason: Fee lifecycle does not create or settle shared-pool liabilities; pool backing is STK-REQ-260709-SSV1 / SYS-REQ-260709-0PS1.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:20Z"
+      framework_refs:
+        - CWE CWE-682,CWE-841
+    - id: slippage_covers_gross_transfer
+      reason: No swap gross-transfer slippage surface on fee lifecycle.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:25Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: storage_growth_cost_charged
+      reason: Fee pending state is fixed-size operator fields, not unbounded storage growth from user-controlled loops.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:20Z"
+      framework_refs:
+        - CWE CWE-770,CWE-400
+    - id: swap_slippage_bounds_reviewed
+      reason: No swap/slippage on fee lifecycle.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:23Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Non-owner calls declare/execute/cancel/reduceOperatorFee and mutates another operator's pending or active fee, sabotaging the fee market or overcharging clusters.
+      severity: high
+    - class: access_denied
+      worst_case: Unauthorized fee execute/cancel is not rejected, allowing fee theft of market control or premature fee activation without owner intent.
+      severity: high
+    - class: block_dependence_audited
+      worst_case: Fee declaration windows use block.timestamp without review; miner skew or uint64 cast of timestamp+period nullifies declare/execute delay intent.
+      severity: medium
+    - class: boundary
+      worst_case: Fee declare/execute at zero fee, max fee, or exact window edge silently disables increase caps or skips declare delay intent.
+      severity: high
+    - class: error_handling
+      worst_case: Failed fee lifecycle calls leave partial pending state or non-descriptive reverts blocking legitimate fee changes.
+      severity: medium
+    - class: nominal
+      worst_case: Happy-path declare after valid fee then execute after window fails to activate the new fee for subsequent accrual.
+      severity: medium
+    - class: overflow_safety
+      worst_case: Packed fee or index arithmetic on fee execute overflows and corrupts operator ethFee/fee snapshots used by cluster burns.
+      severity: medium
+    - class: parameter_boundary_safe
+      worst_case: Operator fee declare accepts 0, type-max, or values above operatorMaxFee/increase limit so semi-trusted operators overcharge all clusters beyond governance caps.
+      severity: high
+    - class: semi_trusted_bound_enforced
+      worst_case: Operator declare/execute fee paths omit operatorMaxFee, minimumOperatorEthFee, or operatorMaxFeeIncrease so a semi-trusted operator overcharges all clusters beyond documented caps.
+      severity: high
+    - class: state_transition_preconditions_reviewed
+      worst_case: Fee declare/execute/cancel accepts illegal transitions (execute before window, double-execute, cancel without pending) leaving stale pending fees or wrong active fee.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:46:26Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - error_handling
+            - boundary
+            - access_denied
+          not_applicable:
+            - empty_input
+            - malformed_input
+            - concurrent
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - commutativity
+            - monotonicity
+            - totality
+            - idempotency
+            - atomicity
+            - invariant_preservation
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+          suppressed:
+            - manual_memory_ownership_clear
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+            - parameter_boundary_safe
+            - block_dependence_audited
+            - semi_trusted_bound_enforced
+          suppressed:
+            - accumulation_bounded
+            - eth_value_handled
+            - external_receiver_custody_reviewed
+            - shared_pool_liability_fully_backed
+            - attacker_capability_composition_reviewed
+            - dual_path_guards_equivalent
+            - storage_growth_cost_charged
+            - policy_rule_restricted_to_applicable_context
+            - cross_field_and_referential_validation_complete
+            - access_control_enforced
+            - intended_usage_path_verified
+            - governance_parameter_bounds_reviewed
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - swap_slippage_bounds_reviewed
+            - amm_price_boundary_checked
+            - amm_reserve_orientation_reviewed
+            - bridge_settlement_liveness_reviewed
+            - sanctions_list_coverage_complete
+            - path_traversal_prevented
+            - reward_attribution_fair
+            - slippage_covers_gross_transfer
+            - epoch_vesting_jit_resistant
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:26:33Z"
+          from: draft
+          to: review
+          reason: '[ONBOARD-260722] ONBOARD breadth: product-surface SYS requirements ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

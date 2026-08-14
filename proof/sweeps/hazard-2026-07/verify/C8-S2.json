@@ -1,0 +1,20 @@
+{
+  "candidate": "C8",
+  "skeptic": "S2",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.91,
+  "evidence": [
+    "contracts/modules/SSVStaking.sol:67-94 requestUnstake: amount==0 reverts; no residual MINIMAL floor; burn after _syncFees — last staker may leave totalSupply = 1 wei (stake 1e9, unstake 1e9-1)",
+    "contracts/modules/SSVStaking.sol:44-58 stake: _syncFees runs before mint, so a subsequent stake still divides by pre-mint dust supply for that window",
+    "deployments/* networkFeeEth = 3550900000 wei; CLAUDE.md ethNetworkFee ~3.5509e9 wei/block per 32-ETH vUnit baseline (~0.00928 ETH/validator-year at 12s blocks)",
+    "Truncation threshold at totalStaked=1: newFeesWei ≳ 3.4e20 wei ≈ 340 ETH unsynced. At N validators ≈ N×3.55e9 wei/block: blocks to 340 ETH ≈ 9.58e10/N. N=1e3 → ~36y; N=1e4 → ~3.7y; N=1e5 → ~4.4 months — long empty-market windows",
+    "Freeze path is not the cast (truncated delta always ≤ type(uint128).max so `+=` from 0 succeeds): freeze requires many in-range syncs under dust so cumulative accEthPerShare approaches 2^128 (~340 ETH total lifetime fees at supply=1), then checked `+=` reverts on next positive delta — blocking stake/requestUnstake/claimEthRewards/syncFees/onCSSVTransfer",
+    "Anyone may call stake(MINIMAL_STAKING_AMOUNT) with 1e9 SSV wei = 10^-9 SSV (ERC-20 18 decimals) — economically free re-capitalization of supply if freeze has not already locked _syncFees",
+    "ProtocolLib.networkTotalEarnings (ProtocolLib.sol:85-90): single-window earningsUnits go through _safeUint64 — extreme fee×vUnits×blocks reverts SafeCastOverflow before building a pathological multi-million-ETH one-shot delta that only truncates",
+    "docs/audit/agent-staking-eb.md R1 / SEC-SSV-02: empty-market fee orphan is known Low/info protocol-revenue residual; dust supply is the same empty-liquidity obligation class, not a separate principal-theft gadget",
+    "No path steals another user's staked SSV or over-pays claimEthRewards: claim still capped by stakingEthPoolBalance and ethDaoBalance packing; truncation under-credits index vs pool (pool-favoring / orphan), does not mint free ETH"
+  ],
+  "refutation_or_confirm": "REFUTE the medium 'truncates or freezes staking' product claim as a realistic unprivileged hazard. Dust totalSupply=1 is constructible, and Solidity does truncate uint128 casts — but turning that into truncation needs ~340 ETH of lag at 1 wei supply, and turning it into a permanent freeze needs ~340 ETH of successfully synced fees under sustained dust plus a further positive delta. That is multi-month to multi-year empty-market persistence at projected mainnet fee rates, not a one-tx grief. Impact if forced is still protocol-yield accounting / self-DoS of an empty staking surface (same class as SEC-SSV-02 orphan), not seizure of third-party principal. While the market has any non-dust staker, thresholds collapse back to the impossible MINIMAL-bound regime (C8-S1). Claim overstates both severity and reachability.",
+  "realistic_reachability": "Only under a solo/dust cSSV market maintained for a long fee-accrual horizon (hundreds of ETH network revenue with totalSupply≪1e9). Attacker cost to create dust is negligible (1e9 SSV wei stake then partial unstake) but attacker cannot stop others from staking MINIMAL almost free, and cannot force 340 ETH of network fees without a large live validator set over long time. Not a practical mainnet freeze or theft path for a healthy or recovering staking market."
+}

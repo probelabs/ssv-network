@@ -1,0 +1,23 @@
+id: V-SSV-TOKEN-CONSERVATION
+title: SSV/cSSV conservation, derivative mint backing, reentrancy, access control
+description: Hunt free cSSV mint, SSV conservation breaks, reentrancy on withdraw/claim, and unprivileged state mutation on Immunefi surfaces.
+priority: P0
+status: closed-null
+threat_model:
+    - U
+related_obligation_classes:
+    - erc20_value_conserved
+    - derivative_mint_requires_backing
+    - reentrancy_protected
+    - access_control_state_mutation
+stacks:
+    - solidity
+    - evm
+program_kinds:
+    - staking
+close_note: Hunted stake/unstake/claim/reentrancy/access-control unit and integration suites (solvencyInvariant, stake, reentrancy, withdrawOperatorEarnings). 1:1 cSSV mint requires SSV transfer; reentrancy guards on ETH exits; unauthorized withdraws revert. 0 NEW Med+ product bugs; empty-supply orphan fees already tracked as SEC-SSV-02 (low).
+campaign_log:
+    - at: "2026-07-21T20:01:23Z"
+      status: closed-null
+      note: Hunted stake/unstake/claim/reentrancy/access-control unit and integration suites (solvencyInvariant, stake, reentrancy, withdrawOperatorEarnings). 1:1 cSSV mint requires SSV transfer; reentrancy guards on ETH exits; unauthorized withdraws revert. 0 NEW Med+ product bugs; empty-supply orphan fees already tracked as SEC-SSV-02 (low).
+      actor: human:hazard-analysis

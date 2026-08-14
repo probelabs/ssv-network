@@ -1,0 +1,21 @@
+{
+  "candidate": "C6",
+  "skeptic": "S1",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.92,
+  "evidence": [
+    "contracts/modules/SSVClusters.sol:43-49 liquidate → OperatorLib.updateClusterOperators(..., false, cluster.validatorCount) decrements ethValidatorCount (capacity freed on liquidate)",
+    "contracts/libraries/OperatorLib.sol:325-328 updateClusterOperatorsOnReactivation: ethValidatorCount += deltaValidatorCount then reverts ExceedValidatorLimitWithData if > validatorsPerOperatorLimit — mechanism fragment of claim is real",
+    "contracts/libraries/OperatorLib.sol:378-381 updateClusterOperatorsMigration: same ethValidatorCount += validatorCount + limit check on migrateClusterToETH (incl. liquidated SSV via isClusterLiquidated branch)",
+    "contracts/modules/SSVValidators.sol:178-195 ETH remove when !cluster.active: does NOT touch ethValidatorCount (already stripped on liq) but still does cluster.validatorCount -= validatorsRemoved and writes ethClusters hash — owner can shrink inactive cluster",
+    "contracts/modules/SSVValidators.sol:231-250 SSV remove when !active: same pattern (validatorCount shrink without re-touching operator SSV counts already reduced on liquidateSSV)",
+    "contracts/modules/SSVClusters.sol:149-156 reactivate passes cluster.validatorCount into OnReactivation — after full remove, delta=0 so limit check is vacuous even if operators are at cap",
+    "contracts/libraries/ClusterLib.sol:138 hashedCluster = keccak256(abi.encodePacked(owner, operatorIds)) — fixed operator set per cluster id, but validators are not permanently glued: remove deletes validatorPKs (SSVValidators.sol:174) and exitValidator always allowed",
+    "contracts/libraries/ValidatorLib.sol:41-57 registerPublicKey binds (pubkey, owner) only — owner can re-register same or new keys under a different operatorIds set (new cluster key) after emptying the liquidated cluster",
+    "docs/SPEC.md:883 Cluster Owner may call removeValidator / bulkRemoveValidator / exitValidator; reactivate/migrate are owner paths that assume remaining validatorCount",
+    "Immunefi-style High bar in docs/audit/agent-staking-eb.md: permanent freeze of *user funds* — post-liq cluster.balance already seized/zeroed; capacity contention does not freeze residual collateral"
+  ],
+  "refutation_or_confirm": "REFUTE the permanent-grief claim. Liquidation correctly frees operator ethValidatorCount; reactivate/migrate correctly re-reserve capacity under validatorsPerOperatorLimit. That can make an *atomic full-count reactivate* fail if the freed slots were taken by other registrants — but it is not a permanent lock and not a fund freeze. While inactive, the owner may removeValidator/bulkRemoveValidator (ETH and SSV paths both allow inactive removes), monotonically reducing cluster.validatorCount so the next reactivate/migrate needs fewer (or zero) slots. Emptying the cluster makes reactivate succeed regardless of operator fullness; the owner then registers a new cluster on any operators with spare capacity (or private/whitelisted sets they control). Validator keys are unbound on remove and are not locked to the old operator set. Worst case is temporary operational delay / cost of re-clustering DVT operators — competitive capacity contention — not a protocol permanent DoS of the owner's assets or validator identity. Claim's 'permanent' and 'blocked forever' framing is false.",
+  "realistic_reachability": "A third party who can register on the victim's public operators can temporarily occupy the slots freed by liquidate so an immediate full-count reactivate reverts with ExceedValidatorLimitWithData. Reachability collapses as a permanent attack once the owner removes validators (any amount down to 0) or waits for natural churn/attacker underfunding+liquidation of the griefer's own clusters. Private operators: unprivileged filler cannot register at all (whitelist). No realistic permanent freeze path."
+}

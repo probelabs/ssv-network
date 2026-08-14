@@ -1,0 +1,20 @@
+id: V-0PS1-earnings-custody
+title: Operator earnings withdraw custody, reentrancy, and CEI
+description: Hunt double-claim/reentrancy and value conservation on withdrawOperatorEarnings (ETH+SSV), including amount clamp vs snapshot and receiver custody to operator owner.
+priority: P0
+status: closed-null
+related_obligation_classes:
+    - reentrancy_protected
+    - eth_value_handled
+    - erc20_value_conserved
+    - external_receiver_custody_reviewed
+    - accounting_input_verified
+stacks:
+    - solidity
+    - evm
+close_note: 'Hunted withdrawOperatorEarnings/withdrawAll (ETH+SSV): nonReentrant diamond guard, snapshot debit before CoreLib transfer (CEI), amount==0 withdraw-all path clamps to settled balance, owner-only via checkOwner. Covered by test/unit/SSVOperators/reentrancy.test.ts, withdrawOperatorEarnings.test.ts, integration operators.test.ts. No NEW Med+ beyond tracked SEC-SSV residuals on other surfaces.'
+campaign_log:
+    - at: "2026-07-21T20:03:55Z"
+      status: closed-null
+      note: 'Hunted withdrawOperatorEarnings/withdrawAll (ETH+SSV): nonReentrant diamond guard, snapshot debit before CoreLib transfer (CEI), amount==0 withdraw-all path clamps to settled balance, owner-only via checkOwner. Covered by test/unit/SSVOperators/reentrancy.test.ts, withdrawOperatorEarnings.test.ts, integration operators.test.ts. No NEW Med+ beyond tracked SEC-SSV residuals on other surfaces.'
+      actor: agent

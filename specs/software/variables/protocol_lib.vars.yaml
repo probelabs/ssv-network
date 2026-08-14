@@ -1,0 +1,10 @@
+component: protocol_lib
+variables:
+    - name: protocol_fee_index_sound
+      type: bool
+      direction: output
+      description: ProtocolLib network fee index and DAO earnings accounting are sound
+
+no_interface:
+    declared: true
+    reason: "protocol_lib is an internal Solidity library (not a cross-module caller/callee boundary). Interface contracts are owned by INT-REQs on modules that call these libs; no separate INT-REQ is required for the library component itself."

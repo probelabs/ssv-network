@@ -1,0 +1,18 @@
+id: V-0PR1-operator-access-denied
+title: Operator fee/earnings/whitelist non-owner access denied
+description: Hunt non-owner fee execute, earnings withdraw, whitelist mutate, and private-mode register paths for missing access denial.
+priority: P0
+status: closed-null
+threat_model:
+    - U
+related_obligation_classes:
+    - access_denied
+    - access_control_state_mutation
+stacks:
+    - solidity
+close_note: 'Hunted non-owner paths on SSVOperators declare/execute/cancel fee, withdrawOperatorEarnings, removeOperator, and whitelist private-mode register: operator.checkOwner and whitelist isWhitelisted gates reject unauthorized callers. Covered by unit registerOperator/declareOperatorFee/executeOperatorFee/withdrawOperatorEarnings tests and whitelist integration. No NEW Med+ unauthorized access beyond existing owner-check design.'
+campaign_log:
+    - at: "2026-07-22T06:51:59Z"
+      status: closed-null
+      note: 'Hunted non-owner paths on SSVOperators declare/execute/cancel fee, withdrawOperatorEarnings, removeOperator, and whitelist private-mode register: operator.checkOwner and whitelist isWhitelisted gates reject unauthorized callers. Covered by unit registerOperator/declareOperatorFee/executeOperatorFee/withdrawOperatorEarnings tests and whitelist integration. No NEW Med+ unauthorized access beyond existing owner-check design.'
+      actor: agent

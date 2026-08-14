@@ -1,0 +1,12 @@
+id: REVIEW-2
+kind: spec_conformance
+reviewer: agent:reqproof
+reviewed_at: "2026-07-21T18:41:12Z"
+subject: SW-REQ-260709-CRX1
+decision: approved
+comment: 'FRETish value_transfer_checked matches CoreLib: transferBalance/transferTokenBalance always revert on failed ETH/ERC20 send (no silent loss branch), and nonReentrant/_nonReentrantBefore gate reentrancy around value-moving paths. Formula is always-true invariant; code has no alternate success path that skips the success checks.'
+citations:
+    - contracts/libraries/CoreLib.sol:33@transferBalance
+    - contracts/libraries/CoreLib.sol:46@transferTokenBalance
+    - contracts/abstract/SSVReentrancyGuard.sol:15@nonReentrant
+    - contracts/libraries/SSVReentrancyGuardLib.sol:23@_nonReentrantBefore

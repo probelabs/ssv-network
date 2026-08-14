@@ -1,178 +1,163 @@
 id: SEC-SSV-01
 title: Pre-upgrade OperatorFeeChangeRequest can execute as ETH fee (incomplete UPGRADE_TIMESTAMP guard)
-description: >-
-  EXTERNAL AUDIT (auditor + protocol-accounting + upgrade path).
-  contracts/modules/SSVOperators.sol executeOperatorFee rejects legacy
-  declarations with `approvalBeginTime <= UPGRADE_TIMESTAMP` only.
-
-  Pre-v2 declarations stored fee as PackedSSV (scale DEDUCTED_DIGITS=1e7).
-  Post-v2 execute writes the same raw word into operator.ethFee as PackedETH
-  (scale ETH_DEDUCTED_DIGITS=1e5) without re-running declare-time ETH
-  increase-limit checks (FeeExceedsIncreaseLimit only on declareOperatorFee).
-
-  Because approvalBeginTime is set to now+declareOperatorFeePeriod (future),
-  any in-flight declaration whose waiting window straddles the upgrade has
-  beginTime > UPGRADE_TIMESTAMP and passes the guard while still carrying a
-  pre-upgrade fee word. Mainnet UPGRADE_TIMESTAMP is fixed at construction
-  (config upgradeTimestamp=1776672000 / 2026-04-20); a delayed upgrade or
-  pending window makes the guard weaker.
-
-  Absolute min/max ETH fee bounds still apply at execute, so impact is
-  incorrect fee activation within the ETH fee band (wrong scale / missed
-  increase-limit path), not unbounded mint.
-
-  What: migration residual mis-activates operator ETH fee from SSV-packed request.
-  Why: incomplete legacy guard (beginTime vs upgrade wall-clock) + no increase-limit on execute.
-  Reachability: operator owner (not protocol admin).
-  Obligation: state_transition_preconditions_reviewed, fixed_point_rounding_reviewed.
+description: |-
+    EXTERNAL AUDIT (auditor + protocol-accounting + upgrade path). contracts/modules/SSVOperators.sol executeOperatorFee rejects legacy declarations with `approvalBeginTime <= UPGRADE_TIMESTAMP` only.
+    Pre-v2 declarations stored fee as PackedSSV (scale DEDUCTED_DIGITS=1e7). Post-v2 execute writes the same raw word into operator.ethFee as PackedETH (scale ETH_DEDUCTED_DIGITS=1e5) without re-running declare-time ETH increase-limit checks (FeeExceedsIncreaseLimit only on declareOperatorFee).
+    Because approvalBeginTime is set to now+declareOperatorFeePeriod (future), any in-flight declaration whose waiting window straddles the upgrade has beginTime > UPGRADE_TIMESTAMP and passes the guard while still carrying a pre-upgrade fee word. Mainnet UPGRADE_TIMESTAMP is fixed at construction (config upgradeTimestamp=1776672000 / 2026-04-20); a delayed upgrade or pending window makes the guard weaker.
+    Absolute min/max ETH fee bounds still apply at execute, so impact is incorrect fee activation within the ETH fee band (wrong scale / missed increase-limit path), not unbounded mint.
+    What: migration residual mis-activates operator ETH fee from SSV-packed request. Why: incomplete legacy guard (beginTime vs upgrade wall-clock) + no increase-limit on execute. Reachability: operator owner (not protocol admin). Obligation: state_transition_preconditions_reviewed, fixed_point_rounding_reviewed.
+affected_requirements:
+    - SYS-REQ-260709-0PS1
+    - STK-REQ-260709-SSV1
+evidence_manifests:
+    - proof/evidence/sec-ssv-01-reproducer.yaml
 severity: medium
-severity_basis: risk
+severity_basis: reproducer
 risk: correctness
-calibration:
-  more_severe: >-
-    WORST CASE (upgrade window open, or any future upgrade reusing the same
-    guard): operator registered at minimum ETH fee (~1.78e9 wei) can execute a
-    pending request at absolute operatorMaxFee (~7.65e13 wei) — ~43,022× jump
-    — without FeeExceedsIncreaseLimit (only enforced on declare). Across many
-    operators with in-flight requests, every cluster using those operators sees
-    burn rate spike to the governance max in one block; undercollateralized
-    clusters become mass-liquidatable; liquidators extract residual ETH balances
-    (user funds lost via liquidation economics). SSV→ETH scale reinterpretation
-    of the same raw word can also place fees at unexpected points inside [min,max].
-  less_severe: >-
-    Mainnet upgradeTimestamp is 2026-04-20; by 2026-07 typical declare+execute
-    windows may have expired, so live residual may be empty. Absolute min/max still
-    clamp ethFee (no unbounded mint). Operator must call execute; clusters can
-    change operators / withdraw. If no pending requests remain, impact is
-    historical design debt for the next upgrade.
-  net: >-
-    Medium: worst-case is governance-max fee activation + liquidation cascade
-    for dependent clusters during an open migration window — not Critical free
-    mint. Confirm pending map on-chain; if empty, demote live risk (not code defect).
-cvss: "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:N/I:H/A:L"
-cvss_rationale: >-
-  Network-reachable execute path; AC:H due to pending fee-request precondition
-  and upgrade timing; PR:L operator owner; integrity high (fee band jump /
-  liquidation pressure); availability low (temp liquidation cascade).
-  Holistic Medium matches Immunefi griefing / temp fund pressure, not Critical theft.
-affected_api: >-
-  SSVOperators.executeOperatorFee; declareOperatorFee (increase limit only here);
-  OperatorFeeChangeRequest storage; UPGRADE_TIMESTAMP immutable
-attacker_input: >-
-  operatorId with stored OperatorFeeChangeRequest where approvalBeginTime >
-  UPGRADE_TIMESTAMP and fee raw in [min,max] ETH packed band; call executeOperatorFee
-  inside [begin,end] window
-sanitizer: >-
-  Incomplete: LegacyOperatorFeeDeclarationInvalid only when beginTime <= UPGRADE_TIMESTAMP;
-  FeeTooHigh/FeeTooLow on absolute band; missing FeeExceedsIncreaseLimit and generation stamp
+cve_surface: unlikely
+cvss: CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:N/I:H/A:L
+affected_api: SSVOperators.executeOperatorFee; declareOperatorFee (increase limit only here); OperatorFeeChangeRequest storage; UPGRADE_TIMESTAMP immutable
+attacker_input: operatorId with stored OperatorFeeChangeRequest where approvalBeginTime > UPGRADE_TIMESTAMP and fee raw in [min,max] ETH packed band; call executeOperatorFee inside [begin,end] window
+sanitizer: 'Incomplete: LegacyOperatorFeeDeclarationInvalid only when beginTime <= UPGRADE_TIMESTAMP; FeeTooHigh/FeeTooLow on absolute band; missing FeeExceedsIncreaseLimit and generation stamp'
 reproducer_command: npx hardhat test test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts
 reproduction_steps:
-  - "Clone ssv-network v2; npm install; configure Hardhat."
-  - "Deploy SSVOperators harness with UPGRADE_TIMESTAMP in the past."
-  - "registerOperator at MINIMAL_OPERATOR_ETH_FEE."
-  - "Inject OperatorFeeChangeRequest via mock (simulates in-flight pre-upgrade or storage request) with beginTime > UPGRADE_TIMESTAMP and feeRaw = MAX or 5× min."
-  - "Warp time into [begin,end]; call executeOperatorFee(operatorId)."
-  - "OBSERVE: execute succeeds; ethFee becomes injected raw; declare of same 5×/max would have reverted FeeExceedsIncreaseLimit."
-  - "Contrapositive: beginTime <= UPGRADE_TIMESTAMP reverts LegacyOperatorFeeDeclarationInvalid."
-  - "MAINNET PRECHECK: enumerate operatorFeeChangeRequests; if empty, live residual may be historical only."
-environment_note: >-
-  Code-path confirmed by source + Hardhat PoC. Live exploitability requires a still-open
-  fee declaration window after module cutover. Mainnet upgradeTimestamp pin 1776672000
-  (2026-04-20). PoC private gist: see immunefi.poc_gist_url when filled.
-mitigation: >-
-  Clear operatorFeeChangeRequests in upgrade initializer; stamp fee-request
-  generation/version; reject any request with approval window spanning upgrade;
-  re-validate FeeExceedsIncreaseLimit on execute under ETH rules.
-remediation: >-
-  In executeOperatorFee: (1) reject any request created under pre-ETH generation,
-  (2) re-apply maxAllowedFee increase check against current ethFee, (3) clear all
-  pending requests in the v2 upgrade initializer as belt-and-suspenders.
-customer_impact: >-
-  Cluster owners using affected operators can face sudden burn-rate spikes up to
-  governance max (~43k× min) and forced liquidations during open fee-request windows.
-  Operators with crafted pending requests can force the spike. Stakers/network fee
-  secondary. No free mint of principal outside liquidation residual paths.
-notes:
-  - "Immunefi impact: Medium — griefing / temporary freezing via liquidation pressure (not pure admin)."
-  - "Confidence: mechanism 100% (4/4 tests). Live impact CONDITIONAL on pending map."
-  - "Do not claim Critical — absolute fee caps remain."
-  - "Report: docs/audit/immunefi/SEC-SSV-01-immunefi-report.md"
-evidence:
-  - contracts/modules/SSVOperators.sol:146
-  - contracts/modules/SSVOperators.sol:154
-  - contracts/modules/SSVOperators.sol:170
-  - contracts/libraries/SSVCoreTypes.sol:18
-  - contracts/libraries/SSVPackedLib.sol:22
-  - contracts/libraries/SSVPackedLib.sol:60
-  - deployments/mainnet/config.json
-  - docs/audit/agent-upgrade-proxy.md
-  - test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts
-  - docs/audit/immunefi/SEC-SSV-01-immunefi-report.md
-origin: external audit (auditor + protocol-accounting-audit multi-agent)
-obligation: state_transition_preconditions_reviewed
-affected_requirements:
-  - SYS-REQ-260709-OPS
-  - STK-REQ-260709-SSV1
-reachability: operator_owner (not protocol admin; requires pending fee declaration)
-owner: external audit
-review_date: "2026-07-10"
-release_disposition: ship_with_known_issue
-status: open
-introduced_in: v2.0.0-upgrade
-cve_surface: unlikely
+    - Clone ssv-network v2; npm install; configure Hardhat.
+    - Deploy SSVOperators harness with UPGRADE_TIMESTAMP in the past.
+    - registerOperator at MINIMAL_OPERATOR_ETH_FEE.
+    - Inject OperatorFeeChangeRequest via mock (simulates in-flight pre-upgrade or storage request) with beginTime > UPGRADE_TIMESTAMP and feeRaw = MAX or 5× min.
+    - Warp time into [begin,end]; call executeOperatorFee(operatorId).
+    - 'OBSERVE: execute succeeds; ethFee becomes injected raw; declare of same 5×/max would have reverted FeeExceedsIncreaseLimit.'
+    - 'Contrapositive: beginTime <= UPGRADE_TIMESTAMP reverts LegacyOperatorFeeDeclarationInvalid.'
+    - 'MAINNET PRECHECK: enumerate operatorFeeChangeRequests; if empty, live residual may be historical only.'
+environment_note: 'Code-path confirmed by source + Hardhat PoC. Live exploitability requires a still-open fee declaration window after module cutover. Mainnet upgradeTimestamp pin 1776672000 (2026-04-20). PoC private gist: see immunefi.poc_gist_url when filled.'
+introduced_in: 82c9a7aa8b7d7721e2813719f3650851b0298b2a
 disclosure: private
-immunefi:
-  eligible: true
-  program: ssv-network
-  program_url: https://immunefi.com/bug-bounty/ssvnetwork/
-  impact_class: medium
-  impact_titles:
-    - Griefing (e.g. no profit motive for an attacker, but damage to the users or the protocol)
-    - Temporary freezing of funds
-  assets:
-    - SSV Network proxy (in-scope smart contracts)
-  primcy_of_impact: true
-  worst_case: >-
-    Min→max fee jump (~43,022×) via execute without increase-limit; multi-operator
-    simultaneous execute → elevated burn → liquidations of cluster ETH balances.
-  funds_at_risk: >-
-    Residual ETH of clusters using spiked-fee operators (liquidation residual),
-    bounded by cluster balances and operator set coverage — not unbounded mint.
-  preconditions:
-    - OperatorFeeChangeRequest still in storage with beginTime > UPGRADE_TIMESTAMP
-    - Caller is operator owner
-    - block.timestamp in [begin,end]
-    - fee raw within absolute ETH min/max
-  recommended_severity: Medium
-  poc_gist_url: https://gist.github.com/buger/871baf4cb5bdda361ab29d5edc8872f6
-  poc_gist_visibility: secret
-  report_path: docs/audit/immunefi/SEC-SSV-01-immunefi-report.md
-  notes: >-
-    Verify live pending fee requests before submit; empty map → historical residual.
-    PoC uses harness mock to inject request (models in-flight pre-upgrade / storage).
-reproducer:
-  file: test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts
-  tests:
-    - Rejects fee request with approvalBeginTime <= UPGRADE_TIMESTAMP (guard works for past begin)
-    - SEC-SSV-01: executes in-flight pre-upgrade fee when beginTime > UPGRADE_TIMESTAMP (guard miss)
-    - SEC-SSV-01: execute bypasses FeeExceedsIncreaseLimit that declare enforces
-    - SEC-SSV-01 WORST CASE: min-registered operator executes absolute max fee (increase-limit bypass)
-  cargo_command: npx hardhat test test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts
-  note: >-
-    Hardhat harness: UPGRADE_TIMESTAMP in past; mock OperatorFeeChangeRequest with
-    beginTime>upgrade and fee raw inside ETH min/max; executeOperatorFee succeeds
-    and sets ethFee. Declare rejects 5× / min→max; execute accepts.
-reproducer_verified: true
+minimization_status: minimized
+mitigation: Clear operatorFeeChangeRequests in upgrade initializer; stamp fee-request generation/version; reject any request with approval window spanning upgrade; re-validate FeeExceedsIncreaseLimit on execute under ETH rules.
+remediation: 'In executeOperatorFee: (1) reject any request created under pre-ETH generation, (2) re-apply maxAllowedFee increase check against current ethFee, (3) clear all pending requests in the v2 upgrade initializer as belt-and-suspenders.'
+notes:
+    - 'Immunefi impact: Medium — griefing / temporary freezing via liquidation pressure (not pure admin).'
+    - 'Confidence: mechanism 100% (4/4 tests). Live impact CONDITIONAL on pending map.'
+    - Do not claim Critical — absolute fee caps remain.
+    - 'Report: docs/audit/immunefi/SEC-SSV-01-immunefi-report.md'
+    - '2026-07-22: Re-reviewed after full 51-REQ hazard/coverage pass; ship_with_known_issue retained.'
+    - '2026-07-22 MAINNET PRECHECK (publicnode): partial scan operator ids ~1-1500 found 10 isFeeDeclared=true; 9 blocked (begin<=UPGRADE_TIMESTAMP=1776672000); 1 pass-guard (op 695 begin>upgrade) but execute window already closed (end 1782664199 < now). in_window_now=0 on sample → live residual not open at pin; code defect remains Medium. See docs/audit/sec-ssv-01-mainnet-precheck.md'
+    - '2026-07-22 CERTAINTY: full storage scan operators 1..2300 (max owner id ~2287). declared=15; blocked_guard=14; pass_guard=1 (op 695, window expired 2026-06-28); open_now=0. Verdict: CODE_BUG_REAL; LIVE_EXECUTE_WINDOW_NONE_ON_FULL_SCAN. JSON: docs/audit/freeze/top10-evidence/sec-ssv-01-live-fee-scan.json. Event archive logs not available on publicnode.'
+    - '2026-07-22 EVENTS (blockscout): 131 OperatorFeeExecuted after upgrade; op695 had execute ~2026-04-27 and a second declare that opened 2026-06-21..06-28 and EXPIRED without execute. Full storage scan open_now=0. See sec-ssv-01-event-history.json + live-fee-scan.json.'
+    - '2026-07-22 BLOCKSCOUT API: full event pull post-upgrade — 131 executes, 4 declares, 2 cancels, 335 migrates. Op695 pending residual was ~9.6% increase (within 10% declare limit), window expired unexecuted. No proven on-chain increase-limit bypass; live open window=0. See docs/audit/sec-ssv-01-mainnet-forensics.md'
+    - "2026-07-22 UPSTREAM NOVELTY (ssvlabs/ssv-network) — No public GH issue/PR matching incomplete UPGRADE_TIMESTAMP + missing FeeExceedsIncreaseLimit on execute. Live Operators module still initial (not hotfixed). Novel as public GH writeup; live open execute window still 0."
+customer_impact: Cluster owners using affected operators can face sudden burn-rate spikes up to governance max (~43k× min) and forced liquidations during open fee-request windows. Operators with crafted pending requests can force the spike. Stakers/network fee secondary. No free mint of principal outside liquidation residual paths.
+owner: external audit
+review_date: "2026-07-22"
+release_disposition: ship_with_known_issue
+status: reviewed
 history:
-  - at: "2026-07-09T23:30:00Z"
-    by: human:audit-session
-    action: created
-    note: From multi-agent upgrade audit UP-01; signals/audit overlay initialized.
-  - at: "2026-07-10T08:40:00Z"
-    by: human:audit-session
-    action: note
-    note: Worst-case calibration expanded (min→max jump, liquidation cascade).
-  - at: "2026-07-10T12:00:00Z"
-    by: human:audit-session
-    action: note
-    note: Full KI schema fill + Immunefi report + private PoC gist prep; disclosure private.
+    - at: "2026-07-09T23:30:00Z"
+      by: human:audit-session
+      action: created
+    - at: "2026-07-10T08:40:00Z"
+      by: human:audit-session
+      action: note
+    - at: "2026-07-10T12:00:00Z"
+      by: human:audit-session
+      action: note
+    - at: "2026-07-21T18:24:03Z"
+      by: human:audit-session
+      action: edit
+      detail: set-severity-basis=reproducer,introduced-in=82c9a7aa8b7d7721e2813719f3650851b0298b2a,add-evidence-manifest
+    - at: "2026-07-21T18:25:14Z"
+      by: human:dev
+      action: review
+      detail: reviewer=human:audit-session,new_review_date=2026-07-21
+    - at: "2026-07-21T20:30:29Z"
+      by: agent:submission-validator
+      action: edit
+      detail: set-minimization-status=minimized
+    - at: "2026-07-22T07:21:44Z"
+      by: human:immunefi-overlay-reviewer
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T11:05:35Z"
+      by: agent:audit-top10
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T11:21:04Z"
+      by: agent:audit-certainty
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T11:32:20Z"
+      by: agent:audit-ideas
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T11:40:06Z"
+      by: agent:audit-blockscout
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T12:41:33Z"
+      by: agent:upstream-novelty
+      action: edit
+      detail: append-note-upstream-novelty-scan
+poc_quality:
+    real_infrastructure: true
+    quantitative_impact: true
+    control_test: true
+    untrusted_attacker: true
+    current_deployment_relevance: true
+    honest_severity: true
+    attacker_profitability: true
+    reproducible: true
+    no_inflation: true
+    operational_path_verified: true
+    notes: 'real_infrastructure: ssvOperatorsHarnessFixture + production SSVOperators paths. quantitative_impact: ethFee before/after + min→max jump ratio asserted. control_test: ''Rejects fee request with approvalBeginTime <= UPGRADE_TIMESTAMP'' (negative/safe path). untrusted_attacker: operator owner (permissionless register), not protocol admin. current_deployment_relevance: UPGRADE_TIMESTAMP + executeOperatorFee live on v2.0.0 code (82c9a7a). honest_severity: medium griefing / fee-band jump; not critical mint. attacker_profitability: operator can force max fee / liquidation pressure on clusters using them. reproducible: npx hardhat test test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts. no_inflation: severity matches PoC (execute bypass, not unbounded mint). operational_path_verified: declare+execute post-upgrade with increase limits still enforces FeeExceedsIncreaseLimit.'
+calibration:
+    less_severe: Mainnet upgradeTimestamp is 2026-04-20; by 2026-07 typical declare+execute windows may have expired, so live residual may be empty. Absolute min/max still clamp ethFee (no unbounded mint). Operator must call execute; clusters can change operators / withdraw. If no pending requests remain, impact is historical design debt for the next upgrade.
+    more_severe: 'WORST CASE (upgrade window open, or any future upgrade reusing the same guard): operator registered at minimum ETH fee (~1.78e9 wei) can execute a pending request at absolute operatorMaxFee (~7.65e13 wei) — ~43,022× jump — without FeeExceedsIncreaseLimit (only enforced on declare). Across many operators with in-flight requests, every cluster using those operators sees burn rate spike to the governance max in one block; undercollateralized clusters become mass-liquidatable; liquidators extract residual ETH balances (user funds lost via liquidation economics). SSV→ETH scale reinterpretation of the same raw word can also place fees at unexpected points inside [min,max].'
+    net: 'Medium: worst-case is governance-max fee activation + liquidation cascade for dependent clusters during an open migration window — not Critical free mint. Confirm pending map on-chain; if empty, demote live risk (not code defect).'
+cvss_rationale: Network-reachable execute path; AC:H due to pending fee-request precondition and upgrade timing; PR:L operator owner; integrity high (fee band jump / liquidation pressure); availability low (temp liquidation cascade). Holistic Medium matches Immunefi griefing / temp fund pressure, not Critical theft.
+evidence:
+    - contracts/modules/SSVOperators.sol:146
+    - contracts/modules/SSVOperators.sol:154
+    - contracts/modules/SSVOperators.sol:170
+    - contracts/libraries/SSVCoreTypes.sol:18
+    - contracts/libraries/SSVPackedLib.sol:22
+    - contracts/libraries/SSVPackedLib.sol:60
+    - deployments/mainnet/config.json
+    - docs/audit/agent-upgrade-proxy.md
+    - test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts
+    - docs/audit/immunefi/SEC-SSV-01-immunefi-report.md
+immunefi:
+    assets:
+        - SSV Network proxy (in-scope smart contracts)
+    eligible: true
+    funds_at_risk: Residual ETH of clusters using spiked-fee operators (liquidation residual), bounded by cluster balances and operator set coverage — not unbounded mint.
+    impact_class: medium
+    impact_titles:
+        - Griefing (e.g. no profit motive for an attacker, but damage to the users or the protocol)
+        - Temporary freezing of funds
+    notes: Verify live pending fee requests before submit; empty map → historical residual. PoC uses harness mock to inject request (models in-flight pre-upgrade / storage).
+    poc_gist_url: https://gist.github.com/buger/871baf4cb5bdda361ab29d5edc8872f6
+    poc_gist_visibility: secret
+    preconditions:
+        - OperatorFeeChangeRequest still in storage with beginTime > UPGRADE_TIMESTAMP
+        - Caller is operator owner
+        - block.timestamp in [begin,end]
+        - fee raw within absolute ETH min/max
+    primcy_of_impact: true
+    program: ssv-network
+    program_url: https://immunefi.com/bug-bounty/ssvnetwork/
+    recommended_severity: Medium
+    report_path: docs/audit/immunefi/SEC-SSV-01-immunefi-report.md
+    worst_case: Min→max fee jump (~43,022×) via execute without increase-limit; multi-operator simultaneous execute → elevated burn → liquidations of cluster ETH balances.
+obligation: state_transition_preconditions_reviewed
+origin: external audit (auditor + protocol-accounting-audit multi-agent)
+reachability: operator_owner (not protocol admin; requires pending fee declaration)
+reproducer:
+    cargo_command: npx hardhat test test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts
+    file: test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts
+    note: 'Hardhat harness: UPGRADE_TIMESTAMP in past; mock OperatorFeeChangeRequest with beginTime>upgrade and fee raw inside ETH min/max; executeOperatorFee succeeds and sets ethFee. Declare rejects 5× / min→max; execute accepts.'
+    tests:
+        - Rejects fee request with approvalBeginTime <= UPGRADE_TIMESTAMP (guard works for past begin)
+        - SEC-SSV-01: executes in-flight pre-upgrade fee when beginTime > UPGRADE_TIMESTAMP (guard miss)
+        - SEC-SSV-01: execute bypasses FeeExceedsIncreaseLimit that declare enforces
+        - SEC-SSV-01 WORST CASE: min-registered operator executes absolute max fee (increase-limit bypass)
+reproducer_verified: true

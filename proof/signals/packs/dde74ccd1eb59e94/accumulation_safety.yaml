@@ -1,0 +1,92 @@
+# SIG-07 missing-accumulation-cap -- Solidity OpenGrep signal rules.
+#
+# Detects state-accumulator writes (s += v / s = s + v) inside a loop so
+# the reviewer can confirm an explicit upper cap is enforced before the
+# write. Without a cap, a single actor can drive inventory risk past a
+# policy limit (auction volume bought/sold, issued shares, cumulative
+# rewards). The catalog obligation that owns this signal is
+# `accumulation_bounded` (pkg/catalog/data/domain/defi/accumulation_bounded.yaml).
+#
+# What it detects:
+#   Any accumulator write (`$MAP[$KEY] += $VALUE` or `$VAR = $VAR + $VALUE`)
+#   that lives inside a `for` or `while` loop body. Reported at INFO
+#   severity for human review.
+#
+# Heuristic, not a proof:
+#   OpenGrep cannot statically resolve whether the loop is bounded by an
+#   immutable / constant, whether a `require(s + v <= MAX)` precedes the
+#   write, or whether the accumulator is reset before use. Reviewers are
+#   expected to trace backward from each += write and confirm a bound is
+#   enforced on the path. The catalog obligation's
+#   `trigger_phrases_review_needed` lists "increment provably bounded"
+#   and "accumulator reset before use" as the two reviewer-supplied
+#   escape hatches.
+#
+# Why we do not structurally suppress the safe shape:
+#   The structural safe shape is "preceding require(s + v <= MAX)" on the
+#   same path, which OpenGrep cannot match reliably (it requires
+#   intra-procedural path analysis). Including a brittle pattern-not
+#   clause would either (a) suppress true positives when the bound check
+#   is named differently, or (b) double-report when the bound check is
+#   structurally present but on the wrong path. The honest tradeoff is
+#   flag-then-review at INFO severity: every loop-internal += write is
+#   reported once, and the reviewer documents the cap in force.
+#
+# Why two pattern-inside clauses joined by pattern-either:
+#   In OpenGrep 1.22 a top-level `pattern-inside:` appears at most once
+#   per rule; chaining two as YAML keys silently drops one. Composing
+#   both shapes inside a single `patterns: [pattern-either: [...]]` list
+#   is the documented shape for OR-over-contexts.
+#
+# Fixtures: data/solidity/fixtures/solidity.missing_accumulation_cap/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.accumulation.missing-cap
+    message: State accumulator (+=) write inside a loop; confirm an explicit cap is enforced before the write.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.missing_accumulation_cap
+        provider: opengrep
+        tags: [token_accounting, parameter_bounds]
+        obligations: [accumulation_bounded]
+        confidence: low
+        notes: |
+          Two accumulator shapes are matched:
+            (1) `$MAP[$KEY] += $VALUE` and `$VAR += $VALUE` -- the
+                canonical mapping-credit and scalar-credit shapes
+                (per-token traded volume, per-user reward credit,
+                cumulative issued shares, total rewards paid).
+            (2) Long-form scalar self-add (`x = x + v`) -- matched via
+                pattern-regex with a backreference because OpenGrep
+                1.22's Solidity parser does not unify the same
+                identifier against two occurrences of one metavariable
+                in `$VAR = $VAR + $VALUE`.
+
+          Both shapes are reported only when inside a for/while loop
+          body, where the per-iteration growth is unbounded by the
+          language. Single-shot accumulator writes outside a loop are
+          out of scope -- they are individually auditable at the call
+          site and the catalog obligation's reviewer-evidence leg
+          already requires confirming the cap on the write path.
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              for (...) {
+                ...
+              }
+          - pattern-inside: |
+              while (...) {
+                ...
+              }
+      - pattern-either:
+          - pattern: $MAP[$KEY] += $VALUE
+          - pattern: $VAR += $VALUE
+          # Long-form scalar self-add (`x = x + v`) is matched via regex
+          # because OpenGrep 1.22's Solidity parser does not unify the
+          # same identifier against two occurrences of one metavariable
+          # in `$VAR = $VAR + $VALUE` (verified at authoring time).
+          # The backreference `\1` requires the LHS and the first RHS
+          # term to be the exact same identifier.
+          - pattern-regex: '([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\1\s*\+'

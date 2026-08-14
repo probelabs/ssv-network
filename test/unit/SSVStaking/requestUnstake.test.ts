@@ -100,6 +100,8 @@ describe("SSVStaking function `requestUnstake()`", async () => {
     );
   });
 
+  // SYS-REQ-260709-STK:derived_state_consistency:negative
+  // Rejects unstake above on-chain cSSV balance so derived liability cannot drift above mint-backed supply.
   it("Is reverted with 'UnstakeAmountExceedsBalance' when requesting more than balance", async function () {
     const { staking } = await networkHelpers.loadFixture(stakeFirst);
 

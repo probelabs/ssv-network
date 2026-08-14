@@ -20,6 +20,7 @@ describe("SSVDAO function `updateOperatorFeeIncreaseLimit()`", async () => {
 
   const deployDAOFixture = async () => defaultDAOFixture(connection);
 
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:nominal
   it("Updates the operator fee increase limit and emits event", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -91,6 +92,8 @@ describe("SSVDAO function `updateOperatorFeeIncreaseLimit()`", async () => {
     expect(storedLimit).to.equal(highLimit);
   });
 
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:negative
+  // SYS-REQ-260709-DA01:silent_false_safety_reviewed:negative
   it("Reverts when operator fee increase limit exceeds 100%", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 

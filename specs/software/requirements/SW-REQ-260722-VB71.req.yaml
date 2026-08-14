@@ -1,0 +1,374 @@
+id: SW-REQ-260722-VB71
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the validator_lib shall always satisfy validator_lib_mutations_bound
+description: ValidatorLib.sol shall implement validator registration/removal state mutations including operator-count validation, public-key uniqueness, cluster validatorCount/EB adjustments, and fee settlement hooks used by SSVValidators.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-VA01
+component: validator_lib
+rationale: Software-level ownership of ValidatorLib registration/removal helpers.
+tags:
+    - ssv
+    - library
+    - validators
+variables:
+    - validator_lib_mutations_bound
+traces:
+    satisfies:
+        - SYS-REQ-260709-VA01
+    verified_by:
+        - test/unit/SSVValidator/registerValidator.test.ts
+    implemented_by:
+        - contracts/libraries/ValidatorLib.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:24.410000609Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:6aa1b50f34756bd48258d8a91067e63cc288c2237332555fb5f594484414bc72
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:8b195e0a9ff34ba585292cc5c9789c8ea3ea86b71d5db0f93864746e9a7fd515
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: agent:onboard-sw-int
+    created_at: "2026-07-22T06:26:00Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:05Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - overflow_safety
+    - state_transition_preconditions_reviewed
+obligation_suppressions:
+    - id: accounting_delta_safe
+      reason: ValidatorLib performs no balance delta math; accounting_delta_safe does not apply to public-key registration helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:05Z"
+      framework_refs:
+        - CWE CWE-191,CWE-682
+    - id: accumulation_bounded
+      reason: ValidatorLib does not accumulate fee indices or rewards; accumulation_bounded does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:05Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-400
+    - id: algorithm_chosen_deliberately
+      reason: keccak256 over publicKey||owner and operatorIds is identity addressing only, not collision-resistant security-sensitive signatures requiring algorithm choice review.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:05Z"
+      framework_refs:
+        - CWE CWE-327,CWE-328
+        - FIPS-140-3 §7.4 Approved Hashes
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.5
+    - id: assembly_audited
+      reason: ValidatorLib contains no inline assembly; assembly_audited does not apply to this pure Solidity library.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:06Z"
+      framework_refs:
+        - CWE CWE-682,CWE-704
+    - id: attacker_capability_composition_reviewed
+      reason: Library helpers are pure/internal building blocks; capability composition is graded at SYS register/remove and shared-pool vectors, not at ValidatorLib unit scope.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:04Z"
+      framework_refs:
+        - CWE CWE-863,CWE-841,CWE-284
+    - id: block_dependence_audited
+      reason: ValidatorLib does not read block.number or block.timestamp; no block-dependence surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:06Z"
+      framework_refs:
+        - CWE CWE-829,CWE-330
+    - id: boundary
+      reason: Operator length 4..13 n%3==1 and PUBLIC_KEY_LENGTH==48 are enforced as state_transition_preconditions; boundary is not a separate cast-boundary gap on the library.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:06Z"
+    - id: caller_supplied_control_field_honored
+      reason: Library takes owner and operatorIds as parameters from the module; no TTL/expiration/authority-scope fields for created objects.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:06Z"
+      framework_refs:
+        - CWE CWE-665,CWE-807,CWE-1284
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V5.1.1,V13.1.3
+    - id: contract_state_lifetime_matches_semantics
+      reason: EVM storage has no rent/TTL; validatorPK mapping entries remain until explicit delete in the module remove path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:07Z"
+      framework_refs:
+        - CWE CWE-664,CWE-772
+    - id: cross_contract_token_compatibility_reviewed
+      reason: ValidatorLib transfers no tokens; token compatibility does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:07Z"
+      framework_refs:
+        - CWE CWE-696,CWE-682
+    - id: derived_state_consistency
+      reason: Library has no derived fee snapshots; only validatorPK map writes and pure hash checks.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:07Z"
+      framework_refs:
+        - CWE CWE-385,CWE-664
+    - id: eth_value_handled
+      reason: ValidatorLib has no payable functions and never touches msg.value or ETH transfers; eth_value_handled is owned by SSVValidators register payable path / SYS-REQ-260722-VREG.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:03Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: external_call_recovery
+      reason: ValidatorLib makes no external calls; external_call_recovery does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:08Z"
+      framework_refs:
+        - CWE CWE-754,CWE-703
+    - id: fixed_point_rounding_reviewed
+      reason: ValidatorLib performs no fixed-point fee or vUnit math; fixed_point_rounding_reviewed does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:08Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: governance_parameter_bounds_reviewed
+      reason: ValidatorLib does not write governance parameters; owned by SYS-REQ-260709-DA01.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:08Z"
+      framework_refs:
+        - CWE CWE-20,CWE-681
+    - id: invariant_preservation
+      reason: init-sanity invariant_preservation is not a runtime path for ValidatorLib helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:09Z"
+    - id: loop_external_call_guarded
+      reason: ValidatorLib has no loops with external calls; loop_external_call_guarded does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:09Z"
+      framework_refs:
+        - CWE CWE-400,CWE-754
+    - id: manual_memory_ownership_clear
+      reason: Solidity managed memory model; no malloc/free ownership paths in ValidatorLib.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:09Z"
+      framework_refs:
+        - CWE CWE-401,CWE-415,CWE-416,CWE-672
+        - MISRA-C Rule 22.1,Rule 22.2
+    - id: parameter_boundary_safe
+      reason: Library constants MIN/MAX operator length and PUBLIC_KEY_LENGTH are compile-time bounds, not unprivileged governance parameters.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:10Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-733
+    - id: path_traversal_prevented
+      reason: ValidatorLib has no filesystem path construction; purely on-chain library helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:10Z"
+      framework_refs:
+        - CWE CWE-22,CWE-23,CWE-36,CWE-59
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V12.3.1,V12.3.2
+    - id: permissionless_state_collection_liveness_reviewed
+      reason: Library uses O(1) mapping keyed by hashed public key; operator length hard-capped 4..13; no unbounded collection scans.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:10Z"
+      framework_refs:
+        - CWE CWE-400,CWE-407
+    - id: permit_nonce_domain_checked
+      reason: Library uses keccak identity keys only; no EIP-712/permit nonces.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:10Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: protocol_accounting_invariants_preserved
+      reason: ValidatorLib does not update cluster balances, fee indices, or DAO counts; companion accounting is owned by ClusterLib/OperatorLib and SYS/INT validator requirements.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:04Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670,CWE-841
+    - id: public_namespace_claim_bound
+      reason: Public keys are owner-bound with ValidatorAlreadyRegistered revert; not a vanity namespace claim race.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:11Z"
+      framework_refs:
+        - CWE CWE-362,CWE-367,CWE-400
+    - id: reentrancy_protected
+      reason: ValidatorLib functions are pure or storage-map writes with no external calls; reentrancy_protected does not apply to library helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:05Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: signature_replay_domain_reviewed
+      reason: Library has no off-chain signed permits; no signature replay surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:11Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: solc_version_pinned
+      reason: ValidatorLib uses pragma 0.8.24 pinned; project build also pins 0.8.24 via hardhat.config.ts.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:11Z"
+      framework_refs:
+        - CWE CWE-1104
+    - id: sticky_state_cleared_on_empty_transition
+      reason: ValidatorLib only validates operators and registers/hashes public keys; it does not empty clusters or clear EB snapshots. Sticky EB residual owned by SYS-REQ-260722-VRMV.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:04Z"
+      framework_refs:
+        - CWE CWE-841,CWE-665,CWE-682
+    - id: storage_pointer_initialized
+      reason: StorageData storage s is passed as parameter and used only after load in the module; no uninitialized storage pointer pattern.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:12Z"
+      framework_refs:
+        - CWE CWE-665,CWE-824
+    - id: unsafe_narrow_cast_reviewed
+      reason: ValidatorLib casts only length comparisons to uint256/uint64 constants; no packed fee-field narrow casts that could truncate value.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:12Z"
+      framework_refs:
+        - CWE CWE-681,CWE-197
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: ValidatorLib.registerPublicKey that skips owner-keyed uniqueness or overwrites validatorPKs lets a caller bind another owner's public key or replace operator-set binding without authorization.
+      severity: high
+    - class: overflow_safety
+      worst_case: ValidatorLib operator-length and public-key length checks must use safe comparisons; any arithmetic on length fields that wraps could bypass MIN/MAX operator bounds or PUBLIC_KEY_LENGTH==48.
+      severity: medium
+    - class: state_transition_preconditions_reviewed
+      worst_case: ValidatorLib.validateOperatorsLength or registerPublicKey that accepts operator length outside 4..13 n%3==1, wrong publicKey length, or duplicate keys enables illegal cluster formation and double registration.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:48:12Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+          not_applicable:
+            - unsafe_block_documented
+            - bridge_migration_supply_conserved
+            - vss_polynomial_bound_to_threshold
+            - epoch_vesting_jit_resistant
+            - slippage_protection_reviewed
+          suppressed:
+            - eth_value_handled
+            - sticky_state_cleared_on_empty_transition
+            - attacker_capability_composition_reviewed
+            - protocol_accounting_invariants_preserved
+            - permissionless_state_collection_liveness_reviewed
+            - algorithm_chosen_deliberately
+            - path_traversal_prevented
+            - contract_state_lifetime_matches_semantics
+            - caller_supplied_control_field_honored
+            - public_namespace_claim_bound
+            - governance_parameter_bounds_reviewed
+            - accounting_delta_safe
+            - accumulation_bounded
+            - derived_state_consistency
+            - reentrancy_protected
+            - assembly_audited
+            - block_dependence_audited
+            - boundary
+            - cross_contract_token_compatibility_reviewed
+            - external_call_recovery
+            - fixed_point_rounding_reviewed
+            - loop_external_call_guarded
+            - parameter_boundary_safe
+            - permit_nonce_domain_checked
+            - signature_replay_domain_reviewed
+            - solc_version_pinned
+            - storage_pointer_initialized
+            - unsafe_narrow_cast_reviewed
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - nil_safety
+            - encoding_safety
+          suppressed:
+            - invariant_preservation
+            - assembly_audited
+            - solc_version_pinned
+            - storage_pointer_initialized
+            - unsafe_narrow_cast_reviewed
+            - manual_memory_ownership_clear
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+          not_applicable:
+            - malformed_input
+            - empty_input
+            - error_handling
+            - concurrent
+            - access_denied
+            - edge_case
+            - boundary
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - idempotency
+            - commutativity
+            - monotonicity
+            - totality
+            - atomicity
+          suppressed:
+            - invariant_preservation
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:28:15Z"
+          from: draft
+          to: review
+          reason: 'ONBOARD SW/INT breadth: authored for subsystem and interface coverage; ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

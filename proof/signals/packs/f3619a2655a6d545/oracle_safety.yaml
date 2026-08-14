@@ -1,0 +1,68 @@
+# SIG-05 spot-price-dependency — Solidity OpenGrep signal rules.
+#
+# Detects price/quote/value calculations that derive from live AMM/pool
+# reserves or spot balances — shapes manipulable in a single tx (e.g. via a
+# flash loan) and therefore unsuitable for accounting state. Manipulation-
+# resistant sources (Chainlink feed, TWAP >= N minutes, median-of-M) do NOT
+# trip this rule; the reviewer resolves the obligation by documenting the
+# source's resistance class or the spot-source error band.
+#
+# The catalog obligation that owns this signal is `oracle_source_trustworthy`
+# (pkg/catalog/data/domain/defi/oracle_source_trustworthy.yaml); it
+# complements the existing `oracle_bound_manipulation_reviewed` /
+# `amm_reserve_orientation_reviewed` obligations already wired to the
+# solidity.oracle-denominator-bound and solidity.amm-token0-orientation rules.
+#
+# Heuristic, not a proof (flag-then-review):
+#   The rule scopes the spot read to functions whose name suggests a price or
+#   valuation surface (tryPrice, price, quote, getRate, fairValue, ...). This
+#   context gate excludes the very common legitimate use of totalSupply() /
+#   getReserves() in liquidity, staking, and LP-token math (see
+#   negative/nearmiss_total_supply.sol). The reviewer cross-checks the
+#   enclosing function against the engagement's price-source classification
+#   table.
+#
+# Fixtures: data/solidity/fixtures/solidity.oracle.spot_price_dependency/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.oracle.spot-price-dependency
+    message: Spot AMM reserve/balance/totalSupply read inside a price/quote function; require manipulation-resistant source evidence.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.oracle.spot_price_dependency
+        provider: opengrep
+        tags: [oracle, amm]
+        obligations: [oracle_source_trustworthy]
+        confidence: medium
+        notes: |
+          Matches calls to .reserve0()/.reserve1()/.getReserves()/.balances()/
+          .totalSupply() inside a function whose name matches a price or
+          valuation surface. The function-name gate is the context anchor: the
+          same reserve read inside a liquidity/staking function is NOT a price
+          derivation and is excluded by design (nearmiss_total_supply.sol pins
+          that boundary).
+
+          Out of scope (deliberate):
+          - Spot reads outside a price/quote function (covered above).
+          - Chainlink/TWAP feeds — these are the manipulation-resistant
+            alternatives the rule promotes; they do not call reserve/balance
+            getters and so do not trip the pattern.
+          - Raw arithmetic on already-stored pricing state — the rule looks
+            for the external read, not the downstream math; the sibling
+            solidity.oracle-denominator-bound rule covers division-by-oracle.
+    patterns:
+      - pattern-inside: |
+          function $FUNC(...) {
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $FUNC
+          regex: '(?i).*(price|quote|fairvalue|fair_value|getrate|get_rate|valuation|collateralvalue|assetvalue).*'
+      - pattern-either:
+          - pattern: $OBJ.reserve0()
+          - pattern: $OBJ.reserve1()
+          - pattern: $OBJ.getReserves()
+          - pattern: $OBJ.balances(...)
+          - pattern: $OBJ.totalSupply()

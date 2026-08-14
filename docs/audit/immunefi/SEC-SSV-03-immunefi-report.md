@@ -23,32 +23,33 @@ When an ETH cluster has an explicit effective-balance snapshot (`clusterEB.vUnit
 
 ## 3. Vulnerability details
 
-### Root cause
+### Root cause chain
 
-| Step | Code behavior |
-|------|----------------|
-| Explicit EB set | `updateClusterBalance` writes `clusterEB.vUnits` |
-| Empty ETH remove | Subtract baseline; if `validatorCount==0`, clear remaining deviation and **set vUnits=0** |
-| Re-register | `if (ebSnapshot.vUnits > 0) vUnits += baseline` — **no-op when zero** |
-| Fees / liq | `getVUnits` → implicit `validatorCount × BPS` when snapshot is 0 |
+| Step | Behavior | Location |
+|------|----------|----------|
+| 1 | Explicit EB set | `updateClusterBalance` → `clusterEB.vUnits` |
+| 2 | Empty ETH remove | Subtract baseline; if `vc==0`, clear deviation and **set vUnits=0** | `SSVValidators` VERSION_ETH |
+| 3 | Re-register | `if (ebSnapshot.vUnits > 0) vUnits += baseline` — **no-op when zero** |
+| 4 | Fees / liq | `getVUnits` → implicit `validatorCount × BPS` when snapshot is 0 |
+| 5 | Dual effect | Undercharge burn **and** softer liquidation threshold |
 
-Opposite of **SEC-SSV-05** (SSV remove leaves sticky EB).
+Opposite of **SEC-SSV-05** (SSV remove leaves sticky EB → phantom over-credit on migrate).
 
 ### Affected code
 
-- `contracts/modules/SSVValidators.sol` — ETH branch of `_bulkRemoveValidator`, registration EB bump
+- `contracts/modules/SSVValidators.sol` — ETH branch of `_bulkRemoveValidator`, registration EB bump  
 - `contracts/libraries/ClusterLib.sol` — `getVUnits`, `updateBalanceWithEB`, `isLiquidatableWithEB`
 
 ### Attack path (actionable)
 
 1. Cluster owner has high explicit EB (oracle / `updateClusterBalance`).
 2. `bulkRemoveValidator` all keys → `validatorCount=0`, `vUnits=0`.
-3. `bulkRegisterValidator` new/same keys with deposit.
+3. `bulkRegisterValidator` / `registerValidator` new keys with deposit.
 4. Until someone applies a fresh EB proof: pay **baseline** burn while true stake may still be max-EB.
 5. Optional: enjoy softer liquidation threshold on the same low vUnits.
 6. Repeat after each oracle restore if ops cost is acceptable.
 
-### Worst case numbers
+### Worst case scale
 
 | Metric | Value |
 |--------|-------|
@@ -65,7 +66,7 @@ Opposite of **SEC-SSV-05** (SSV remove leaves sticky EB).
 | Underpay operators + network fee | **Medium — Griefing** / theft of service |
 | Softer liquidation vs true EB | Same Medium economic grief |
 
-**Not claimed:** Direct theft of user principal; Critical insolvency.
+**Not claimed:** Direct theft of user principal; Critical insolvency; free mint.
 
 ---
 
@@ -80,16 +81,27 @@ Opposite of **SEC-SSV-05** (SSV remove leaves sticky EB).
 
 ## 6. Proof of Concept
 
+**Secret gist (PoC only — test + run instructions):**  
+https://gist.github.com/buger/67fc128c123c270c823bec4fa6d690c8  
+
+Gist files: `README.md`, `sec-ssv-03-eb-reset-fee-undercharge.test.ts` (no KI/report).
+
 ```bash
-npm install
+# 1) Clone audited ssv-network
+git clone https://github.com/ssvlabs/ssv-network.git && cd ssv-network
+git checkout v2.0.0   # or commit under review
+npm ci
+
+# 2) Copy gist test into the tree
+mkdir -p test/integration/audit
+cp /path/to/sec-ssv-03-eb-reset-fee-undercharge.test.ts \
+   test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts
+
+# 3) Run
 npx hardhat test test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts
 ```
 
-**Expected:** 5 passing — empty clears EB; re-register stays implicit; undercharge vs preserved EB; **MAX_EB ~64×**; softer liq threshold.
-
-**Private PoC gist:** `docs/audit/immunefi/poc-gists/sec-ssv-03/` (+ gist URL).
-
-PoC uses **production** `updateClusterBalance` (not mock-only vUnits) so deviation accounting matches production remove.
+**Expected:** **6 passing** (5 harness/mechanism + 1 **PRODUCTION E2E** with full network, real oracle `commitRoot` quorum, production `updateClusterBalance`, empty/re-reg undercharge).
 
 ---
 
@@ -97,4 +109,5 @@ PoC uses **production** `updateClusterBalance` (not mock-only vUnits) so deviati
 
 - KI: `proof/known-issues/SEC-SSV-03.yaml`
 - Confidence: `docs/audit/med-high-confidence.md`
-- Manual notes: `docs/audit/manual-hunt-notes.md`
+- Package quality bar: `docs/audit/immunefi/PACKAGE-QUALITY-BAR.md`
+- Contrast High: SEC-SSV-05 sticky SSV path

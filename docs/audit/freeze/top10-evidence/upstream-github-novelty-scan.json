@@ -1,0 +1,1499 @@
+{
+  "repo": "ssvlabs/ssv-network",
+  "fetched": "2026-07-22T12:34:39Z",
+  "issue_count_scanned": 44,
+  "pr_count_scanned": 593,
+  "keyword_matches": [
+    {
+      "type": "issue",
+      "number": 617,
+      "state": "open",
+      "title": "Dependency Dashboard",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/617",
+      "updated_at": "2026-07-16T08:15:14Z"
+    },
+    {
+      "type": "issue",
+      "number": 630,
+      "state": "closed",
+      "title": "SSVStaking: network fees accrued while cSSV totalSupply == 0 are permanently frozen (_syncFees missing carry-forward)",
+      "keys": [
+        "vunits",
+        "accethpershare",
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/630",
+      "updated_at": "2026-07-01T10:35:00Z"
+    },
+    {
+      "type": "issue",
+      "number": 610,
+      "state": "closed",
+      "title": "[SECURITY] Critical uint64 Overflow in ClusterLib.sol Liquidation Logic",
+      "keys": [
+        "phantom"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/610",
+      "updated_at": "2026-07-01T10:25:28Z"
+    },
+    {
+      "type": "issue",
+      "number": 522,
+      "state": "closed",
+      "title": "\ud83d\udee1\ufe0f \u0418\u0422\u041e\u0413\u041e\u0412\u042b\u0419 \u0422\u0415\u0425\u041d\u0418\u0427\u0415\u0421\u041a\u0418\u0419 \u041f\u0420\u041e\u0422\u041e\u041a\u041e\u041b \u0418 \u0423\u0412\u0415\u0414\u041e\u041c\u041b\u0415\u041d\u0418\u0415 \u041e \u041f\u0415\u0420\u0415\u0414\u0410\u0427\u0415 \u0414\u0415\u041b\u0410 (CASE #465)",
+      "keys": [
+        "phantom",
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/522",
+      "updated_at": "2026-03-12T10:08:10Z"
+    },
+    {
+      "type": "issue",
+      "number": 510,
+      "state": "closed",
+      "title": "High: cluster owner can self-liquidate healthy clusters and withdraw collateral before validator state is fully cleared",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/510",
+      "updated_at": "2026-03-11T16:11:45Z"
+    },
+    {
+      "type": "issue",
+      "number": 508,
+      "state": "closed",
+      "title": "Critical: clusters remain active after operator removal, breaking quorum and allowing slashless liveness failure",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/508",
+      "updated_at": "2026-03-11T13:42:21Z"
+    },
+    {
+      "type": "issue",
+      "number": 509,
+      "state": "closed",
+      "title": "High: validator identity is owner-scoped, allowing duplicate Beacon pubkeys and arbitrary shares payloads",
+      "keys": [
+        "phantom"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/509",
+      "updated_at": "2026-03-11T13:22:49Z"
+    },
+    {
+      "type": "issue",
+      "number": 442,
+      "state": "closed",
+      "title": "Technical Inquiry: Verification of Implementation Contract Initialization State (Immunefi Report #66190)",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/442",
+      "updated_at": "2026-02-24T10:06:47Z"
+    },
+    {
+      "type": "issue",
+      "number": 317,
+      "state": "closed",
+      "title": "Security Report: Takeover of https://eth10.ssv.network/ Pointing to Framer",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/317",
+      "updated_at": "2025-10-24T07:30:34Z"
+    },
+    {
+      "type": "issue",
+      "number": 13,
+      "state": "closed",
+      "title": "update readme [BLOXSSV-110]",
+      "keys": [
+        "ssv-11"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/13",
+      "updated_at": "2023-06-12T14:31:27Z"
+    },
+    {
+      "type": "issue",
+      "number": 9,
+      "state": "closed",
+      "title": "[feature] update validator (new oess) [BLOXSSV-111]",
+      "keys": [
+        "ssv-11"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/9",
+      "updated_at": "2023-06-12T14:31:12Z"
+    },
+    {
+      "type": "issue",
+      "number": 8,
+      "state": "closed",
+      "title": "[feature] remove validator [BLOXSSV-112]",
+      "keys": [
+        "ssv-11"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/8",
+      "updated_at": "2023-06-12T14:30:59Z"
+    },
+    {
+      "type": "issue",
+      "number": 7,
+      "state": "closed",
+      "title": "[feature] remove operator [BLOXSSV-113]",
+      "keys": [
+        "ssv-11"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/issues/7",
+      "updated_at": "2023-06-12T14:30:52Z"
+    },
+    {
+      "type": "pr",
+      "number": 636,
+      "state": "open",
+      "title": "fix(staking): preserve fractional rewards across forced settlements",
+      "keys": [
+        "accethpershare",
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/636",
+      "updated_at": "2026-07-15T06:23:54Z"
+    },
+    {
+      "type": "pr",
+      "number": 629,
+      "state": "open",
+      "title": "test: vUnits deviation accumulator round-trip invariant",
+      "keys": [
+        "vunits",
+        "eb ",
+        "liquidate",
+        "deviation"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/629",
+      "updated_at": "2026-05-31T19:37:24Z"
+    },
+    {
+      "type": "pr",
+      "number": 608,
+      "state": "closed",
+      "title": "chore: add v2.0.0 mainnet deployment artifacts",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/608",
+      "updated_at": "2026-04-19T09:17:36Z"
+    },
+    {
+      "type": "pr",
+      "number": 562,
+      "state": "closed",
+      "title": "Exhaustive scenario coverage + Monte Carlo validation engine",
+      "keys": [
+        "migrate",
+        "effective balance",
+        "eb ",
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/562",
+      "updated_at": "2026-04-15T08:52:48Z"
+    },
+    {
+      "type": "pr",
+      "number": 604,
+      "state": "closed",
+      "title": "Test/improve echidna",
+      "keys": [
+        "migrate",
+        "eb ",
+        "liquidate",
+        "mustuselatest"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/604",
+      "updated_at": "2026-04-11T00:32:08Z"
+    },
+    {
+      "type": "pr",
+      "number": 591,
+      "state": "closed",
+      "title": "fuzz: CAT-3-1 implicit-to-explicit EB transition via oracle update",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/591",
+      "updated_at": "2026-04-09T12:22:01Z"
+    },
+    {
+      "type": "pr",
+      "number": 592,
+      "state": "closed",
+      "title": "fuzz: CAT-3-2 EB increase triggers auto-liquidation",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/592",
+      "updated_at": "2026-04-08T09:27:14Z"
+    },
+    {
+      "type": "pr",
+      "number": 593,
+      "state": "closed",
+      "title": "fuzz: CAT-3-3 EB decrease over-collateralization verificatio",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/593",
+      "updated_at": "2026-04-08T07:58:04Z"
+    },
+    {
+      "type": "pr",
+      "number": 594,
+      "state": "closed",
+      "title": "fuzz: CAT-3-4 max EB (2048 ETH/validator) high burn rate accrual",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/594",
+      "updated_at": "2026-04-07T18:42:25Z"
+    },
+    {
+      "type": "pr",
+      "number": 595,
+      "state": "closed",
+      "title": "fuzz: CAT-3-5 EB update on SSV cluster stores snapshot only",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/595",
+      "updated_at": "2026-04-07T18:13:18Z"
+    },
+    {
+      "type": "pr",
+      "number": 596,
+      "state": "closed",
+      "title": "fuzz: CAT-3-6 EB boundary validation \u2014 revert at limits, succeed at e\u2026",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/596",
+      "updated_at": "2026-04-07T16:39:33Z"
+    },
+    {
+      "type": "pr",
+      "number": 597,
+      "state": "closed",
+      "title": "fuzz: CAT-3-7 stale root rejection \u2014 MustUseLatestRoot revert with fu\u2026",
+      "keys": [
+        "mustuselatest"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/597",
+      "updated_at": "2026-04-07T14:07:51Z"
+    },
+    {
+      "type": "pr",
+      "number": 599,
+      "state": "closed",
+      "title": "fuzz: CAT-3-9 EB update on liquidated cluster \u2014 snapshot stored, no a\u2026",
+      "keys": [
+        "eb ",
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/599",
+      "updated_at": "2026-04-07T12:27:20Z"
+    },
+    {
+      "type": "pr",
+      "number": 600,
+      "state": "closed",
+      "title": "fuzz: CAT-3-10 multi-cluster EB isolation \u2014 shared operators, deviati\u2026",
+      "keys": [
+        "eb ",
+        "cluster eb"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/600",
+      "updated_at": "2026-04-07T11:50:12Z"
+    },
+    {
+      "type": "pr",
+      "number": 576,
+      "state": "closed",
+      "title": "BUG-22: Fix frozen ETH index skipped for removed operators & refactor updateClusterOperatorsMigration",
+      "keys": [
+        "vunits"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/576",
+      "updated_at": "2026-04-07T08:59:21Z"
+    },
+    {
+      "type": "pr",
+      "number": 583,
+      "state": "closed",
+      "title": "Add CAT-2-2 fuzz suite: deposit/withdraw on liquidated ETH cluster",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/583",
+      "updated_at": "2026-04-06T12:22:31Z"
+    },
+    {
+      "type": "pr",
+      "number": 581,
+      "state": "closed",
+      "title": "Add CAT-1-13 shared-operator phantom fee regression proof",
+      "keys": [
+        "phantom"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/581",
+      "updated_at": "2026-04-06T10:52:53Z"
+    },
+    {
+      "type": "pr",
+      "number": 569,
+      "state": "closed",
+      "title": "Add CAT-1-2 liquidated cluster migration fuzz suite",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/569",
+      "updated_at": "2026-04-01T00:15:30Z"
+    },
+    {
+      "type": "pr",
+      "number": 564,
+      "state": "closed",
+      "title": "test: add CAT-1-2 liquidated legacy migration coverage",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/564",
+      "updated_at": "2026-03-31T15:49:08Z"
+    },
+    {
+      "type": "pr",
+      "number": 558,
+      "state": "closed",
+      "title": "test: add TEST-35 cluster-size vUnit/EB coverage and close readiness \u2026",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/558",
+      "updated_at": "2026-03-25T16:06:52Z"
+    },
+    {
+      "type": "pr",
+      "number": 556,
+      "state": "closed",
+      "title": "Tests- vUnits scenarios",
+      "keys": [
+        "vunits"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/556",
+      "updated_at": "2026-03-25T11:36:25Z"
+    },
+    {
+      "type": "pr",
+      "number": 554,
+      "state": "closed",
+      "title": "fix: skip operatorEthVUnits updates for removed operators to prevent underflow ",
+      "keys": [
+        "vunits"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/554",
+      "updated_at": "2026-03-24T10:14:00Z"
+    },
+    {
+      "type": "pr",
+      "number": 555,
+      "state": "closed",
+      "title": "Enrich tests",
+      "keys": [
+        "eb ",
+        "liquidate",
+        "deviation"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/555",
+      "updated_at": "2026-03-24T10:07:20Z"
+    },
+    {
+      "type": "pr",
+      "number": 498,
+      "state": "closed",
+      "title": "test(integration): add ITEST-2 migration coverage for multiple EB upd\u2026",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/498",
+      "updated_at": "2026-03-20T13:19:43Z"
+    },
+    {
+      "type": "pr",
+      "number": 496,
+      "state": "closed",
+      "title": "test(staking): expand onCSSVTransfer reward-settlement scenarios",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/496",
+      "updated_at": "2026-03-19T15:06:40Z"
+    },
+    {
+      "type": "pr",
+      "number": 440,
+      "state": "closed",
+      "title": "test: Monte Carlo upgrade simulation \u2014 fork-based stress test for v2.0.0",
+      "keys": [
+        "migrate",
+        "effective balance",
+        "eb ",
+        "accethpershare",
+        "cssv",
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/440",
+      "updated_at": "2026-03-19T13:54:47Z"
+    },
+    {
+      "type": "pr",
+      "number": 518,
+      "state": "closed",
+      "title": "QUALITY - 13 Refactor tests, fixtures, helpers and migrate e2e tests to full fixtures",
+      "keys": [
+        "migrate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/518",
+      "updated_at": "2026-03-19T11:16:38Z"
+    },
+    {
+      "type": "pr",
+      "number": 542,
+      "state": "closed",
+      "title": "attestation proof generator",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/542",
+      "updated_at": "2026-03-19T09:43:46Z"
+    },
+    {
+      "type": "pr",
+      "number": 537,
+      "state": "closed",
+      "title": "fix(staking): carry sync fee remainder across accEthPerShare updates",
+      "keys": [
+        "accethpershare"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/537",
+      "updated_at": "2026-03-17T13:43:45Z"
+    },
+    {
+      "type": "pr",
+      "number": 540,
+      "state": "closed",
+      "title": "Prepare upgrade config",
+      "keys": [
+        "migrate",
+        "eb ",
+        "cssv",
+        "liquidate",
+        "ssv-5"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/540",
+      "updated_at": "2026-03-17T13:10:53Z"
+    },
+    {
+      "type": "pr",
+      "number": 423,
+      "state": "closed",
+      "title": "Feat/cssv recipient valitation",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/423",
+      "updated_at": "2026-03-12T23:48:27Z"
+    },
+    {
+      "type": "pr",
+      "number": 530,
+      "state": "closed",
+      "title": "BUG-15 - fix: respect operator snapshots",
+      "keys": [
+        "executeoperatorfee"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/530",
+      "updated_at": "2026-03-12T23:24:36Z"
+    },
+    {
+      "type": "pr",
+      "number": 507,
+      "state": "closed",
+      "title": "fix(ssv-17): enforce latest-root-only EB updates and add unit+echidna\u2026",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/507",
+      "updated_at": "2026-03-08T01:25:17Z"
+    },
+    {
+      "type": "pr",
+      "number": 505,
+      "state": "closed",
+      "title": "BUG-14 - Removed operator SSV fees skipped during `migrateClusterToETH` fee settlement (double-payment)",
+      "keys": [
+        "migrate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/505",
+      "updated_at": "2026-03-08T00:52:42Z"
+    },
+    {
+      "type": "pr",
+      "number": 492,
+      "state": "closed",
+      "title": "SSV-2 Live cSSV Supply Used Per Vote in commitRoot Allows Supply Manipulation to Block or Bypass Oracle Quorum",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/492",
+      "updated_at": "2026-03-08T00:51:59Z"
+    },
+    {
+      "type": "pr",
+      "number": 461,
+      "state": "closed",
+      "title": "SEC-16b | Dust ETH stranded in `accrued` after full cSSV transfer + claim",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/461",
+      "updated_at": "2026-03-05T15:02:04Z"
+    },
+    {
+      "type": "pr",
+      "number": 464,
+      "state": "closed",
+      "title": "fix: enforce and configure EB update cooldown (SEC-19)",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/464",
+      "updated_at": "2026-03-05T11:50:38Z"
+    },
+    {
+      "type": "pr",
+      "number": 482,
+      "state": "closed",
+      "title": "Test 10 fee change eb burn rate",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/482",
+      "updated_at": "2026-03-03T11:08:38Z"
+    },
+    {
+      "type": "pr",
+      "number": 472,
+      "state": "closed",
+      "title": "test: add TEST-14 reactivation EB solvency checks",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/472",
+      "updated_at": "2026-03-03T00:25:58Z"
+    },
+    {
+      "type": "pr",
+      "number": 468,
+      "state": "closed",
+      "title": "test: add staking solvency invariant coverage for cSSV backing",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/468",
+      "updated_at": "2026-03-03T00:15:54Z"
+    },
+    {
+      "type": "pr",
+      "number": 471,
+      "state": "closed",
+      "title": "TEST-21\tEB boundary values (min/max per validator)",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/471",
+      "updated_at": "2026-03-02T23:59:05Z"
+    },
+    {
+      "type": "pr",
+      "number": 459,
+      "state": "closed",
+      "title": "Test/operator fee eb interaction",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/459",
+      "updated_at": "2026-03-02T16:26:24Z"
+    },
+    {
+      "type": "pr",
+      "number": 434,
+      "state": "closed",
+      "title": "test: add 209 e2e scenario tests for v2.0.0",
+      "keys": [
+        "effective balance"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/434",
+      "updated_at": "2026-02-27T16:22:54Z"
+    },
+    {
+      "type": "pr",
+      "number": 451,
+      "state": "closed",
+      "title": "TEST-6 EB decrease scenarios",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/451",
+      "updated_at": "2026-02-25T23:38:27Z"
+    },
+    {
+      "type": "pr",
+      "number": 447,
+      "state": "closed",
+      "title": "TEST-4 updateClusterBalance on liquidated clusters",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/447",
+      "updated_at": "2026-02-25T16:09:56Z"
+    },
+    {
+      "type": "pr",
+      "number": 463,
+      "state": "closed",
+      "title": "TEST-4 enrich tests",
+      "keys": [
+        "eb ",
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/463",
+      "updated_at": "2026-02-25T15:48:11Z"
+    },
+    {
+      "type": "pr",
+      "number": 460,
+      "state": "closed",
+      "title": "Test 2 fix",
+      "keys": [
+        "vunits",
+        "eb ",
+        "deviation"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/460",
+      "updated_at": "2026-02-25T11:46:29Z"
+    },
+    {
+      "type": "pr",
+      "number": 448,
+      "state": "closed",
+      "title": "docs: align liquidated EB behavior and deposit flow",
+      "keys": [
+        "eb ",
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/448",
+      "updated_at": "2026-02-23T23:53:35Z"
+    },
+    {
+      "type": "pr",
+      "number": 428,
+      "state": "closed",
+      "title": "test: regression proof tests for mainnet readiness bugs",
+      "keys": [
+        "eb ",
+        "liquidate",
+        "deviation"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/428",
+      "updated_at": "2026-02-17T22:21:42Z"
+    },
+    {
+      "type": "pr",
+      "number": 429,
+      "state": "closed",
+      "title": "fix: prevent double deviation cleanup on liquidated cluster removal (BUG-4)",
+      "keys": [
+        "vunits",
+        "eb ",
+        "liquidate",
+        "deviation"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/429",
+      "updated_at": "2026-02-17T16:07:20Z"
+    },
+    {
+      "type": "pr",
+      "number": 422,
+      "state": "closed",
+      "title": "fix: emit reactivate event on liquidated cluster migration",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/422",
+      "updated_at": "2026-02-16T18:39:59Z"
+    },
+    {
+      "type": "pr",
+      "number": 420,
+      "state": "closed",
+      "title": "Operator getters return default ETH fee if SSV fee is set",
+      "keys": [
+        "migrate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/420",
+      "updated_at": "2026-02-16T18:35:58Z"
+    },
+    {
+      "type": "pr",
+      "number": 408,
+      "state": "closed",
+      "title": "Test/eb auto liquidation f2",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/408",
+      "updated_at": "2026-02-11T17:54:56Z"
+    },
+    {
+      "type": "pr",
+      "number": 399,
+      "state": "closed",
+      "title": "fix: migrated operator accounting",
+      "keys": [
+        "migrate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/399",
+      "updated_at": "2026-02-11T13:23:53Z"
+    },
+    {
+      "type": "pr",
+      "number": 395,
+      "state": "closed",
+      "title": "fix: store cluster vunits on liquidation",
+      "keys": [
+        "vunits"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/395",
+      "updated_at": "2026-02-11T11:36:11Z"
+    },
+    {
+      "type": "pr",
+      "number": 400,
+      "state": "closed",
+      "title": "fix: settle EB balance on registration and removals",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/400",
+      "updated_at": "2026-02-11T11:02:27Z"
+    },
+    {
+      "type": "pr",
+      "number": 398,
+      "state": "closed",
+      "title": "fix: use EB-weighted balance settlement in registration and removal",
+      "keys": [
+        "effective balance",
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/398",
+      "updated_at": "2026-02-11T10:28:44Z"
+    },
+    {
+      "type": "pr",
+      "number": 397,
+      "state": "closed",
+      "title": "Fix/eb aware balance update",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/397",
+      "updated_at": "2026-02-11T09:39:52Z"
+    },
+    {
+      "type": "pr",
+      "number": 390,
+      "state": "closed",
+      "title": "Dual-Scaling accounting",
+      "keys": [
+        "feechang"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/390",
+      "updated_at": "2026-02-09T10:10:32Z"
+    },
+    {
+      "type": "pr",
+      "number": 388,
+      "state": "closed",
+      "title": "fix: adjust DEDUCTED_DIGITS for ETH fee overflow safety",
+      "keys": [
+        "vunits",
+        "effective balance"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/388",
+      "updated_at": "2026-02-08T03:38:02Z"
+    },
+    {
+      "type": "pr",
+      "number": 384,
+      "state": "closed",
+      "title": "Check total supply of cssv tokens of root commitment",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/384",
+      "updated_at": "2026-02-02T13:48:30Z"
+    },
+    {
+      "type": "pr",
+      "number": 378,
+      "state": "closed",
+      "title": "feat: use baseline + deviation for operator vUnits accounting",
+      "keys": [
+        "vunits",
+        "deviation"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/378",
+      "updated_at": "2026-01-28T09:10:10Z"
+    },
+    {
+      "type": "pr",
+      "number": 376,
+      "state": "closed",
+      "title": "Optimize gas usage: cache StorageEB and add batch operator initializa\u2026",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/376",
+      "updated_at": "2026-01-27T13:19:41Z"
+    },
+    {
+      "type": "pr",
+      "number": 371,
+      "state": "closed",
+      "title": "Enforce SSV Cluster Accounting with ValidatorCount & Charge Fees from Registration",
+      "keys": [
+        "migrate",
+        "vunits",
+        "effective balance",
+        "eb ",
+        "liquidate",
+        "deviation"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/371",
+      "updated_at": "2026-01-26T11:54:00Z"
+    },
+    {
+      "type": "pr",
+      "number": 365,
+      "state": "closed",
+      "title": "Add SSV liquidate gas groups and align staking withdrawal tests",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/365",
+      "updated_at": "2026-01-19T16:06:59Z"
+    },
+    {
+      "type": "pr",
+      "number": 364,
+      "state": "closed",
+      "title": "Split SSVClusters",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/364",
+      "updated_at": "2026-01-16T15:47:54Z"
+    },
+    {
+      "type": "pr",
+      "number": 360,
+      "state": "closed",
+      "title": "Fix/effective balance precision loss",
+      "keys": [
+        "effective balance"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/360",
+      "updated_at": "2026-01-13T10:24:20Z"
+    },
+    {
+      "type": "pr",
+      "number": 322,
+      "state": "closed",
+      "title": "Support validator EB increase",
+      "keys": [
+        "vunits",
+        "effective balance",
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/322",
+      "updated_at": "2026-01-13T10:19:53Z"
+    },
+    {
+      "type": "pr",
+      "number": 358,
+      "state": "closed",
+      "title": "fix: prevent effective balance precision loss in roundtrip conversion",
+      "keys": [
+        "vunits",
+        "effective balance"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/358",
+      "updated_at": "2026-01-13T02:12:34Z"
+    },
+    {
+      "type": "pr",
+      "number": 356,
+      "state": "closed",
+      "title": "liquidate and withdrawal operator earnings unit tests added",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/356",
+      "updated_at": "2026-01-07T16:46:40Z"
+    },
+    {
+      "type": "pr",
+      "number": 342,
+      "state": "closed",
+      "title": "Feat/staking weight",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/342",
+      "updated_at": "2025-12-23T11:11:00Z"
+    },
+    {
+      "type": "pr",
+      "number": 347,
+      "state": "closed",
+      "title": "Change formula for eth burn rate calculation",
+      "keys": [
+        "effective balance"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/347",
+      "updated_at": "2025-12-23T10:23:13Z"
+    },
+    {
+      "type": "pr",
+      "number": 345,
+      "state": "closed",
+      "title": "Handle delegation weight on cSSV transfers and move quorum/oracle con\u2026",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/345",
+      "updated_at": "2025-12-22T13:08:48Z"
+    },
+    {
+      "type": "pr",
+      "number": 341,
+      "state": "closed",
+      "title": "docs: update ETH migration changelog from base to current HEAD",
+      "keys": [
+        "cssv"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/341",
+      "updated_at": "2025-12-19T13:03:26Z"
+    },
+    {
+      "type": "pr",
+      "number": 338,
+      "state": "closed",
+      "title": "Change eb return data types",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/338",
+      "updated_at": "2025-12-18T15:58:18Z"
+    },
+    {
+      "type": "pr",
+      "number": 336,
+      "state": "closed",
+      "title": "Reduce vunits scaling",
+      "keys": [
+        "vunits"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/336",
+      "updated_at": "2025-12-18T15:34:19Z"
+    },
+    {
+      "type": "pr",
+      "number": 334,
+      "state": "closed",
+      "title": "fix: unit32 eb / operator struct",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/334",
+      "updated_at": "2025-12-18T10:43:21Z"
+    },
+    {
+      "type": "pr",
+      "number": 331,
+      "state": "closed",
+      "title": "Update balance getters and handle eb amount in gwei",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/331",
+      "updated_at": "2025-12-18T08:56:01Z"
+    },
+    {
+      "type": "pr",
+      "number": 333,
+      "state": "closed",
+      "title": "feat: add eb minimum balance check",
+      "keys": [
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/333",
+      "updated_at": "2025-12-17T11:58:22Z"
+    },
+    {
+      "type": "pr",
+      "number": 332,
+      "state": "closed",
+      "title": "Allow migrating liquidated SSV clusters without double-counting opera\u2026",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/332",
+      "updated_at": "2025-12-17T11:35:30Z"
+    },
+    {
+      "type": "pr",
+      "number": 328,
+      "state": "closed",
+      "title": "Migrate to hardhat v3",
+      "keys": [
+        "migrate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/328",
+      "updated_at": "2025-12-16T00:27:05Z"
+    },
+    {
+      "type": "pr",
+      "number": 329,
+      "state": "closed",
+      "title": "eb added to migrate event, operator default eth fee fixed",
+      "keys": [
+        "migrate",
+        "eb "
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/329",
+      "updated_at": "2025-12-16T00:24:32Z"
+    },
+    {
+      "type": "pr",
+      "number": 326,
+      "state": "closed",
+      "title": "Feat/cluster balance get and liquidate",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/326",
+      "updated_at": "2025-12-10T15:39:16Z"
+    },
+    {
+      "type": "pr",
+      "number": 320,
+      "state": "closed",
+      "title": "feat: add ETH clusters support with version-based storage system",
+      "keys": [
+        "migrate",
+        "feechang"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/320",
+      "updated_at": "2025-12-03T13:17:35Z"
+    },
+    {
+      "type": "pr",
+      "number": 212,
+      "state": "closed",
+      "title": "Bulk liquidation - IO1-2852",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/212",
+      "updated_at": "2025-11-26T11:00:08Z"
+    },
+    {
+      "type": "pr",
+      "number": 246,
+      "state": "closed",
+      "title": "Clusters audit recommendations",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/246",
+      "updated_at": "2025-07-04T11:37:45Z"
+    },
+    {
+      "type": "pr",
+      "number": 279,
+      "state": "closed",
+      "title": "Holesky dev: change validatorsPerOperator limit to 565",
+      "keys": [
+        "quantstamp"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/279",
+      "updated_at": "2023-11-15T16:26:03Z"
+    },
+    {
+      "type": "pr",
+      "number": 203,
+      "state": "closed",
+      "title": "Refactor update operators loop",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/203",
+      "updated_at": "2023-08-30T10:17:58Z"
+    },
+    {
+      "type": "pr",
+      "number": 255,
+      "state": "closed",
+      "title": "Fix liquidation check when a cluster has zero validators",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/255",
+      "updated_at": "2023-08-24T11:23:09Z"
+    },
+    {
+      "type": "pr",
+      "number": 251,
+      "state": "closed",
+      "title": "Audit recommendations - Update docs",
+      "keys": [
+        "ssv-4"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/251",
+      "updated_at": "2023-07-17T08:48:53Z"
+    },
+    {
+      "type": "pr",
+      "number": 248,
+      "state": "closed",
+      "title": "Views contract audit recommendations ",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/248",
+      "updated_at": "2023-07-17T08:38:37Z"
+    },
+    {
+      "type": "pr",
+      "number": 186,
+      "state": "closed",
+      "title": "Deposit in liquidated pod - IO1-2170",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/186",
+      "updated_at": "2023-03-13T16:44:52Z"
+    },
+    {
+      "type": "pr",
+      "number": 198,
+      "state": "closed",
+      "title": "Liquidate cluster negative balance - IO1-2756",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/198",
+      "updated_at": "2023-03-13T13:15:14Z"
+    },
+    {
+      "type": "pr",
+      "number": 197,
+      "state": "closed",
+      "title": "Fix liquidate transfer",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/197",
+      "updated_at": "2023-03-02T12:51:22Z"
+    },
+    {
+      "type": "pr",
+      "number": 188,
+      "state": "closed",
+      "title": "Can't add active validator to liquidated pod - IO1-2005 + IO1-2367",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/188",
+      "updated_at": "2023-02-27T15:18:26Z"
+    },
+    {
+      "type": "pr",
+      "number": 187,
+      "state": "closed",
+      "title": "Emit non shrunk amounts in events - IO1-2357",
+      "keys": [
+        "executeoperatorfee"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/187",
+      "updated_at": "2023-02-21T15:38:55Z"
+    },
+    {
+      "type": "pr",
+      "number": 152,
+      "state": "closed",
+      "title": "V3 gas optimisations",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/152",
+      "updated_at": "2023-01-17T14:14:57Z"
+    },
+    {
+      "type": "pr",
+      "number": 144,
+      "state": "closed",
+      "title": "Andrew branch - liquidate changes",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/144",
+      "updated_at": "2023-01-11T17:37:59Z"
+    },
+    {
+      "type": "pr",
+      "number": 137,
+      "state": "closed",
+      "title": "Changed reactivate's tests order",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/137",
+      "updated_at": "2023-01-11T17:37:49Z"
+    },
+    {
+      "type": "pr",
+      "number": 160,
+      "state": "closed",
+      "title": "list of gas optz changes IO1-1433",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/160",
+      "updated_at": "2023-01-04T10:50:34Z"
+    },
+    {
+      "type": "pr",
+      "number": 139,
+      "state": "closed",
+      "title": "Or liquidate tests",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/139",
+      "updated_at": "2022-12-21T15:40:18Z"
+    },
+    {
+      "type": "pr",
+      "number": 142,
+      "state": "closed",
+      "title": "Andrew branch - reactivate",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/142",
+      "updated_at": "2022-12-21T15:24:21Z"
+    },
+    {
+      "type": "pr",
+      "number": 122,
+      "state": "closed",
+      "title": "Or update liquidate test names",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/122",
+      "updated_at": "2022-11-29T12:06:13Z"
+    },
+    {
+      "type": "pr",
+      "number": 105,
+      "state": "closed",
+      "title": "Liquidate function",
+      "keys": [
+        "liquidate"
+      ],
+      "url": "https://github.com/ssvlabs/ssv-network/pull/105",
+      "updated_at": "2022-10-23T14:38:41Z"
+    }
+  ],
+  "open_issues": [
+    {
+      "number": 638,
+      "title": "Review Status for Security Report",
+      "updated_at": "2026-07-16T18:54:20Z",
+      "comments": 0,
+      "url": "https://github.com/ssvlabs/ssv-network/issues/638"
+    },
+    {
+      "number": 617,
+      "title": "Dependency Dashboard",
+      "updated_at": "2026-07-16T08:15:14Z",
+      "comments": 0,
+      "url": "https://github.com/ssvlabs/ssv-network/issues/617"
+    }
+  ],
+  "open_prs": [
+    {
+      "number": 626,
+      "title": "Update dependency @openzeppelin/contracts-upgradeable to v5",
+      "updated_at": "2026-07-18T19:54:08Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/626"
+    },
+    {
+      "number": 615,
+      "title": "Pin dependencies",
+      "updated_at": "2026-07-18T19:53:39Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/615"
+    },
+    {
+      "number": 637,
+      "title": "Update dependency @types/node to ^22.20.1",
+      "updated_at": "2026-07-16T08:58:14Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/637"
+    },
+    {
+      "number": 627,
+      "title": "Update dependency tsx to ^4.21.0",
+      "updated_at": "2026-07-16T08:21:18Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/627"
+    },
+    {
+      "number": 619,
+      "title": "Update dependency dotenv to ^17.4.2",
+      "updated_at": "2026-07-16T08:14:49Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/619"
+    },
+    {
+      "number": 636,
+      "title": "fix(staking): preserve fractional rewards across forced settlements",
+      "updated_at": "2026-07-15T06:23:54Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/636"
+    },
+    {
+      "number": 635,
+      "title": "Sepolia env deployment",
+      "updated_at": "2026-07-08T15:34:43Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/635"
+    },
+    {
+      "number": 624,
+      "title": "Update actions/upload-artifact action to v7",
+      "updated_at": "2026-06-27T03:04:25Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/624"
+    },
+    {
+      "number": 631,
+      "title": "Update actions/checkout action to v7",
+      "updated_at": "2026-06-20T12:52:34Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/631"
+    },
+    {
+      "number": 622,
+      "title": "Update actions/github-script action to v9",
+      "updated_at": "2026-06-20T11:46:16Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/622"
+    },
+    {
+      "number": 629,
+      "title": "test: vUnits deviation accumulator round-trip invariant",
+      "updated_at": "2026-05-31T19:37:24Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/629"
+    },
+    {
+      "number": 613,
+      "title": "Add Operational guidance to README",
+      "updated_at": "2026-05-15T07:16:26Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/613"
+    },
+    {
+      "number": 625,
+      "title": "Update dependency @openzeppelin/contracts to v5",
+      "updated_at": "2026-05-10T12:34:17Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/625"
+    },
+    {
+      "number": 614,
+      "title": "fix: hotfix deployment and migration guards",
+      "updated_at": "2026-05-08T13:47:49Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/614"
+    },
+    {
+      "number": 616,
+      "title": "Update crytic/slither-action action to v0.4.2",
+      "updated_at": "2026-05-07T20:37:47Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/616"
+    },
+    {
+      "number": 560,
+      "title": "chore(ci) - Update actions base image to node:24",
+      "updated_at": "2026-05-05T07:20:13Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/560"
+    },
+    {
+      "number": 611,
+      "title": "Feat/monitoring",
+      "updated_at": "2026-05-04T15:07:52Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/611"
+    },
+    {
+      "number": 551,
+      "title": "Safe fork upgrade simulation",
+      "updated_at": "2026-05-04T15:06:37Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/551"
+    },
+    {
+      "number": 525,
+      "title": "Add emergency rollback runbook",
+      "updated_at": "2026-05-04T14:47:53Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/525"
+    },
+    {
+      "number": 529,
+      "title": "SEC-18 ETH-only operators can call `withdrawOperatorEarningsSSV` (no-op but wastes gas)",
+      "updated_at": "2026-04-17T12:35:59Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/529"
+    },
+    {
+      "number": 512,
+      "title": "Ab/update flows md",
+      "updated_at": "2026-03-10T09:54:01Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/512"
+    },
+    {
+      "number": 303,
+      "title": "Use ethers and add machine-readable output for contract deployment",
+      "updated_at": "2025-03-05T12:51:47Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/303"
+    },
+    {
+      "number": 301,
+      "title": "Add legacy events",
+      "updated_at": "2024-07-18T11:00:50Z",
+      "url": "https://github.com/ssvlabs/ssv-network/pull/301"
+    }
+  ]
+}

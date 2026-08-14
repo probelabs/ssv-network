@@ -30,6 +30,8 @@ library CoreLib {
      * @param to Recipient address
      * @param amount Amount to transfer
      */
+    // Implements: SW-REQ-260709-CRX1
+    // Implements: INT-REQ-260709-M7B2
     function transferBalance(address to, uint256 amount) internal {
         (bool success, ) = payable(to).call{value: amount}("");
         if(!success){
@@ -42,6 +44,8 @@ library CoreLib {
      * @param to Recipient address
      * @param amount Amount to transfer
      */
+    // Implements: SW-REQ-260709-CRX1
+    // Implements: INT-REQ-260709-M7B2
     function transferTokenBalance(address to, uint256 amount) internal {
         if (!SSVStorage.load().token.transfer(to, amount)) {
             revert ISSVNetworkCore.TokenTransferFailed();

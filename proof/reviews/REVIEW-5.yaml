@@ -1,0 +1,30 @@
+id: REVIEW-5
+kind: spec_conformance
+reviewer: agent:spec-conformance-stk-crx1
+reviewed_at: "2026-07-21T19:24:18Z"
+subject: SW-REQ-260709-CRX1
+decision: approved
+comment: |-
+    BRANCH-LEVEL FRETish judgment for value_transfer_checked (always-true invariant):
+
+    CoreLib.transferBalance: low-level payable(to).call{value:amount}(\"\"); if(!success) revert ETHTransferFailed — no silent drop, no alternate success path that skips the check. Zero amount is allowed (no amount>0 gate); formula correctly omits that precondition.
+
+    CoreLib.transferTokenBalance: if (!token.transfer(to,amount)) revert TokenTransferFailed — ERC20 bool-return conservation; false return cannot succeed. (SafeERC20 not used here; bool check is the conservation gate.)
+
+    SSVReentrancyGuard.nonReentrant + SSVReentrancyGuardLib: _nonReentrantBefore reverts ReentrancyGuardReentrantCall when status==ENTERED then sets ENTERED; _nonReentrantAfter restores NOT_ENTERED. Diamond-slot StorageReentrancy (not inherited state) so UUPS modules share one guard.
+
+    PackingLib._pack: MaxValueExceeded when value > type(uint64).max*scale; MaxPrecisionExceeded when value%scale!=0 — overflow/precision reject gates for packed ETH/SSV used on fee/reward value paths. Formula value_transfer_checked models these reject gates as conservation (no silent truncate).
+
+    Reject-path witnesses: packedLib MaxValueExceeded (overflow_safety/erc20_value_conserved:negative); operator ETH withdraw reentrancy (reentrancy_protected:negative, reenterSucceeded=false); staking claimEthRewards malicious receiver reverts ETHTransferFailed (low_level_call_checked:negative + reentrancy_protected:negative).
+
+    MODEL MATCH: FRETish always-satisfy maps to checked external value movement + reentrancy + packing overflow rejects. access_control_state_mutation correctly suppressed (library has no authority gates). Residual: module CEI/accounting on parent SYS/INT reqs; SEC-SSV residuals not owned by CRX1.
+citations:
+    - contracts/libraries/CoreLib.sol:35@transferBalance
+    - contracts/libraries/CoreLib.sol:49@transferTokenBalance
+    - contracts/libraries/SSVReentrancyGuardLib.sol:24@_nonReentrantBefore
+    - contracts/libraries/SSVReentrancyGuardLib.sol:34@_nonReentrantAfter
+    - contracts/abstract/SSVReentrancyGuard.sol:16@nonReentrant
+    - contracts/libraries/SSVPackedLib.sol:11@_pack
+    - test/unit/packedLib.test.ts:108
+    - test/unit/SSVOperators/reentrancy.test.ts:30
+    - test/unit/SSVStaking/reentrancy.test.ts:24

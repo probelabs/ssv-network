@@ -40,6 +40,7 @@ contract SSVStaking is ISSVStaking, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVStaking
      */
+    // Implements: SYS-REQ-260709-STK
     function stake(uint256 amount) external nonReentrant {
         if (amount < MINIMAL_STAKING_AMOUNT) {
             revert StakeTooLow();
@@ -62,6 +63,7 @@ contract SSVStaking is ISSVStaking, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVStaking
      */
+    // Implements: SYS-REQ-260709-STK
     function requestUnstake(uint256 amount) external nonReentrant {
         if (amount == 0) {
             revert ZeroAmount();
@@ -110,6 +112,7 @@ contract SSVStaking is ISSVStaking, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVStaking
      */
+    // Implements: SYS-REQ-260709-STK
     function claimEthRewards() external nonReentrant {
         StorageStaking storage s = SSVStorageStaking.load();
 
@@ -180,6 +183,7 @@ contract SSVStaking is ISSVStaking, SSVReentrancyGuard {
         _settle(to, s);
     }
 
+    // Implements: SYS-REQ-260709-STK
     function _syncFees(StorageStaking storage s) internal {
         StorageProtocol storage sp = SSVStorageProtocol.load();
 
@@ -211,6 +215,7 @@ contract SSVStaking is ISSVStaking, SSVReentrancyGuard {
         _settleWithBalance(user, bal, s);
     }
 
+    // Implements: SYS-REQ-260709-STK
     function _settleWithBalance(address user, uint256 bal, StorageStaking storage s) internal {
         uint256 idx = s.accEthPerShare;
         uint256 userIdx = s.userIndex[user];

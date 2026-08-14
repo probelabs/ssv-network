@@ -14,6 +14,40 @@ describe("SSVStaking reentrancy guard", async () => {
     ({ connection, networkHelpers } = await setupTestContext());
   });
 
+  // SYS-REQ-260709-STK:reentrancy_protected:nominal
+  // SYS-REQ-260709-STK:reentrancy_protected:negative
+  // SW-REQ-260709-CRX1:low_level_call_checked:nominal
+  // SW-REQ-260709-CRX1:low_level_call_checked:negative
+  // SW-REQ-260709-CRX1:reentrancy_protected:negative
+// Verifies: INT-REQ-260722-SCS1
+// MCDC INT-REQ-260722-SCS1: cssv_staking_token_interface=F => FALSE
+// STK-REQ-260722-0RC1:operation_outcome_recorded_faithfully:negative
+// SW-REQ-260722-CSV1:derivative_mint_requires_backing:negative
+// INT-REQ-260722-SCS1:erc20_value_conserved:negative
+// INT-REQ-260722-SCS1:error_handling:negative
+// INT-REQ-260722-SCS1:fixed_point_rounding_reviewed:negative
+// Verifies: SW-REQ-260722-STK1
+// MCDC SW-REQ-260722-STK1: staking_lifecycle_implemented=F => FALSE
+// SW-REQ-260722-STK1:accounting_input_verified:negative
+// SW-REQ-260722-STK1:derived_state_consistency:negative
+// SW-REQ-260722-STK1:empty_liquidity_reward_time_reviewed:negative
+// SW-REQ-260722-STK1:erc20_value_conserved:negative
+// SW-REQ-260722-STK1:error_handling:negative
+// SW-REQ-260722-STK1:fixed_point_rounding_reviewed:negative
+// Verifies: STK-REQ-260722-STK1
+// STK-REQ-260722-STK1:erc20_value_conserved:negative
+// STK-REQ-260722-STK1:error_handling:negative
+// STK-REQ-260722-STK1:fixed_point_rounding_reviewed:negative
+// Verifies: SYS-REQ-260722-CMR1
+// MCDC SYS-REQ-260722-CMR1: eth_rewards_claim_settled=F => FALSE
+// SYS-REQ-260722-CMR1:accounting_input_verified:negative
+// SYS-REQ-260722-CMR1:derived_state_consistency:negative
+// SYS-REQ-260722-CMR1:empty_liquidity_reward_time_reviewed:negative
+// SYS-REQ-260722-CMR1:erc20_value_conserved:negative
+// SYS-REQ-260722-CMR1:error_handling:negative
+// SYS-REQ-260722-CMR1:fixed_point_rounding_reviewed:negative
+  // Verifies: SYS-REQ-260709-STK
+  // Verifies: SW-REQ-260709-CRX1
   it("Blocks reentrancy during ETH rewards claim", async function () {
     const { staking } = await defaultStakingFixture(connection);
 

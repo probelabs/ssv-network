@@ -1,0 +1,19 @@
+component: ssv_validators_module
+variables:
+- name: validator_module_lifecycle
+  type: bool
+  direction: output
+  description: SSVValidators implements register/remove/exit with operator and solvency
+    binds
+  proof_auxiliary: true
+  proof_auxiliary_reason: Cross-layer peer copy of FRETish atom owned by the sibling
+    layer requirement; kept for symlink/layer symmetry, not a free solver variable
+    on this layer.
+- name: validator_cluster_solvency_interface
+  type: bool
+  direction: output
+  description: Validators+Clusters coordinate capacity and solvency on add/remove
+  proof_auxiliary: true
+  proof_auxiliary_reason: Cross-layer peer copy of FRETish atom owned by the sibling
+    layer requirement; kept for symlink/layer symmetry, not a free solver variable
+    on this layer.

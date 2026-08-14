@@ -1,0 +1,16 @@
+id: REVIEW-10
+kind: spec_conformance
+reviewer: agent:reqproof-spec-conformance
+reviewed_at: "2026-07-21T19:25:34Z"
+subject: SYS-REQ-260709-DA01
+decision: approved
+comment: 'FRETish dao_parameter_bounds matches coded DAO gates: updateNetworkFee packs fee (MaxPrecisionExceeded on non-multiples of ETH_DEDUCTED_DIGITS) and settles DAO earnings index before writing ethNetworkFee; updateLiquidationThresholdPeriod rejects blocks < MINIMAL_LIQUIDATION_THRESHOLD (21480); updateOperatorFeeIncreaseLimit rejects percentage > BPS_DENOMINATOR; min/max operator ETH fee setters enforce range consistency. Owner authority is enforced at SSVNetwork Ownable2Step proxy (OWNABLE_CALLER_NOT_OWNER) not inside the module body — formula models the always-safe governance surface. Residual: declare/execute fee periods, cooldown, minBlocksBetweenUpdates, and collateral amounts lack semantic upper bounds beyond packing — accepted owner-trust residual, not a formula/code mismatch. Non-owner and below-minimum reject paths witnessed.'
+citations:
+    - contracts/modules/SSVDAO.sol:30@updateNetworkFee
+    - contracts/modules/SSVDAO.sol:74@updateOperatorFeeIncreaseLimit
+    - contracts/modules/SSVDAO.sol:102@updateLiquidationThresholdPeriod
+    - contracts/libraries/ProtocolLib.sol:41@updateNetworkFee
+    - test/unit/SSVDAO/updateNetworkFee.test.ts:30
+    - test/unit/SSVDAO/updateNetworkFee.test.ts:50
+    - test/unit/SSVDAO/accessControl.test.ts:110
+    - test/unit/SSVDAO/updateLiquidationThresholdPeriod.test.ts:49

@@ -1,0 +1,2095 @@
+[
+  {
+    "worker": "clusters-A",
+    "component": "clusters",
+    "title": "Whitelist-callback reentrancy resurrects removed operator and double-pays ETH earnings",
+    "severity": "critical",
+    "mechanism": "contracts/libraries/OperatorLib.sol:184-222 updateClusterOperatorsOnRegistration \u2014 loads Operator into memory, then may call ISSVWhitelistingContract.isWhitelisted (external) before mutating that oper",
+    "worst_case": "Malicious operator double-withdraws the same ETH earnings from the shared contract balance (second withdrawOperatorEarnings), draining other clusters' deposits ",
+    "attacker": "operator_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-hunt-round3-null.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-A",
+    "component": "clusters",
+    "title": "Whitelist reentrancy can liquidate then outer registration overwrites liquidated cluster (state resurrection + accounting desync)",
+    "severity": "high",
+    "mechanism": "contracts/libraries/OperatorLib.sol:196-208 external isWhitelisted during registration; ethClusters is only written at end of ClusterLib.updateClusterOnRegistration (ClusterLib.sol:278). Mid-loop, sto",
+    "worst_case": "When a liquidatable cluster owner tries to top up via payable registerValidator, malicious co-operator steals the pre-top-up balance via liquidate; registration",
+    "attacker": "operator_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-A",
+    "component": "clusters",
+    "title": "Fee floor at zero leaves active undercollateralized clusters while operators keep full vUnit accrual (shared ETH pool insolvency)",
+    "severity": "high",
+    "mechanism": "contracts/libraries/ClusterLib.sol:323 updateBalanceWithEB and SSVClusters._applyClusterFeeUpdates (491-495) set cluster.balance=0 when usage exceeds balance (no debt). OperatorLib.updateSnapshotSt (5",
+    "worst_case": "Operator (or cluster owner colluding with operators) leaves active zero/dust-balance clusters; ongoing phantom fee accrual is withdrawable from other users' clu",
+    "attacker": "operator_owner",
+    "families": [
+      "SEC-SSV-05",
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        9
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-A",
+    "component": "clusters",
+    "title": "Unprivileged dust deposit breaks cluster hash and griefs all cluster operations",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVClusters.sol:188-203 deposit \u2014 anyone may add any msg.value to any ETH cluster; no min amount, no owner check, no nonReentrant. Storage hash is keccak of full Cluster including ba",
+    "worst_case": "Attacker front-runs with deposit(1 wei) to invalidate pending liquidate/withdraw/register/reactivate/updateClusterBalance txs (IncorrectClusterState), DoS-ing l",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        8
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-A",
+    "component": "clusters",
+    "title": "DAO network-fee accrual uses aggregate division while clusters floor per settlement \u2014 staking rewards can exceed ETH collected",
+    "severity": "medium",
+    "mechanism": "ProtocolLib.networkTotalEarnings (85-90) credits ethDaoBalance with (blocks * ethNetworkFee * daoTotalEthVUnits) / BPS once. Cluster side (ClusterLib.updateBalanceWithEB 320-323; _applyClusterFeeUpdat",
+    "worst_case": "Over time staking claims (and accounting for network earnings) can demand more ETH than clusters collectively paid, contributing to shared-pool insolvency and f",
+    "attacker": "unprivileged",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-A",
+    "component": "clusters",
+    "title": "migrateClusterToETH transfers SSV without nonReentrant while sibling value sinks are guarded",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVClusters.sol:263-348 migrateClusterToETH is payable, mutates dual books (writes ethClusters, delete clusters, DAO/vUnits), then CoreLib.transferTokenBalance (340-342) with no nonR",
+    "worst_case": "If the configured ERC20 token ever exposes caller control on transfer (upgrade/malicious token swap), reentrancy could interleave dual-book migration with other",
+    "attacker": "cluster_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-live-hotfix-empty.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        5
+      ]
+    ]
+  },
+  {
+    "worker": "dao-oracle-A",
+    "component": "DAO / oracle / EB merkle / governance params",
+    "title": "Unbounded network fee can permanently freeze ETH/SSV fee paths (self-heal impossible)",
+    "severity": "high",
+    "mechanism": "contracts/modules/SSVDAO.sol:30 updateNetworkFee / contracts/libraries/ProtocolLib.sol:22-23 currentNetworkFeeIndex \u2014 updateNetworkFee(uint256) only packs the fee (max ~uint64.max * ETH_DEDUCTED_DIGIT",
+    "worst_case": "DAO owner mistake or malice sets a too-high network fee; within few blocks all fee-indexed cluster/operator/staking operations permanently revert until emergenc",
+    "attacker": "dao_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        6
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "dao-oracle-A",
+    "component": "DAO / oracle / EB merkle / governance params",
+    "title": "Liquidation params lack floors/caps \u2014 owner can disable liquidation and create unbacked operator/staker claims",
+    "severity": "high",
+    "mechanism": "contracts/modules/SSVDAO.sol:128-130 updateMinimumLiquidationCollateral packs any amount including 0 (no minimum). contracts/modules/SSVDAO.sol:104-110 updateLiquidationThresholdPeriod only enforces b",
+    "worst_case": "Owner sets minimumLiquidationCollateral=0 and minimumBlocksBeforeLiquidation to a huge value (or SSV uint64 threshold mul overflows and reverts isLiquidatable).",
+    "attacker": "dao_owner",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        6
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        5
+      ]
+    ]
+  },
+  {
+    "worker": "dao-oracle-A",
+    "component": "DAO / oracle / EB merkle / governance params",
+    "title": "Oracle quorum can force max-EB root and same-block auto-liquidation of healthy clusters",
+    "severity": "critical",
+    "mechanism": "contracts/modules/SSVDAO.sol:171-223 commitRoot \u2014 any registered oracle votes; at quorum, ebRoots[blockNum] is set and latestCommittedBlock advances with no delay/challenge window and no root!=0 check",
+    "worst_case": "Colluding oracle majority (e.g. 3-of-4 at 75% quorum) commits a tree with max effective balances for target clusters; collaborator immediately updateClusterBala",
+    "attacker": "oracle",
+    "families": [
+      "R-oracle-quorum"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-oracle-quorum-boundary.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "dao-oracle-A",
+    "component": "DAO / oracle / EB merkle / governance params",
+    "title": "commitRoot uses fixed defaultOracleIds.length (always 4), not live oracle set \u2014 sparse registry bricks quorum",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVDAO.sol:194-206 \u2014 oracleCount = s.defaultOracleIds.length on a fixed uint32[MAX_DELEGATION_SLOTS] array (always 4). Each vote adds weight = frozenSupply/4. Max attainable weight w",
+    "worst_case": "Misconfigured or partially replaced oracle set (only 1\u20132 active keys) permanently prevents RootCommitted. EB updates freeze (MustUseLatestRoot / RootNotFound), ",
+    "attacker": "dao_owner",
+    "families": [
+      "SEC-SSV-04",
+      "R-partial",
+      "R-oracle-quorum"
+    ],
+    "ki_hits": []
+  },
+  {
+    "worker": "dao-oracle-A",
+    "component": "DAO / oracle / EB merkle / governance params",
+    "title": "Zero cSSV supply (or dust < oracleCount) freezes all root commitments",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVDAO.sol:196-202 \u2014 first vote of a commitment round reads ICSSVToken(CSSV_ADDRESS).totalSupply(); reverts ZeroCSSVSupply if 0, or InsufficientCSSVSupply if rawSupply % oracleCount ",
+    "worst_case": "After full unstake of cSSV, honest oracles cannot commitRoot. New EB roots stop; protocol cannot process effective-balance updates or EB-triggered liquidations ",
+    "attacker": "anyone",
+    "families": [
+      "R-oracle-quorum"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "dao-oracle-A",
+    "component": "DAO / oracle / EB merkle / governance params",
+    "title": "commitRoot accepts bytes32(0) root; latestCommittedBlock advances and blocks all EB updates",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVDAO.sol:214-216 assigns seb.ebRoots[blockNum]=merkleRoot with no non-zero check, then sets latestCommittedBlock=blockNum. contracts/modules/SSVClusters.sol:424-427 _verifyEBRoots ",
+    "worst_case": "Malicious or buggy oracle quorum commits a zero root (or owner-lowered quorum allows one bad oracle). All updateClusterBalance calls revert until a later non-ze",
+    "attacker": "oracle",
+    "families": [
+      "R-oracle-quorum"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ],
+      [
+        "R-oracle-quorum-boundary.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "operators-A",
+    "component": "operators / fees / earnings",
+    "title": "Legacy operator fee declarations can execute as ETH-packed fees (UPGRADE_TIMESTAMP gap + no storage wipe)",
+    "severity": "high",
+    "mechanism": "contracts/modules/SSVOperators.sol:148-177 executeOperatorFee \u2014 invalidates only when approvalBeginTime <= UPGRADE_TIMESTAMP. Requests store fee as raw packed uint64 (declareOperatorFee L136-140 uses ",
+    "worst_case": "Operator with a pending pre-migration fee declaration executes it post-upgrade; SSV-scale raw fee is interpreted as PackedETH, producing an unintended ETH per-b",
+    "attacker": "operator_owner",
+    "families": [
+      "SEC-SSV-01",
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        11
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-hunt-round3-null.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        10
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "operators-A",
+    "component": "operators / fees / earnings",
+    "title": "Operator ETH earnings credit full theoretical burn even when clusters cannot pay (shared-pool insolvency)",
+    "severity": "high",
+    "mechanism": "contracts/libraries/OperatorLib.sol:54-74 updateSnapshotSt always credits ethSnapshot.balance by floor(blockDiffEthFee * effectiveVUnits / BPS) from ethValidatorCount + operatorEthVUnits, independent ",
+    "worst_case": "Operator accrues and withdraws fees attributable to underfunded or soon-to-be-liquidated clusters; unpaid portion is socialized onto other clusters' deposited E",
+    "attacker": "operator_owner",
+    "families": [
+      "SEC-SSV-05",
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        9
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "operators-A",
+    "component": "operators / fees / earnings",
+    "title": "ensureETHDefaults applies DEFAULT_OPERATOR_ETH_FEE immediately, bypassing declare/execute window and operatorMaxFee",
+    "severity": "medium",
+    "mechanism": "contracts/libraries/OperatorLib.sol:125-136 ensureETHDefaults: when ethSnapshot.block==0 and ethFee==0 but legacy SSV fee!=0, sets ethFee=PackedETHLib.pack(DEFAULT_OPERATOR_ETH_FEE) and emits Operator",
+    "worst_case": "First ETH touch (validator register, migrateClusterToETH, or fee manage) instantly starts charging DEFAULT (~1.778e9 wei/vUnit/block) on legacy paid operators\u2014e",
+    "attacker": "cluster_owner",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "operators-A",
+    "component": "operators / fees / earnings",
+    "title": "executeOperatorFee does not re-validate operatorMaxFeeIncrease against current fee",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVOperators.sol:148-177 executeOperatorFee rechecks only timeframe, Legacy/UPGRADE_TIMESTAMP, operatorMaxFee, and minimumOperatorEthFee (L167-168). The increase-limit check exists o",
+    "worst_case": "After DAO reduces allowed fee-increase percentage (or tightens policy expecting lower jumps), operators still activate previously declared increases up to the o",
+    "attacker": "operator_owner",
+    "families": [
+      "SEC-SSV-01"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-01.yaml",
+        8
+      ],
+      [
+        "R-hunt-round3-null.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        6
+      ]
+    ]
+  },
+  {
+    "worker": "operators-A",
+    "component": "operators / fees / earnings",
+    "title": "maxAllowedFee uint64 mul can revert and permanently block declareOperatorFee for high packed fees",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVOperators.sol:132 \u2014 maxAllowedFee = (operatorFee.raw() * (BPS_DENOMINATOR + operatorMaxFeeIncrease) + BPS_DENOMINATOR - 1) / BPS_DENOMINATOR. All operands are uint64; Solidity 0.8",
+    "worst_case": "With a high operatorMaxFee and large current ethFee raw, operators cannot declare fee changes (DoS on the notice-period path). They can still reduce via reduceO",
+    "attacker": "dao_owner",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        6
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "operators-A",
+    "component": "operators / fees / earnings",
+    "title": "Zero declare/execute fee periods allow same-block fee escalation to operatorMaxFee",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVDAO.sol:87-97 updateDeclareOperatorFeePeriod / updateExecuteOperatorFeePeriod accept 0 with no minimum. declareOperatorFee L138-139 sets approvalBeginTime=now and approvalEndTime=",
+    "worst_case": "If DAO sets periods to 0 (misconfig or malicious), operators remove the economic notice window and can jump fees to cap within one block, stranding clusters at ",
+    "attacker": "dao_owner",
+    "families": [
+      "SEC-SSV-01"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        6
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "precision-A",
+    "component": "packed types / precision lattice / dual scale",
+    "title": "Operator/DAO fee accrual is independent of cluster balance capacity \u2014 insolvent cluster fees drain foreign ETH",
+    "severity": "high",
+    "mechanism": "contracts/libraries/OperatorLib.sol:54-74 updateSnapshotSt credits operator.ethSnapshot.balance with floor(blockDiffFee * effectiveVUnits / BPS) packed units with no check that any cluster paid; contr",
+    "worst_case": "Cluster owner underfunds relative to burn; time passes; any settlement path credits operators/DAO full packed fees while only partial (or zero) ETH was reserved",
+    "attacker": "cluster_owner",
+    "families": [
+      "R-partial",
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-hunt-round3-null.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "precision-A",
+    "component": "packed types / precision lattice / dual scale",
+    "title": "Global DAO network-fee floor exceeds sum of per-cluster floors \u2014 systematic staking over-accrual",
+    "severity": "medium",
+    "mechanism": "contracts/libraries/ProtocolLib.sol:85-91 networkTotalEarnings computes earningsUnits = (blockDelta * ethNetworkFee * daoTotalEthVUnits) / BPS_DENOMINATOR once (global floor). contracts/libraries/Clus",
+    "worst_case": "With many active ETH clusters whose (fee * vUnits) is not divisible by BPS_DENOMINATOR (common after ebToVUnits ceiling on non-32-multiples), DAO/staker account",
+    "attacker": "anyone",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "precision-A",
+    "component": "packed types / precision lattice / dual scale",
+    "title": "getBurnRate view floors after unpacking; state charges floor in packed domain then scales \u2014 view/state mismatch",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVViews.sol:338 getBurnRate returns (PackedETHLib.unpack(networkFee+operatorsFee) * vUnits) / BPS_DENOMINATOR i.e. floor(rawFee * ETH_DEDUCTED_DIGITS * vUnits / BPS). State path Clu",
+    "worst_case": "Integrators/bots using getBurnRate for collateral top-ups or liquidation decisions see a higher per-block burn than the ledger applies (or mismatched liquidatio",
+    "attacker": "unprivileged",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": []
+  },
+  {
+    "worker": "precision-A",
+    "component": "packed types / precision lattice / dual scale",
+    "title": "Split floor of operator-index and network-index legs undercharges up to one packed unit per settlement",
+    "severity": "low",
+    "mechanism": "contracts/libraries/ClusterLib.sol:320-321 computes networkFeeUnits = (idxNet * units) / BPS and usageUnits = (idxOp * units) / BPS + networkFeeUnits (two independent floors). Algebraically floor(a)+f",
+    "worst_case": "Each cluster settlement can under-extract up to 1 packed unit (1e5 wei) versus a single combined floor of (idxOp+idxNet)*units/BPS. Dust remains in cluster.bala",
+    "attacker": "cluster_owner",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "precision-A",
+    "component": "packed types / precision lattice / dual scale",
+    "title": "ebToVUnits ceiling permanently bills non-multiples of 32 ETH at rounded-up vUnits",
+    "severity": "low",
+    "mechanism": "contracts/libraries/ClusterLib.sol:369-374 ebToVUnits returns ceil(effectiveBalance * BPS_DENOMINATOR / 32) via (vUnits-1)/32+1. vUnitsToEB floors the reverse. Oracle-reported whole-ETH EB that is not",
+    "worst_case": "Clusters with consensus EB not on the 32 ETH lattice pay up to just under 1/10000 of a 32-ETH unit extra fee rate forever until next EB update (systematic proto",
+    "attacker": "oracle",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        5
+      ]
+    ]
+  },
+  {
+    "worker": "precision-A",
+    "component": "packed types / precision lattice / dual scale",
+    "title": "PackedETH earnings path reverts on uint64 saturation \u2014 long-lived high-throughput operator/DAO freezes updates",
+    "severity": "low",
+    "mechanism": "contracts/libraries/SSVCoreTypes.sol:26-28 _safeUint64 reverts SafeCastOverflow when value > type(uint64).max. OperatorLib.updateSnapshotSt (line 71) and ProtocolLib.networkTotalEarnings (line 90) wra",
+    "worst_case": "If DAO sets high ethNetworkFee / operatorMaxFee or an operator never withdraws while securing large effectiveVUnits, the next fee settlement can hard-revert. Th",
+    "attacker": "dao_owner",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        5
+      ]
+    ]
+  },
+  {
+    "worker": "proxy-upgrade-A",
+    "component": "proxy / routing / reentrancy / upgrade surface",
+    "title": "Partial reentrancy fence: unguarded registerValidator allows whitelist callback to double-pay operator ETH earnings",
+    "severity": "critical",
+    "mechanism": "contracts/modules/SSVValidators.sol:_bulkRegisterValidator and contracts/libraries/OperatorLib.sol:updateClusterOperatorsOnRegistration (lines ~186-222) \u2014 registerValidator is not nonReentrant. For pr",
+    "worst_case": "Malicious operator_owner drains protocol ETH by repeatedly: accrue earnings \u2192 set self as whitelisting contract \u2192 trigger a registration path that hits isWhitel",
+    "attacker": "operator_owner",
+    "families": [
+      "R-partial"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        8
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "proxy-upgrade-A",
+    "component": "proxy / routing / reentrancy / upgrade surface",
+    "title": "SSVProxy._delegate has no zero/empty-code check; unset modules make payable routes silent no-ops that trap ETH",
+    "severity": "high",
+    "mechanism": "contracts/SSVProxy.sol:_delegate (lines 7-30) always delegatecalls the supplied implementation and treats empty success as success (return returndata). EVM call/delegatecall to address(0) or an accoun",
+    "worst_case": "After upgrade/init, before updateModule wires SSV_VALIDATORS/SSV_STAKING, users send ETH on registerValidator/deposit/reactivate/migrateClusterToETH; the outer ",
+    "attacker": "anyone",
+    "families": [],
+    "ki_hits": []
+  },
+  {
+    "worker": "proxy-upgrade-A",
+    "component": "proxy / routing / reentrancy / upgrade surface",
+    "title": "Upgrade reinitializer leaves oracle registry and modules unwired; EB/staking can be dead or unsafe-by-default",
+    "severity": "high",
+    "mechanism": "contracts/upgrades/mainnet/SSVNetworkSSVStakingUpgrade.sol:initializeSSVStaking (reinitializer(3)) only writes cooldownDuration, defaultOracleIds, quorumBps. It does not: (1) populate StorageStaking.o",
+    "worst_case": "Post-upgrade: oracle commits always NotOracle until replaceOracle; validator/staking selectors no-op or trap value; if oracles later set with cooldownDuration=0",
+    "attacker": "dao_owner",
+    "families": [
+      "R-oracle-quorum"
+    ],
+    "ki_hits": []
+  },
+  {
+    "worker": "proxy-upgrade-A",
+    "component": "proxy / routing / reentrancy / upgrade surface",
+    "title": "Per-module CSSV_ADDRESS immutables can diverge after partial updateModule, desynchronizing staking vs oracle weight",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVStaking.sol, SSVDAO.sol, and SSVViews.sol each bake CSSV_ADDRESS as constructor immutables read under delegatecall. contracts/SSVNetwork.sol:updateModule \u2192 CoreLib.setModuleContra",
+    "worst_case": "dao_owner (or rushed ops) replaces only SSV_STAKING with a module bound to a new cSSV while DAO/Views still read the old token (or vice versa). Staking rewards ",
+    "attacker": "dao_owner",
+    "families": [
+      "R-partial"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "proxy-upgrade-A",
+    "component": "proxy / routing / reentrancy / upgrade surface",
+    "title": "Fallback is a mutating CALL gateway into SSV_VIEWS; module AC is facade-only so a Views swap bypasses onlyOwner wrappers",
+    "severity": "high",
+    "mechanism": "contracts/SSVNetwork.sol:fallback (lines 103-106) always _delegate(SSV_VIEWS) for any unmatched selector via ordinary CALL (not staticcall). Owner-gated operations (updateNetworkFee, rescueERC20, with",
+    "worst_case": "Mis-set or malicious SSV_VIEWS module turns the open fallback into an unauthenticated control plane over whatever code was installed: drain rescued ERC20s, chan",
+    "attacker": "dao_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "proxy-upgrade-A",
+    "component": "proxy / routing / reentrancy / upgrade surface",
+    "title": "Shared reentrancy status is not a global mutex; ETH/token exit callbacks can reenter unguarded mutators mid-liquidation/migration",
+    "severity": "medium",
+    "mechanism": "contracts/libraries/SSVReentrancyGuardLib.sol sets status ENTERED only around nonReentrant functions. contracts/modules/SSVClusters.sol:liquidate / withdraw / updateClusterBalance use nonReentrant the",
+    "worst_case": "During liquidation ETH callback, attacker mutates parallel cluster/operator/DAO indexes (register/remove validators, deposit, migrate) while operator counts and",
+    "attacker": "anyone",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "staking-A",
+    "component": "staking / cSSV rewards",
+    "title": "Network fees accrued while cSSV totalSupply==0 are permanently excluded from accEthPerShare",
+    "severity": "high",
+    "mechanism": "contracts/modules/SSVStaking.sol:187-210 _syncFees \u2014 after computing packedNewFees = current - previous, the accEthPerShare update is gated on `totalStaked != 0`. When supply is zero the branch is ski",
+    "worst_case": "All ETH network fee value that accrues before the first stake, or after the last cSSV is burned (full unstake), becomes permanently unclaimable while remaining ",
+    "attacker": "anyone",
+    "families": [
+      "SEC-SSV-02",
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        8
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        6
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "staking-A",
+    "component": "staking / cSSV rewards",
+    "title": "Reward index uses unchecked uint128 cast; tiny supply + large fee delta truncates or freezes staking",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVStaking.sol:204-206 \u2014 `s.accEthPerShare += uint128((newFeesWei * PRECISION) / totalStaked)`. The division result is uint256; the explicit cast to uint128 truncates silently if the",
+    "worst_case": "Truncation under-credits all stakers and permanently orphans the missing reward weight inside stakingEthPoolBalance. Overflow revert freezes stake, requestUnsta",
+    "attacker": "unprivileged",
+    "families": [
+      "SEC-SSV-02"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "staking-A",
+    "component": "staking / cSSV rewards",
+    "title": "Staker claims pull real ETH from a shared pool against theoretical ethDaoBalance with no solvency check",
+    "severity": "high",
+    "mechanism": "contracts/modules/SSVStaking.sol:116-153 claimEthRewards \u2014 after _syncFees, payout is limited only by packed stakingEthPoolBalance and ethDaoBalance, then CoreLib.transferBalance sends contract ETH. e",
+    "worst_case": "When any cluster is undercollateralized (or fee indices run ahead of posted collateral before liquidation), stakers and/or operators can drain ETH that still ba",
+    "attacker": "unprivileged",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        8
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        7
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "staking-A",
+    "component": "staking / cSSV rewards",
+    "title": "cSSV totalSupply==0 hard-stops EB oracle commits (liveness coupled to stake participation)",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVDAO.sol:194-201 commitRoot \u2014 first vote freezes `rawSupply = CSSV.totalSupply()`; if rawSupply==0 reverts ZeroCSSVSupply; if rawSupply < oracleCount after truncation reverts Insuf",
+    "worst_case": "After a full exit from staking (or before any stake post-upgrade), oracles cannot commit EB merkle roots. Effective-balance updates halt protocol-wide, freezing",
+    "attacker": "anyone",
+    "families": [
+      "SEC-SSV-02",
+      "R-oracle-quorum"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "staking-A",
+    "component": "staking / cSSV rewards",
+    "title": "onCSSVTransfer mutates global fee/index state without nonReentrant while claim holds the guard",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVStaking.sol:176-184 onCSSVTransfer is external, only checks msg.sender==CSSV_ADDRESS, and calls _syncFees + _settle for both parties with no nonReentrant. CSSVToken.sol:26-30 invo",
+    "worst_case": "Same-block reentrant sync after dao/pool were already debited for the outer claim can force the current.lte(previous) pool clamp path and extra settles. No clea",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        4
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        5
+      ]
+    ]
+  },
+  {
+    "worker": "staking-A",
+    "component": "staking / cSSV rewards",
+    "title": "Floor rounding on fee index and claim packing permanently traps dust with no sweep",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVStaking.sol:206 `(newFeesWei * PRECISION) / totalStaked` floors; :225 `(bal * (idx - userIdx)) / PRECISION` floors; :125-148 claim pays only multiples of ETH_DEDUCTED_DIGITS and z",
+    "worst_case": "Over many syncs/settles, sub-precision wei accumulate as eternally unclaimable ethDaoBalance. Last exiting staker forfeits up to ETH_DEDUCTED_DIGITS-1 wei of re",
+    "attacker": "unprivileged",
+    "families": [
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        5
+      ],
+      [
+        "R-precision-lattice-entrypoints.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "validators-A",
+    "component": "validators lifecycle / EB coupling",
+    "title": "SSV remove leaves sticky clusterEB.vUnits; migrate materializes unbacked operator/DAO vUnit deviation",
+    "severity": "critical",
+    "mechanism": "contracts/modules/SSVValidators.sol:231-250 _bulkRemoveValidator (VERSION_SSV branch) decrements validatorCount and updates only SSV operator/DAO books \u2014 never touches SSVStorageEB.clusterEB[hashedClu",
+    "worst_case": "Any legacy SSV cluster owner, after a normal permissionless EB update, removes all validators and migrates (including the honest path of reclaiming leftover SSV",
+    "attacker": "cluster_owner",
+    "families": [
+      "SEC-SSV-05"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        8
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-partial-live-open.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-05-live-hotfix-empty.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        7
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "validators-A",
+    "component": "validators lifecycle / EB coupling",
+    "title": "migrateClusterToETH does not re-validate sticky vUnits against current validatorCount EB bounds",
+    "severity": "high",
+    "mechanism": "contracts/modules/SSVClusters.sol:308-332 reads ebSnapshot.vUnits and applies deviation vs current count without calling _verifyEBLimits (which enforces DEFAULT_EB_PER_VALIDATOR..MAX_EB_PER_VALIDATOR ",
+    "worst_case": "Cluster owner shrinks an SSV set that previously carried high explicit EB, then migrates. On-chain fee burn and operator accrual run above the per-validator EB ",
+    "attacker": "cluster_owner",
+    "families": [
+      "SEC-SSV-05"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-live-hotfix-empty.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "validators-A",
+    "component": "validators lifecycle / EB coupling",
+    "title": "Empty ETH/migrated clusters cannot be liquidated while phantom vUnits remain",
+    "severity": "high",
+    "mechanism": "ClusterLib.isLiquidatableWithEB (contracts/libraries/ClusterLib.sol:76) and isLiquidatableWithVUnits (:105) both `if (cluster.validatorCount == 0) return false`. liquidate() requires a liquidatable (o",
+    "worst_case": "Phantom deviation from the SSV-remove+migrate path has no liquidate-based social cleanup; unbacked operator/DAO accrual continues until an oracle root includes ",
+    "attacker": "cluster_owner",
+    "families": [
+      "SEC-SSV-03",
+      "SEC-SSV-05"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        9
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        7
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "validators-A",
+    "component": "validators lifecycle / EB coupling",
+    "title": "ETH remove uses baseline-only sticky EB shrink \u2014 excess EB fully reassigned to remaining validators",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVValidators.sol:204-207 on VERSION_ETH always does ebSnapshot.vUnits -= validatorsRemoved * BPS_DENOMINATOR (exactly 32 ETH worth of vUnits per removed validator) and does not redu",
+    "worst_case": "After an explicit multi-validator EB update, cluster owner removes one or more validators. Remaining set is charged (and operators earn) as if they still carry ",
+    "attacker": "cluster_owner",
+    "families": [
+      "SEC-SSV-05"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        9
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        9
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        7
+      ],
+      [
+        "R-sec-ssv-05-live-hotfix-empty.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        5
+      ]
+    ]
+  },
+  {
+    "worker": "validators-A",
+    "component": "validators lifecycle / EB coupling",
+    "title": "Emptying an ETH cluster zeros vUnits but retains EB rate-limit/staleness stamps",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVValidators.sol:210-223 sets ebSnapshot.vUnits = 0 when validatorCount reaches 0 for an explicit cluster, but never clears ClusterEBSnapshot.lastRootBlockNum or lastUpdateBlock (SS",
+    "worst_case": "Cluster owner who fully exits then re-registers on the same operator set inherits prior EB update cooldowns and must wait for a strictly newer committed root bl",
+    "attacker": "cluster_owner",
+    "families": [
+      "SEC-SSV-03",
+      "SEC-SSV-04"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        6
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "views-A",
+    "component": "views / dual-book read paths / liquidator bot surface",
+    "title": "SSV balance/liquidation math overflows uint64 \u2014 freezes liquidateSSV, migrate, and SSV views",
+    "severity": "high",
+    "mechanism": "contracts/libraries/ClusterLib.sol:22-29 updateBalanceSSV \u2014 `(newIndex - cluster.index) * cluster.validatorCount + networkFee` and `networkFeeIndexDelta * validatorCount` are uint64 products that reve",
+    "worst_case": "Legacy SSV cluster balance and validators permanently stuck: third-party liquidators revert, owner self-liquidate reverts, migrateClusterToETH reverts, and liqu",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "views-A",
+    "component": "views / dual-book read paths / liquidator bot surface",
+    "title": "getBurnRateSSV silently truncates burn rate via uint64 cast \u2014 false safety for bots",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVViews.sol:362-363 getBurnRateSSV \u2014 `uint128 burnRate = PackedSSV.unwrap(aggregateFee.add(networkFee)) * cluster.validatorCount; return PackedSSVLib.unpack(PackedSSV.wrap(uint64(bu",
+    "worst_case": "Liquidator/monitoring bots that estimate time-to-liquidation as balance/getBurnRateSSV see a much lower burn rate after truncation, delay liquidation, and leave",
+    "attacker": "unprivileged",
+    "families": [
+      "SEC-SSV-01",
+      "R-precision"
+    ],
+    "ki_hits": []
+  },
+  {
+    "worker": "views-A",
+    "component": "views / dual-book read paths / liquidator bot surface",
+    "title": "getBurnRate (ETH) ignores cluster.active \u2014 reports ongoing burn for liquidated clusters",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVViews.sol:309-338 getBurnRate \u2014 after VERSION_ETH hash check, sums operator ethFees * vUnits with no `cluster.active` / validateClusterIsNotLiquidated gate. SSVClusters._executeLi",
+    "worst_case": "Liquidator bots using getBurnRate for risk dashboards or secondary ETA logic treat already-liquidated clusters as still burning at full operator+network rate (v",
+    "attacker": "anyone",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-05-partial-live-open.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        4
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "views-A",
+    "component": "views / dual-book read paths / liquidator bot surface",
+    "title": "Three-way burn-rate inclusion mismatch: isLiquidatable (all ops) vs liquidate (ethSnapshot.block!=0) vs getBurnRate (owner!=0)",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVViews.sol:238-241 isLiquidatable adds every operator's ethFee and `(block.number - ethSnapshot.block)*ethFee` with no active-operator gate. contracts/libraries/OperatorLib.sol:251",
+    "worst_case": "If ethFee is ever non-zero while ethSnapshot.block==0 (invariant break, partial upgrade state, or future code path), views/withdraw over-accrue index via `(bloc",
+    "attacker": "operator_owner",
+    "families": [
+      "R-partial"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-hunt-round3-null.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "views-A",
+    "component": "views / dual-book read paths / liquidator bot surface",
+    "title": "previewClaimableEth overstates claimable vs claimEthRewards; accEthPerShare is stale",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVViews.sol:639-646 previewClaimableEth returns accrued+pending with no ETH_DEDUCTED_DIGITS floor. contracts/modules/SSVStaking.sol:125 claimEthRewards pays `claimable - (claimable ",
+    "worst_case": "Integrations that trust previewClaimableEth or raw accEthPerShare for routing/claim bots overestimate withdrawable ETH (up to 99999 wei dust, or larger if using",
+    "attacker": "unprivileged",
+    "families": [
+      "SEC-SSV-02",
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        6
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "views-A",
+    "component": "views / dual-book read paths / liquidator bot surface",
+    "title": "getClusterAssetType dual-book read omits exclusivity check enforced by validateHashedCluster",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVViews.sol:460-471 getClusterAssetType returns VERSION_ETH if ethClusters[hash]!=0, else VERSION_SSV if clusters[hash]!=0, with no dual-presence check. contracts/libraries/ClusterL",
+    "worst_case": "If both books ever hold the same cluster hash (migration bug, storage corruption, or future write path), bots using getClusterAssetType route to ETH isLiquidata",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "Whitelisting-contract address short-circuits isWhitelisted ACL",
+    "severity": "medium",
+    "mechanism": "contracts/libraries/OperatorLib.sol:201-211 updateClusterOperatorsOnRegistration \u2014 when operator.whitelisted and msg.sender is not in addressWhitelistedForOperators, code loads operatorsWhitelist[oper",
+    "worst_case": "Registration gating bypass on private operators: unauthorized parties consume validatorsPerOperatorLimit capacity and attach validators to exclusive operators v",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "Whitelist paths are unioned; no atomic replace of access sources",
+    "severity": "medium",
+    "mechanism": "contracts/libraries/OperatorLib.sol:186-211 and contracts/modules/SSVOperatorsWhitelist.sol:15-31,37-69 \u2014 registration allows if bitmap bit OR operatorsWhitelist legacy equality OR (ERC165 whitelist c",
+    "worst_case": "Operator believes they moved to contract-only or a new address list while prior bitmap/legacy principals retain registration rights on a private operator. Resid",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-hunt-round3-null.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "setOperatorsWhitelistingContract auto-migrates legacy address into sticky bitmap grant",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVOperatorsWhitelist.sol:56-66 setOperatorsWhitelistingContract \u2014 if operatorsWhitelist[operatorId] is non-zero and fails isWhitelistingContract, the address is OR-ed into addressWh",
+    "worst_case": "On upgrade/migration from single-address operatorsWhitelist to an external contract, the old EOA/generic contract silently retains permanent registration rights",
+    "attacker": "unprivileged",
+    "families": [
+      "SEC-SSV-05"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        5
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "External isWhitelisted callback is not gas-bounded (registration DoS)",
+    "severity": "medium",
+    "mechanism": "contracts/libraries/OperatorLib.sol:205-208 \u2014 after bitmap miss, registration does ISSVWhitelistingContract(whitelistedAddress).isWhitelisted(msg.sender, operatorId) via interface view (STATICCALL, fu",
+    "worst_case": "Availability freeze of new validator registration for all private operators pointing at a malicious or compromised whitelisting contract (clients not on bitmap ",
+    "attacker": "operator_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "BasicWhitelisting ignores operatorId (shared instance cross-operator allow)",
+    "severity": "low",
+    "mechanism": "contracts/whitelisting/BasicWhitelisting.sol:24-26 isWhitelisted(address account, uint256) \u2014 second parameter discarded; mapping is global per account. Multiple operators that setOperatorsWhitelisting",
+    "worst_case": "Cross-operator privilege bleed when operators share a reference whitelist deployment expecting per-operator isolation. Account approved for operator A can regis",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "Privacy flag decoupled from whitelist writes enables silent open registration",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVOperatorsWhitelist.sol:15-21 setOperatorsWhitelists and :37-69 setOperatorsWhitelistingContract never set operator.whitelisted. Enforcement in OperatorLib.updateClusterOperatorsOn",
+    "worst_case": "Operator operational failure: believes gating is active after setOperatorsWhitelists/setOperatorsWhitelistingContract without setOperatorsPrivateUnchecked. Unpr",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-B",
+    "title": "SSV remove leaves clusterEB.vUnits sticky; migrateClusterToETH mints unbacked operator/DAO vUnits and drains shared ETH pool",
+    "severity": "critical",
+    "mechanism": "contracts/modules/SSVValidators.sol:_bulkRemoveValidator VERSION_SSV branch only decrements validatorCount and never touches SSVStorageEB.clusterEB. By contrast ETH remove subtracts baseline and zeros vUnits on empty (lines 204\u2013223). contracts/modules/SSVClusters.sol:updateClusterBalance SSV branch (_updateEBSnapshot only) can set clusterEB.vUnits while cluster is still SSV. contracts/modules/SSVClusters.sol:migrateClusterToETH lines 313\u2013327 then do `deviation = vUnitsCluster - validatorCount*BPS` and add that full deviation to sp.daoTotalEthVUnits and to EVERY active operator\u2019s operatorEthVUnits. Attack: (1) SSV cluster with validators gets updateClusterBalance (explicit vUnits), (2) owner removes all validators (vUnits unchanged), (3) migrateClusterToETH with validatorCount==0. No cluster remains to pay continuous fees, but OperatorLib.updateSnapshotSt earns on operatorEthVUnits and ProtocolLib.networkTotalEarnings accrues on daoTotalEthVUnits; both pull ETH via CoreLib.transferBalance from the same contract balance that backs all cluster deposits, operator earnings, and staking claims.",
+    "worst_case": "Attacker who owns a legacy SSV cluster (and preferably its operators and/or a cSSV stake) inflates unbacked ETH fee units after zero-validator migration, then withdrawOperatorEarnings / claimEthRewards drains other clusters\u2019 collateral and honest operator/staker balances until transfers revert (systemic shared-pool insolvency).",
+    "attacker": "cluster_owner",
+    "families": [
+      "SEC-SSV-02",
+      "SEC-SSV-03",
+      "SEC-SSV-05"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        8
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        6
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-05-live-hotfix-empty.yaml",
+        6
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        7
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-B",
+    "title": "isLiquidatableWithEB/VUnits early-return on validatorCount==0 skips min-collateral and runway gates on migrate/reactivate",
+    "severity": "high",
+    "mechanism": "contracts/libraries/ClusterLib.sol:isLiquidatableWithEB lines 76\u201377 and isLiquidatableWithVUnits lines 105\u2013106: `if (cluster.validatorCount == 0) return false` before any minimumLiquidationCollateral or burn-threshold check. contracts/modules/SSVClusters.sol:migrateClusterToETH lines 293\u2013303 gates only on isLiquidatableWithEB; reactivate lines 163\u2013173 gates on isLiquidatableWithVUnits. Empty clusters therefore migrate or reactivate with msg.value==0 even when clusterEB.vUnits is still non-zero (sticky SSV EB) or when ETH balance is zero. Min-collateral floor never applies to the empty case, so the unbacked vUnit mint in migrate (finding 1) requires no bond.",
+    "worst_case": "Zero-ETH migration/reactivation of empty clusters that still carry EB state; removes the economic brake that would otherwise force attackers to post collateral proportional to phantom burn rate before minting unbacked fee units.",
+    "attacker": "cluster_owner",
+    "families": [
+      "SEC-SSV-05",
+      "R-precision"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        8
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        8
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        5
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-B",
+    "title": "SSV updateBalanceSSV uint64 overflow freezes migrateClusterToETH and liquidateSSV (including owner self-exit)",
+    "severity": "high",
+    "mechanism": "contracts/libraries/ClusterLib.sol:updateBalanceSSV lines 27\u201328 multiplies index deltas by validatorCount in uint64 under Solidity 0.8 (overflow reverts): `uint64 networkFee = uint64(currentNetworkFeeIndex - cluster.networkFeeIndex) * cluster.validatorCount` and `(newIndex - cluster.index) * cluster.validatorCount`. contracts/modules/SSVClusters.sol:liquidateSSV line 93 and migrateClusterToETH line 280 always call updateBalanceSSV before any owner bypass or ETH book write. isLiquidatable (lines 50\u201352) has a similar uint64 product for the runway threshold. Long-lived or high-validator SSV clusters, and especially liquidated clusters with index/networkFeeIndex reset to 0 (liquidateSSV lines 115\u2013116) while operator indexes remain large, can make every SSV exit path revert permanently. No withdrawSSV remains in the module surface.",
+    "worst_case": "SSV cluster balance and migration refund become permanently unrecoverable; third-party liquidation and owner self-liquidation both revert; stranded SSV stuck in the dual-book transition.",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-B",
+    "title": "Permissionless deposit into a liquidatable ETH cluster is seized by liquidate/updateClusterBalance auto-liq",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVClusters.sol:deposit lines 188\u2013203: any caller may add msg.value to any ETH cluster with no active/liquidatable check and no fee settlement; only hash write. liquidate lines 53\u201366 and _liquidateAfterEBUpdateIfNeeded lines 537\u2013555 allow non-owners to seize full cluster.balance after fee settlement when isLiquidatableWithEB is true. Rescue deposits that leave the cluster still below min collateral or runway (or that are frontrun by liquidate in a prior tx) increase the liquidator\u2019s payout one-for-one via _executeLiquidation lines 608\u2013617 (CoreLib.transferBalance to liquidator).",
+    "worst_case": "Cluster-owner (or third-party rescuer) ETH deposited to cure underfunding is captured by a liquidator; repeated min-collateral sniping of dust deposits after partial top-ups.",
+    "attacker": "anyone",
+    "families": [
+      "R-partial"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        9
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        9
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        11
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        9
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-B",
+    "title": "Post-liquidation operator capacity fill can permanently block reactivate (and migration of liquidated SSV onto same operators)",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVClusters.sol:liquidate \u2192 OperatorLib.updateClusterOperators(..., false, cluster.validatorCount) frees ethValidatorCount on each live operator while cluster.validatorCount and validatorPKs remain. reactivate \u2192 updateClusterOperatorsOnReactivation adds cluster.validatorCount back and reverts ExceedValidatorLimitWithData if any operator is at sp.validatorsPerOperatorLimit (OperatorLib.sol lines 325\u2013328). migrateClusterToETH similarly does ethValidatorCount += validatorCount with the same limit (OperatorLib.updateClusterOperatorsMigration lines 379\u2013381). After a liquidation (or on first ETH migration), any party who can register validators on those operators (public operators or whitelist) can fill remaining slots so the original owner\u2019s reactivate/migrate reverts indefinitely while their validators remain registered on-protocol.",
+    "worst_case": "Target cluster cannot rejoin the network on its operator set; operational freeze of DVT duties until owner removes validators and rebuilds a different operator set (grief, not direct theft).",
+    "attacker": "anyone",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        4
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-B",
+    "title": "ETH partial validator remove keeps full EB deviation in getVUnits until oracle refresh (fee overcharge both sides)",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVValidators.sol ETH remove (lines 204\u2013207) does `ebSnapshot.vUnits -= validatorsRemoved * BPS_DENOMINATOR` only (baseline), leaving the prior deviation intact. ClusterLib.getVUnits returns that sticky vUnits whenever storage != 0. Fee paths (ClusterLib.updateBalanceWithEB, SSVClusters._applyClusterFeeUpdates, liquidate\u2019s updateClusterData) therefore charge (and OperatorLib deviation-based earnings still attribute) higher-than-true effective balance for remaining validators until updateClusterBalance writes a new merkle-backed EB. Partial remove while liquidated is worse: operator deviation was already stripped in _executeLiquidation, then reactivate re-applies `vUnitsCluster - baseline` which still embeds pre-remove deviation (SSVClusters.reactivate lines 144\u2013147, 176\u2013178).",
+    "worst_case": "Cluster owner overpays operator+network fees after exits/partial exits until an honest root is applied; liquidators may also seize on an inflated runway threshold via isLiquidatableWithEB using sticky getVUnits.",
+    "attacker": "unprivileged",
+    "families": [
+      "SEC-SSV-05",
+      "R-partial"
+    ],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        9
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        10
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-05-partial-live-open.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        7
+      ],
+      [
+        "R-sec-ssv-05-live-hotfix-empty.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        5
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  }
+]

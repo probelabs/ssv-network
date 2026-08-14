@@ -1,0 +1,29 @@
+id: REVIEW-3
+kind: spec_conformance
+reviewer: agent:spec-review-conformance
+reviewed_at: "2026-07-21T19:24:16Z"
+subject: INT-REQ-260709-XF01
+decision: approved
+comment: |-
+    FRETish always-satisfy cluster_operator_fee_consistent models the multi-module fee conservation gate across the clusters→operators interface (caller=clusters, callee=operators).
+
+    CALLER (clusters): SSVClusters.liquidate/withdraw settle fees before balance mutation by (1) OperatorLib.updateClusterOperators which advances each operator ethSnapshot (index/balance via updateSnapshotSt using ethFee×effectiveVUnits/BPS) and returns cumulativeIndex/burnRate, then (2) ClusterLib.updateClusterData → updateBalanceWithEB which burns cluster.balance by (ΔopIndex+ΔnetworkFeeIndex)×vUnits/BPS×ETH_DEDUCTED_DIGITS (floor to 0, never underflow). _applyClusterFeeUpdates mirrors the same dual-side delta math for EB oracle updates. Legacy SSV path uses updateClusterOperatorsSSV + updateBalanceSSV (validatorCount×index deltas).
+
+    CALLEE (operators): OperatorLib.updateSnapshotSt/updateClusterOperators are the shared earnings accrual surface; SSVOperators._withdrawOperatorEarnings re-snapshots then enforces amount ≤ ethSnapshot.balance (or SSV snapshot) before CoreLib transfer — so claimed earnings cannot exceed accrued index balance. Integration witness Deposited = ClusterBalance + OperatorEarnings + NetworkEarnings (clusters.test) proves conservation; Cannot withdraw more than available earnings (operators.test) is the F-row negative.
+
+    Formula is condition-complete for the always-true conservation invariant: no alternate success path skips index settlement before cluster burn or operator claim. Residual dust from BPS floor is intentional and owned elsewhere (SEC-SSV-02 empty-supply staking, not this interface). deployment_init and reentrancy are module-owned, not distinct INT fee-boundary gates (removed from checklist; suppressions retained).
+citations:
+    - contracts/modules/SSVClusters.sol:33@liquidate
+    - contracts/modules/SSVClusters.sol:210@withdraw
+    - contracts/modules/SSVClusters.sol:467@_applyClusterFeeUpdates
+    - contracts/libraries/ClusterLib.sol:22@updateBalanceSSV
+    - contracts/libraries/ClusterLib.sol:158@updateClusterData
+    - contracts/libraries/ClusterLib.sol:309@updateBalanceWithEB
+    - contracts/libraries/OperatorLib.sol:53@updateSnapshotSt
+    - contracts/libraries/OperatorLib.sol:235@updateClusterOperators
+    - contracts/libraries/OperatorLib.sol:398@updateClusterOperatorsSSV
+    - contracts/modules/SSVOperators.sol:239@withdrawOperatorEarnings
+    - contracts/modules/SSVOperators.sol:297@_withdrawOperatorEarnings
+    - contracts/libraries/ProtocolLib.sol:22@currentNetworkFeeIndex
+    - test/integration/SSVNetwork/clusters.test.ts:301
+    - test/integration/SSVNetwork/operators.test.ts:545

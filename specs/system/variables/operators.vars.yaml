@@ -1,0 +1,31 @@
+component: operators
+variables:
+    - name: operator_earnings_conserved
+      type: bool
+      direction: output
+      description: Operator earnings claimed never exceed accrued
+    - name: operator_eth_fee_wei
+      type: int
+      direction: input
+      description: Operator ETH fee per vUnit per block in wei (FeeTooLow/FeeTooHigh gated)
+      range:
+        max: 1.8446744073709552e+19
+        min: 0
+      proof_auxiliary: true
+      proof_auxiliary_reason: Documents FeeTooLow/FeeTooHigh vs min/max operator ETH fee; FRETish output remains operator_earnings_conserved
+    - name: operator_register_remove_bound
+      type: bool
+      direction: output
+      description: True when register/remove operator updates operator registry ownership and counts correctly
+    - name: operator_fee_lifecycle_valid
+      type: bool
+      direction: output
+      description: True when fee declare/execute/cancel/reduce follow protocol timing and bound rules
+    - name: operator_earnings_withdraw_conserved
+      type: bool
+      direction: output
+      description: True when operator withdraw earnings never exceeds accrued ETH/SSV after fee settlement
+
+independence:
+    declared: true
+    reason: "Bool FRETish atoms on operators SYS-REQs are intentionally independent output predicates (separate product surfaces); pairwise Lustre-style consistency does not apply across disjoint single-atom guarantees."

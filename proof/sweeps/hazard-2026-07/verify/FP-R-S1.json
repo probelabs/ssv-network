@@ -1,0 +1,23 @@
+{
+  "candidate": "FP-R",
+  "skeptic": "S1",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.99,
+  "evidence": [
+    "contracts/interfaces/external/ISSVWhitelistingContract.sol:14 — `function isWhitelisted(address account, uint256 operatorId) external view returns (bool)` is explicitly `view`",
+    "contracts/libraries/OperatorLib.sol:205-208 — sole mutating-path call site: `ISSVWhitelistingContract(whitelistedAddress).isWhitelisted(msg.sender, operatorId)` typed through that interface (high-level external view call)",
+    "Solidity 0.8.x codegen: external calls to functions declared `view`/`pure` emit EVM opcode STATICCALL (0xfa), not CALL — compiler does not emit a state-mutating CALL for this site",
+    "EIP-214 STATICCALL: sets STATIC flag for the child frame; any state-changing opcode (SSTORE, LOG*, CREATE*, SELFDESTRUCT) or CALL with nonzero value reverts; STATIC flag is inherited by nested calls, so a nested `ssvNetwork.removeOperator` / `withdrawOperatorEarnings` that SSTOREs also reverts",
+    "contracts/modules/SSVOperators.sol:72 removeOperator is nonReentrant and immediately SSTOREs reentrancy status via SSVReentrancyGuardLib._nonReentrantBefore (status=ENTERED) — forbidden under STATIC",
+    "contracts/modules/SSVOperators.sol:87-100 removeOperator also SSTOREs operator reset, deletes vUnits/fee requests/whitelist, then CoreLib.transferBalance (CALL with value) — all forbidden under STATIC even without the guard",
+    "contracts/modules/SSVOperators.sol:242-256 withdrawOperatorEarnings / withdrawAll* likewise nonReentrant + balance zeroing + ETH transfer — same STATIC death",
+    "contracts/modules/SSVValidators.sol:26-38 registerValidator is intentionally not nonReentrant (true premise of the claim) — irrelevant: the whitelist callback cannot open a state-mutating reentry window because STATICCALL sandboxes the entire subtree",
+    "contracts/modules/SSVViews.sol:187,216 and ERC165Checker.supportsInterface also use view/staticcall for whitelist probing — consistent static surface",
+    "proof/sweeps/hazard-2026-07/raw/whitelist-A.json:72 dead_paths: explicitly rules out 'Malicious isWhitelisted state-mutating reentrancy' for the same STATICCALL reason",
+    "docs/audit/agent-clusters-operators.md:46 — prior audit: 'Whitelist isWhitelisted as reentrancy vector | Interface is view → Solidity uses staticcall; cannot mutate state'",
+    "docs/audit/role-security.md:21,31 — same conclusion; 'BadOperator whitelist reentry cannot withdraw'"
+  ],
+  "refutation_or_confirm": "The CRITICAL double-pay story requires that inside `isWhitelisted` the whitelist contract (also operator.owner) successfully calls `removeOperator` or `withdrawOperatorEarnings`, pays out ethSnapshot.balance, returns true, then outer registration writebacks a stale memory Operator and re-credits the balance. That is impossible under the actual call opcode. OperatorLib invokes the interface-declared `view` function, so the EVM uses STATICCALL. Under EIP-214, any attempt to SSTORE (reentrancy lock, snapshot zero, _resetOperatorState, delete mappings) or transfer ETH with value reverts the static frame; the high-level Solidity call then reverts or is treated as failure and registration aborts with CallerNotWhitelistedWithData / bubbled revert — it never continues past the callback with a successful nested payout. Absence of nonReentrant on registerValidator does not create a reentrancy window on this edge: STATICCALL, not the diamond reentrancy mutex, is the hard fence. Claim is a false positive of mistaking an unguarded outer function + memory-copy pattern for an exploitable CALL callback.",
+  "realistic_reachability": "Attacker can deploy a contract that is both operator.owner and ISSVWhitelistingContract, set it via setOperatorsWhitelistingContract, and have a registrant hit the isWhitelisted branch. Any state-mutating reentry attempt inside that callback reverts under STATICCALL; registration either fails or (if isWhitelisted is pure/read-only and returns true) completes with normal single-pay accounting only. No double-pay of operator ETH earnings is reachable on-chain with solc 0.8.24 + this interface."
+}

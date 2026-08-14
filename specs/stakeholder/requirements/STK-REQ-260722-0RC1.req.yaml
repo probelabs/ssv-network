@@ -1,0 +1,497 @@
+id: STK-REQ-260722-0RC1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: ""
+description: Authorized oracles shall propose and commit effective-balance Merkle roots only under protocol quorum and strictly increasing block numbers so unprivileged parties cannot forge cluster EB state.
+formalization_strategy: informal
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+component: SSVClusters
+rationale: EB accounting depends on oracle-committed roots; unprivileged parties must not forge cluster EB updates.
+tags:
+    - oracle
+    - effective-balance
+    - merkle
+    - quorum
+variables: []
+traces:
+    verified_by:
+        - test/unit/SSVClusters/operatorFeeEBInteraction.test.ts
+        - test/unit/SSVDAO/accessControl.test.ts
+        - test/unit/SSVStaking/reentrancy.test.ts
+    documented_by:
+        - docs/SPEC.md
+        - docs/audit/onboard-corpus-plan.md
+        - docs/audit/role-spec-review.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:24.651648278Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:cf9a9aa3111951677ad9e4ef910fcef51ba4d904cb78f6acc65bfd7ab20792f7
+verification:
+    assurance_level: B
+    formalization_status: none
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:fc4240ac1143ee04f73b910233db9e4870d88b404a3eabf311e324b195987eea
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:25:04Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:04Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - access_denied
+    - accounting_input_verified
+    - boundary
+    - error_handling
+    - malformed_input
+    - nominal
+    - operation_outcome_recorded_faithfully
+    - oracle_bound_manipulation_reviewed
+    - overflow_safety
+    - state_transition_preconditions_reviewed
+obligation_suppressions:
+    - id: accounting_delta_safe
+      reason: Root commit does not adjust cluster balances; balance-delta safety is on updateClusterBalance children.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:47Z"
+      framework_refs:
+        - CWE CWE-191,CWE-682
+    - id: accumulation_bounded
+      reason: Oracle weight accumulation is per-commitment-key and cleared on finalize; not uncapped mint accumulation.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:47Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-400
+    - id: action_sized_from_manipulation_resistant_state
+      reason: Root commit does not size user actions from instantaneous pool measures; it freezes cSSV supply for vote weight only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:49Z"
+      framework_refs:
+        - CWE CWE-682,CWE-841
+    - id: assembly_audited
+      reason: No assembly in oracle commit control flow owned by this STK; diamond load patterns owned elsewhere.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:46Z"
+      framework_refs:
+        - CWE CWE-682,CWE-704
+    - id: auth_required
+      reason: HTTP auth posture class does not apply; authority is msg.sender oracleId/onlyOwner not HTTP tokens.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:52Z"
+      framework_refs:
+        - OWASP-ASVS-v4 V4.1.1
+    - id: block_dependence_audited
+      reason: block.number used only for future-block rejection and mono blockNum; not as randomness or unfair lottery seed.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:50Z"
+      framework_refs:
+        - CWE CWE-829,CWE-330
+    - id: bridge_migration_supply_conserved
+      reason: No cross-chain bridge mint/burn on this DAO/oracle surface; supply conservation is not a bridge concern here.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:54Z"
+      framework_refs:
+        - CWE CWE-682,CWE-840
+    - id: callback_sandboxed
+      reason: No caller-supplied callback address on commitRoot; no external callback intermediate-state exposure.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:44Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: cert_validation_strict
+      reason: No TLS client in Solidity modules; no certificate chain validation path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:52Z"
+      framework_refs:
+        - CWE CWE-295,CWE-297
+        - NIST-800-53 SC-23,SC-17
+        - OWASP-ASVS-v4 V9.1.1,V9.2.1
+    - id: cross_chain_oracle_freshness_reviewed
+      reason: EB roots are same-chain block-monotonic commits, not cross-chain rate-cache oracles with foreign finality.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:49Z"
+      framework_refs:
+        - CWE CWE-345,CWE-367
+    - id: cross_contract_token_compatibility_reviewed
+      reason: No fee-on-transfer token settlement on root commit; cSSV totalSupply read only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:47Z"
+      framework_refs:
+        - CWE CWE-696,CWE-682
+    - id: csrf_protection
+      reason: No browser session cookie surface; transactions are signed Ethereum messages not web CSRF targets.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:51Z"
+      framework_refs:
+        - CWE CWE-352
+        - OWASP-ASVS-v4 V4.1.1
+    - id: delegatecall_only_enforced
+      reason: Module routing delegatecall is proxy infrastructure, not an obligation unique to oracle root STK acceptance.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:48Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: deployment_init_sanity_complete
+      reason: STK acceptance is runtime oracle quorum behavior, not proxy initialize/reinitializer deployment wiring.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:46Z"
+      framework_refs:
+        - CWE CWE-665,CWE-696
+    - id: erc20_value_conserved
+      reason: No ERC20 transfer on propose/commit root path; cSSV totalSupply is read-only for weight freeze.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:44Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: eth_value_handled
+      reason: Oracle root commit does not transfer or receive ETH; no payable value accounting on this STK surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:44Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: extension_hook_selector_valid
+      reason: No Uniswap-style extension hooks on SSVDAO/SSVClusters; selector-sentinel pattern absent.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:53Z"
+    - id: external_call_timeout_bounded
+      reason: EVM calls have no connect/read timeout knobs; timeout class is for off-chain HTTP/IPC clients.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:55Z"
+      framework_refs:
+        - CWE CWE-1088,CWE-400
+        - NIST-800-53 SC-5
+        - OWASP-ASVS-v4 V11.1.4
+    - id: fixed_point_rounding_reviewed
+      reason: No fixed-point fee dust math on root commit; weight is equal cSSV split integer division only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:48Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: flash_loan_callback_atomic
+      reason: No flash-loan callback receiver on commitRoot/governance paths; not an atomic flash-loan settlement surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:53Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: invariant_preservation
+      reason: STK acceptance criteria are behavioral scenarios; runtime lemma-style invariant_preservation is owned at SYS children.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:51Z"
+    - id: loop_external_call_guarded
+      reason: commitRoot and governance setters do not loop external asset transfers; no multi-asset recovery stall pattern.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:55Z"
+      framework_refs:
+        - CWE CWE-400,CWE-754
+    - id: low_level_call_checked
+      reason: commitRoot does not perform low-level call/value transfer; no unchecked call success path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:45Z"
+      framework_refs:
+        - CWE CWE-252,CWE-754
+    - id: mobile_secret_store_access_control
+      reason: No mobile keychain/keystore; this is on-chain Solidity authority not mobile secret storage.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:56Z"
+      framework_refs:
+        - CWE CWE-922,CWE-287
+        - NIST-800-53 IA-5,SC-28
+        - OWASP-ASVS-v4 V2.2.2,V6.4.1
+    - id: oracle_source_trustworthy
+      reason: EB merkle is protocol-oracle quorum product not a manipulable spot price feed cached into accounting; bound manipulation owned via oracle_bound_manipulation_reviewed.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:48Z"
+      framework_refs:
+        - CWE CWE-345,CWE-346
+    - id: path_traversal_prevented
+      reason: No filesystem path resolution on SSV on-chain oracle/governance surface; EVM storage keys only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:51Z"
+      framework_refs:
+        - CWE CWE-22,CWE-23,CWE-36,CWE-59
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V12.3.1,V12.3.2
+    - id: pause_lifecycle_safe
+      reason: SSVDAO oracle/fee surface has no global pause/unpause switch in this requirement scope.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:55Z"
+      framework_refs:
+        - CWE CWE-284,CWE-682
+    - id: permit_nonce_domain_checked
+      reason: No EIP-712/permit signatures on commitRoot or DAO parameter setters; merkle leaves are not permits.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:54Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: random_source_csprng
+      reason: No randomness or lottery draws in oracle root commit or governance parameter updates.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:56Z"
+      framework_refs:
+        - CWE CWE-330,CWE-338
+        - FIPS-140-3 §7.10 RNG
+        - NIST-800-53 SC-12
+        - OWASP-ASVS-v4 V6.3.1,V6.3.2
+    - id: reentrancy_protected
+      reason: commitRoot has no external token/ETH transfer to untrusted receivers; only storage and events, no reentrancy asset path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:44Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: role_transition_complete
+      reason: Oracle membership transitions are owned by governance replaceOracle child, not this root-commit STK acceptance criterion.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:50Z"
+      framework_refs:
+        - CWE CWE-269,CWE-285
+    - id: sanctions_list_coverage_complete
+      reason: SSV Network contracts do not integrate OFAC/sanctions oracle; no Chainalysis-style screening on this surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:52Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: semi_trusted_bound_enforced
+      reason: Oracles are fully trusted once registered under quorum; semi-trusted curator caps are out of scope for root commit.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:45Z"
+    - id: signature_replay_domain_reviewed
+      reason: No off-chain signed operator messages on this surface; domain separators are cluster/merkle IDs only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:55Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: solc_version_pinned
+      reason: Floating pragma on interfaces is build-pinned via hardhat multi-compiler 0.8.24; not an interface-text gap.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:53Z"
+      framework_refs:
+        - CWE CWE-1104
+    - id: storage_pointer_initialized
+      reason: No uninitialized storage pointer pattern in STK-level oracle acceptance; module storage refs are load()-based.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:50Z"
+      framework_refs:
+        - CWE CWE-665,CWE-824
+    - id: swap_slippage_bounds_reviewed
+      reason: No AMM swap or minOut on oracle root path; not a swap slippage surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:49Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: timelock_delay_matches_config
+      reason: Oracle commit and fee updates have no schedule/execute timelock delay configuration to mismatch.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:54Z"
+    - id: uninitialized_oracle_state_reviewed
+      reason: First root commit is gated by oracle membership and nonzero cSSV supply; empty root reads are enforced at updateClusterBalance RootNotFound.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:48Z"
+      framework_refs:
+        - CWE CWE-665
+    - id: unsafe_narrow_cast_reviewed
+      reason: No intentional packing cast of root/block into unsafe widths on this STK; blockNum is uint64 with mono checks.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:46Z"
+      framework_refs:
+        - CWE CWE-681,CWE-197
+    - id: xss_prevention
+      reason: No HTML/JS rendering in smart contracts; no XSS injection surface on oracle or DAO modules.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:51Z"
+      framework_refs:
+        - CWE CWE-79
+        - OWASP-ASVS-v4 V5.3.3
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Non-oracle caller proposes or commits EB roots and rewrites protocol-wide effective-balance denominators used for all cluster fee burns.
+      severity: critical
+    - class: access_denied
+      worst_case: Unauthorized commitRoot or oracle-set mutation succeeds instead of reverting, allowing unprivileged parties to drive EB consensus.
+      severity: high
+    - class: accounting_input_verified
+      worst_case: Caller-supplied merkleRoot/blockNum becomes committed fee accounting basis without oracle membership and weighted quorum verification.
+      severity: high
+    - class: boundary
+      worst_case: Non-monotonic or future blockNum, zero quorum edge, or max oracle-slot bounds are mishandled so roots stick or never finalize.
+      severity: high
+    - class: error_handling
+      worst_case: Expected reverts (NotOracle, StaleBlockNumber, AlreadyVoted, ZeroCSSVSupply) are swallowed or map to wrong error codes, masking unauthorized attempts.
+      severity: medium
+    - class: malformed_input
+      worst_case: Invalid block numbers, duplicate votes, or malformed commitment keys are accepted and advance latestCommittedBlock or double-count oracle weight.
+      severity: high
+    - class: nominal
+      worst_case: Happy-path quorum commit with valid oracles fails to record committed root, blocking legitimate cluster EB updates.
+      severity: low
+    - class: operation_outcome_recorded_faithfully
+      worst_case: RootCommitted or WeightedRootProposed events emit wrong root, block, weight, or threshold so oracle clients and monitors act on false EB consensus.
+      severity: high
+    - class: oracle_bound_manipulation_reviewed
+      worst_case: Manipulated or zero-scaled EB Merkle roots commit under quorum failure, understating vUnits so clusters underpay fees or avoid liquidation while operators earn less.
+      severity: critical
+    - class: overflow_safety
+      worst_case: Weight accumulation or threshold (totalStaked * quorumBps) overflows or truncates so quorum is under- or over-satisfied.
+      severity: medium
+    - class: state_transition_preconditions_reviewed
+      worst_case: Duplicate vote, re-commit of stale block, or commit without quorum threshold incorrectly mutates ebRoots or latestCommittedBlock.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:53:13Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - accounting_input_verified
+            - operation_outcome_recorded_faithfully
+            - oracle_bound_manipulation_reviewed
+            - state_transition_preconditions_reviewed
+          suppressed:
+            - accounting_delta_safe
+            - accumulation_bounded
+            - action_sized_from_manipulation_resistant_state
+            - assembly_audited
+            - auth_required
+            - block_dependence_audited
+            - bridge_migration_supply_conserved
+            - callback_sandboxed
+            - cert_validation_strict
+            - cross_chain_oracle_freshness_reviewed
+            - cross_contract_token_compatibility_reviewed
+            - csrf_protection
+            - delegatecall_only_enforced
+            - deployment_init_sanity_complete
+            - erc20_value_conserved
+            - eth_value_handled
+            - extension_hook_selector_valid
+            - external_call_timeout_bounded
+            - fixed_point_rounding_reviewed
+            - flash_loan_callback_atomic
+            - loop_external_call_guarded
+            - low_level_call_checked
+            - mobile_secret_store_access_control
+            - oracle_source_trustworthy
+            - path_traversal_prevented
+            - pause_lifecycle_safe
+            - permit_nonce_domain_checked
+            - random_source_csprng
+            - reentrancy_protected
+            - role_transition_complete
+            - sanctions_list_coverage_complete
+            - semi_trusted_bound_enforced
+            - signature_replay_domain_reviewed
+            - solc_version_pinned
+            - storage_pointer_initialized
+            - swap_slippage_bounds_reviewed
+            - timelock_delay_matches_config
+            - uninitialized_oracle_state_reviewed
+            - unsafe_narrow_cast_reviewed
+            - xss_prevention
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - access_denied
+            - boundary
+            - error_handling
+            - malformed_input
+            - nominal
+          not_applicable:
+            - edge_case
+            - concurrent
+            - empty_input
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - atomicity
+            - totality
+            - monotonicity
+            - idempotency
+            - commutativity
+          suppressed:
+            - invariant_preservation
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - pointer_arithmetic_bounded
+            - manual_memory_ownership_clear
+            - format_string_constant
+            - no_filesystem_in_trust_boundary
+            - nil_safety
+            - encoding_safety
+stakeholder:
+    persona: Authorized EB oracle participant
+    story: As an oracle, I need to propose and commit effective-balance Merkle roots under quorum so cluster EB can update, while unprivileged parties cannot forge EB state.
+    acceptance_criteria:
+        - id: AC-001
+          text: Registered oracles can propose weighted roots and, once quorum is reached, commit a root with a strictly increasing block number.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-260722-RBT1
+        - id: AC-002
+          text: Non-oracle callers cannot commit roots or update cluster effective balances as if they were oracles; unauthorized commit/propose reverts.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-260722-RBT1
+            - SYS-REQ-260722-EBX1
+        - id: AC-003
+          text: Cluster balance updates using Merkle proofs against the committed root succeed only for valid proofs and EB within protocol min/max per validator; invalid proofs or out-of-range EB revert.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-260722-EBX1
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:25:29Z"
+          from: draft
+          to: review
+          reason: 'Stakeholder skeleton complete: persona, story, and acceptance criteria authored for onboard breadth; ready for review.'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

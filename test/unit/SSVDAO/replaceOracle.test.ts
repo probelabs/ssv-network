@@ -24,6 +24,9 @@ describe("SSVDAO function `replaceOracle()`", async () => {
 
   const deployDAOFixture = async () => defaultDAOFixture(connection);
 
+  // SYS-REQ-260709-DA01:role_transition_complete:nominal
+  // SYS-REQ-260709-DA01:role_transition_complete:review
+  // Review record: proof/reviews/REVIEW-12.yaml (oracle replace grants reverse map + clears old id)
   it("Replaces an oracle and emits OracleReplaced event", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -49,6 +52,7 @@ describe("SSVDAO function `replaceOracle()`", async () => {
     expect(storedOracle).to.equal(newOracle.address);
   });
 
+  // SYS-REQ-260709-DA01:role_transition_complete:nominal
   it("Updates reverse mapping (oracleIdOf) correctly", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -63,6 +67,7 @@ describe("SSVDAO function `replaceOracle()`", async () => {
     expect(newOracleId).to.equal(1);
   });
 
+  // SYS-REQ-260709-DA01:role_transition_complete:negative
   it("Is reverted with 'InvalidOracleId' when oracle ID is zero", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -70,6 +75,7 @@ describe("SSVDAO function `replaceOracle()`", async () => {
       .to.be.revertedWithCustomError(dao, Errors.INVALID_ORACLE_ID);
   });
 
+  // SYS-REQ-260709-DA01:role_transition_complete:negative
   it("Is reverted with 'ZeroAddress' when new oracle address is zero", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -77,6 +83,7 @@ describe("SSVDAO function `replaceOracle()`", async () => {
       .to.be.revertedWithCustomError(dao, Errors.ZERO_ADDRESS);
   });
 
+  // SYS-REQ-260709-DA01:role_transition_complete:negative
   it("Is reverted with 'OracleAlreadyAssigned' when new oracle is already assigned to another ID", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 

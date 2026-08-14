@@ -1,0 +1,30 @@
+id: V-SSV-EB-MERKLE-MALFORMED
+title: updateClusterBalance malformed merkle proofs and EB bounds
+description: Hunt invalid Merkle proofs, wrong leaf encoding, and EB min/max (32..2048 ETH/validator) on updateClusterBalance.
+priority: P0
+status: closed-null
+threat_model:
+    - U
+related_roles:
+    - hazard-analysis
+    - security
+axes:
+    - merkle
+    - effective-balance
+    - proof
+related_obligation_classes:
+    - malformed_input
+    - boundary
+    - accounting_input_verified
+    - oracle_bound_manipulation_reviewed
+stacks:
+    - solidity
+    - evm
+program_kinds:
+    - periphery
+close_note: 'Code-reviewed SSVClusters.updateClusterBalance: OZ MerkleProof.verify with double-hash leaf keccak(abi.encode(clusterId,effectiveBalance)); RootNotFound if ebRoots[blockNum]==0; MustUseLatestRoot; StaleUpdate; UpdateTooFrequent; EBExceedsMaximum/EBBelowMinimum vs validatorCount*2048/32 ETH units; nonReentrant on public entry. InvalidProof reverts on bad proofs. No unprivileged EB forge without valid committed root.'
+campaign_log:
+    - at: "2026-07-22T06:54:24Z"
+      status: closed-null
+      note: 'Code-reviewed SSVClusters.updateClusterBalance: OZ MerkleProof.verify with double-hash leaf keccak(abi.encode(clusterId,effectiveBalance)); RootNotFound if ebRoots[blockNum]==0; MustUseLatestRoot; StaleUpdate; UpdateTooFrequent; EBExceedsMaximum/EBBelowMinimum vs validatorCount*2048/32 ETH units; nonReentrant on public entry. InvalidProof reverts on bad proofs. No unprivileged EB forge without valid committed root.'
+      actor: agent

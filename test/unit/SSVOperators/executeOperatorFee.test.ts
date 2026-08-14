@@ -24,6 +24,8 @@ describe("SSVOperators function `executeOperatorFee()`", async () => {
   const deployOperatorsFixture = async () => defaultOperatorsFixture(connection);
   const deployOperatorsWithDelay = async () => defaultOperatorsFixture(connection);
 
+  // SYS-REQ-260709-0PS1:block_dependence_audited:nominal
+  // SYS-REQ-260709-DA01:deadline_arithmetic_faithful:nominal
   it("Executes declared fee and emits event", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsFixture);
 
@@ -60,6 +62,7 @@ describe("SSVOperators function `executeOperatorFee()`", async () => {
     );
   });
 
+  // SYS-REQ-260709-DA01:deadline_arithmetic_faithful:nominal
   it("Is reverted with 'ApprovalNotWithinTimeframe' when executing too early or too late", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsWithDelay);
 
@@ -116,6 +119,8 @@ describe("SSVOperators function `executeOperatorFee()`", async () => {
       .to.be.revertedWithCustomError(operators, Errors.CALLER_NOT_OWNER);
   });
 
+  // SYS-REQ-260709-0PS1:semi_trusted_bound_enforced:nominal
+  // SYS-REQ-260709-0PS1:parameter_boundary_safe:negative
   it("Is reverted with 'FeeTooHigh' if DAO lowers max fee below declared amount before execution", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsFixture);
     const initialFee = Number(MINIMAL_OPERATOR_ETH_FEE);

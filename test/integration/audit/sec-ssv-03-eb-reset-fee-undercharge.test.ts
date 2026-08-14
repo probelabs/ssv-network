@@ -7,11 +7,19 @@
  * Uses production updateClusterBalance (not mock-only vUnits) so operator
  * deviation accounting stays consistent on remove.
  */
+// Reproduces: SEC-SSV-03
+// SYS-REQ-260709-C7S1:sticky_state_cleared_on_empty_transition:negative
+// SYS-REQ-260709-VA01:sticky_state_cleared_on_empty_transition:negative
+// SYS-REQ-260709-C7S1:protocol_accounting_invariants_preserved:negative
+// SYS-REQ-260709-VA01:protocol_accounting_invariants_preserved:negative
 import { expect } from "chai";
 import type { NetworkConnection } from "hardhat/types/network";
 import type { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/types";
 import { ethers } from "ethers";
-import { ssvClustersHarnessFixture } from "../../setup/fixtures.ts";
+import {
+  ssvClustersHarnessFixture,
+  ssvNetworkFullFixture,
+} from "../../setup/fixtures.ts";
 import type { NetworkHelpersType } from "../../common/types.ts";
 import {
   setupTestContext,
@@ -20,11 +28,20 @@ import {
   createCluster,
   makePublicKey,
   parseClusterFromEvent,
+  whitelistAddresses,
+  setupOracles,
+  commitEBRoot,
+  mineBlocks,
+  getBlockNumber,
+  makeOperatorKey,
 } from "../../common/helpers.ts";
 import {
   DEFAULT_SHARES,
   BPS_DENOMINATOR,
   ETH_DEDUCTED_DIGITS,
+  DEFAULT_ETH_REGISTER_VALUE,
+  EMPTY_CLUSTER,
+  MINIMAL_OPERATOR_ETH_FEE,
 } from "../../common/constants.ts";
 import { Events } from "../../common/events.ts";
 
@@ -42,12 +59,23 @@ describe("SEC-SSV-03: empty-cluster EB reset fee undercharge", async () => {
   let connection: NetworkConnection<"generic">;
   let networkHelpers: NetworkHelpersType;
   let clusterOwner: HardhatEthersSigner;
+  let operatorOwner: HardhatEthersSigner;
+  let oracle1: HardhatEthersSigner;
+  let oracle2: HardhatEthersSigner;
+  let oracle3: HardhatEthersSigner;
+  let oracle4: HardhatEthersSigner;
+  let staker: HardhatEthersSigner;
 
   before(async function () {
-    ({ connection, networkHelpers, signers: [clusterOwner] } = await setupTestContext());
+    ({
+      connection,
+      networkHelpers,
+      signers: [clusterOwner, operatorOwner, oracle1, oracle2, oracle3, oracle4, staker],
+    } = await setupTestContext());
   });
 
   const deploy = async () => ssvClustersHarnessFixture(connection, 4, OPERATOR_FEE);
+  const deployFull = async () => ssvNetworkFullFixture(connection);
 
   /** Push explicit EB via production updateClusterBalance (empty proof + mock root). */
   async function setExplicitEB(
@@ -393,5 +421,137 @@ describe("SEC-SSV-03: empty-cluster EB reset fee undercharge", async () => {
     // burnRate unused except documenting coupling; silence lint
     expect(burnRate).to.be.gt(0n);
     expect(cluster.validatorCount).to.equal(1n);
+  });
+
+  /**
+   * PRODUCTION E2E (no clusters harness mocks for EB root):
+   * Full SSVNetwork proxy + real oracle commitRoot quorum + production
+   * updateClusterBalance → empty remove → re-register → undercharge vs preserved-EB
+   * counterfactual on a second cluster.
+   *
+   * Mirrors SEC-SSV-05 "PRODUCTION E2E" quality bar for Medium ship set.
+   */
+  it("SEC-SSV-03 PRODUCTION E2E: full network + real oracle root + empty/re-reg undercharge", async function () {
+    this.timeout(180_000);
+
+    const { network, views, ssvToken } = await networkHelpers.loadFixture(deployFull);
+
+    await setupOracles(network, ssvToken, staker, [oracle1, oracle2, oracle3, oracle4]);
+
+    // Large deposit so multi-block high-EB burn does not liquidate mid-test
+    const deposit = ethers.parseEther("200");
+
+    async function registerOneValidator(
+      owner: HardhatEthersSigner,
+      opIds: number[],
+      pkSeed: number,
+      clusterState = EMPTY_CLUSTER,
+    ) {
+      const tx = await network.connect(owner).registerValidator(
+        makePublicKey(pkSeed),
+        opIds,
+        DEFAULT_SHARES,
+        clusterState,
+        { value: deposit },
+      );
+      return parseClusterFromEvent(network, await tx.wait(), Events.VALIDATOR_ADDED);
+    }
+
+    async function pushEb(
+      owner: HardhatEthersSigner,
+      opIds: number[],
+      cluster: any,
+      effectiveBalance: number,
+    ) {
+      const clusterId = computeClusterId(owner.address, opIds);
+      const root = computeEBRoot(clusterId, effectiveBalance);
+      await mineBlocks(connection.ethers.provider, 1);
+      const rootBlockNum = await getBlockNumber(connection.ethers.provider);
+      await commitEBRoot(network, root, rootBlockNum, [oracle1, oracle2, oracle3]);
+      const tx = await network.connect(owner).updateClusterBalance(
+        rootBlockNum,
+        owner.address,
+        opIds,
+        cluster,
+        effectiveBalance,
+        [],
+      );
+      return parseClusterFromEvent(network, await tx.wait(), Events.CLUSTER_BALANCE_UPDATED);
+    }
+
+    // Shared operator set with high-seed keys (avoid collision with fixture defaults)
+    const ops: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const opKey = makeOperatorKey(5000 + i);
+      const id = await network
+        .connect(operatorOwner)
+        .registerOperator.staticCall(opKey, MINIMAL_OPERATOR_ETH_FEE, false);
+      await network.connect(operatorOwner).registerOperator(opKey, MINIMAL_OPERATOR_ETH_FEE, false);
+      ops.push(Number(id));
+    }
+    // Two cluster owners on same ops (whitelist both)
+    await whitelistAddresses(network, operatorOwner, ops, [
+      clusterOwner.address,
+      staker.address, // second owner for path B
+    ]);
+
+    // --- Path A (clusterOwner): preserved high EB (128 ETH for 1 val = 4× baseline) ---
+    let clusterA = await registerOneValidator(clusterOwner, ops, 8101);
+    clusterA = await pushEb(clusterOwner, ops, clusterA, 128);
+    expect(await views.getEffectiveBalance(clusterOwner.address, ops, clusterA)).to.equal(128);
+
+    const balA0 = BigInt(clusterA.balance);
+    await mineBlocks(connection.ethers.provider, 40);
+    const settleA = await network.connect(clusterOwner).registerValidator(
+      makePublicKey(8102),
+      ops,
+      DEFAULT_SHARES,
+      clusterA,
+      { value: 0n },
+    );
+    clusterA = parseClusterFromEvent(network, await settleA.wait(), Events.VALIDATOR_ADDED);
+    const feeHigh = balA0 - BigInt(clusterA.balance);
+    expect(feeHigh).to.be.gt(0n);
+
+    // --- Path B (staker): high EB → empty → re-register (implicit) ---
+    let clusterB = await registerOneValidator(staker, ops, 8201);
+    clusterB = await pushEb(staker, ops, clusterB, 128);
+    expect(await views.getEffectiveBalance(staker.address, ops, clusterB)).to.equal(128);
+
+    const emptyTx = await network
+      .connect(staker)
+      .bulkRemoveValidator([makePublicKey(8201)], ops, clusterB);
+    clusterB = parseClusterFromEvent(network, await emptyTx.wait(), Events.VALIDATOR_REMOVED);
+    expect(clusterB.validatorCount).to.equal(0n);
+    expect(await views.getEffectiveBalance(staker.address, ops, clusterB)).to.equal(0);
+
+    const reTx = await network.connect(staker).registerValidator(
+      makePublicKey(8202),
+      ops,
+      DEFAULT_SHARES,
+      clusterB,
+      { value: deposit },
+    );
+    clusterB = parseClusterFromEvent(network, await reTx.wait(), Events.VALIDATOR_ADDED);
+    expect(clusterB.validatorCount).to.equal(1n);
+    expect(await views.getEffectiveBalance(staker.address, ops, clusterB)).to.equal(32);
+
+    const balB0 = BigInt(clusterB.balance);
+    await mineBlocks(connection.ethers.provider, 40);
+    const settleB = await network.connect(staker).registerValidator(
+      makePublicKey(8203),
+      ops,
+      DEFAULT_SHARES,
+      clusterB,
+      { value: 0n },
+    );
+    clusterB = parseClusterFromEvent(network, await settleB.wait(), Events.VALIDATOR_ADDED);
+    const feeLow = balB0 - BigInt(clusterB.balance);
+    expect(feeLow).to.be.gt(0n);
+
+    // Undercharge: high-EB burn >> post-reset burn (~4× at 128 vs 32)
+    expect(feeHigh).to.be.gt(feeLow);
+    const ratioX100 = (feeHigh * 100n) / feeLow;
+    expect(ratioX100).to.be.gte(300n, `production E2E undercharge ratio*100=${ratioX100}`);
   });
 });

@@ -1,0 +1,139 @@
+{
+  "oracles": [
+    {
+      "id": 1,
+      "address": "oracle-1",
+      "weightBps": 2500
+    },
+    {
+      "id": 2,
+      "address": "oracle-2",
+      "weightBps": 2500
+    },
+    {
+      "id": 3,
+      "address": "oracle-3",
+      "weightBps": 2500
+    },
+    {
+      "id": 4,
+      "address": "oracle-4",
+      "weightBps": 2500
+    }
+  ],
+  "coalitionCount": 15,
+  "boundaryBelow": {
+    "id": "coalition-mask-3",
+    "oracles": [
+      {
+        "id": 1,
+        "address": "oracle-1",
+        "weightBps": 2500
+      },
+      {
+        "id": 2,
+        "address": "oracle-2",
+        "weightBps": 2500
+      },
+      {
+        "id": 3,
+        "address": "oracle-3",
+        "weightBps": 2500
+      },
+      {
+        "id": 4,
+        "address": "oracle-4",
+        "weightBps": 2500
+      }
+    ],
+    "quorumBps": 7500,
+    "voters": [
+      1,
+      2
+    ],
+    "totalWeight": 5000,
+    "reachesQuorum": false,
+    "hypothesis": "Voters 1,2 weight 5000 < quorum 7500 → propose only, no RootCommitted"
+  },
+  "boundaryAtOrAbove": {
+    "id": "coalition-mask-7",
+    "oracles": [
+      {
+        "id": 1,
+        "address": "oracle-1",
+        "weightBps": 2500
+      },
+      {
+        "id": 2,
+        "address": "oracle-2",
+        "weightBps": 2500
+      },
+      {
+        "id": 3,
+        "address": "oracle-3",
+        "weightBps": 2500
+      },
+      {
+        "id": 4,
+        "address": "oracle-4",
+        "weightBps": 2500
+      }
+    ],
+    "quorumBps": 7500,
+    "voters": [
+      1,
+      2,
+      3
+    ],
+    "totalWeight": 7500,
+    "reachesQuorum": true,
+    "hypothesis": "Voters 1,2,3 weight 7500 ≥ quorum 7500 → root should commit"
+  },
+  "adversaryPlans": [
+    {
+      "id": "ORC-BELOW-QUORUM",
+      "steps": [
+        "stake cSSV so oracles have weight",
+        "2-of-4 commitRoot same (block, root) — below 75%",
+        "assert WeightedRootProposed only; latestCommittedBlock unchanged"
+      ],
+      "hypothesis": "Under-quorum must not advance EB root."
+    },
+    {
+      "id": "ORC-MONO-BLOCK",
+      "steps": [
+        "commit root at block B with quorum",
+        "attempt commit at block B or B-1",
+        "assert revert / no advance"
+      ],
+      "hypothesis": "blockNum must be strictly increasing."
+    },
+    {
+      "id": "ORC-REVOTE-DIFF-ROOT",
+      "steps": [
+        "partial votes for root R1 at block B",
+        "same oracles vote R2 at block B (different commitmentKey)",
+        "complete quorum on R2"
+      ],
+      "hypothesis": "Different root same blockNum is a different key — allowed by design; ensure no double-count bugs."
+    },
+    {
+      "id": "ORC-EB-OUT-OF-RANGE",
+      "steps": [
+        "commit root with leaf EB=31 or EB=2049",
+        "updateClusterBalance with valid merkle for that leaf",
+        "assert reject"
+      ],
+      "hypothesis": "EB bounds 32..2048 enforced at consumption, not only off-chain."
+    },
+    {
+      "id": "ORC-STALE-ROOT-LIQ",
+      "steps": [
+        "set high EB, accrue",
+        "do NOT update root when EB drops",
+        "liquidate using stale low burn perception"
+      ],
+      "hypothesis": "SEC-SSV-04: liquidate does not require latest root."
+    }
+  ]
+}

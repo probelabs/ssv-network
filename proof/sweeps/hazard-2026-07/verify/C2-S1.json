@@ -1,0 +1,20 @@
+{
+  "candidate": "C2",
+  "skeptic": "S1",
+  "classification": "intended_design",
+  "severity": null,
+  "confidence": 0.95,
+  "evidence": [
+    "contracts/libraries/OperatorLib.sol:125-136 ensureETHDefaults: if ethSnapshot.block==0, stamps ethSnapshot.block; only if ethFee==0 && SSV fee!=0 sets ethFee=pack(DEFAULT_OPERATOR_ETH_FEE) and emits OperatorFeeExecuted; comment explicitly avoids revert to not block migration",
+    "DEFAULT_OPERATOR_ETH_FEE = 1778_800_000 wei (SSVCoreTypes.sol:15); within planned band — SPEC min ~1.065e9, max ~5.326e9 ETH/block; governance-proposed default ~0.00464 ETH/year",
+    "Call sites are first-ETH paths only: updateClusterOperatorsOnRegistration (OperatorLib:183), updateClusterOperatorsMigration (OperatorLib:370-372), declareOperatorFee when ethSnapshot.block==0 (SSVOperators:118-120), reduceOperatorFee when ethSnapshot.block==0 (SSVOperators:202-204)",
+    "docs/SPEC.md §1 Operator Fee Transition (lines 262-284): documents automatic default on first ETH interaction — SSV fee>0 → DEFAULT; SSV fee=0 → ethFee=0; lists same call sites; emit OperatorFeeExecuted on assign",
+    "docs/FLOWS.md §4.3/4.5: declare/reduce deliberately call ensureETHDefaults before fee change; reduce can then immediately lower default (including path default→newFee)",
+    "declareOperatorFee/executeOperatorFee still enforce min, max, SameFeeChangeNotAllowed, FeeIncreaseNotAllowed (zero→nonzero pure), operatorMaxFeeIncrease, and declare/execute windows for subsequent ETH fee changes after ethSnapshot is initialized",
+    "registerOperator (SSVOperators:39-44) enforces min/max for new ETH operators; migration default is a separate, documented onboarding path for legacy paid SSV operators",
+    "Echidna SSVOperatorsEchidna action_trigger_ensure_eth_defaults (lines 368-398) asserts ethFee == DEFAULT_OPERATOR_ETH_FEE after first ETH path — treated as correct invariant, not a bug",
+    "docs/audit/signal-manual-checklist.md marks OperatorLib.sol ensureETHDefaults block stamp as FP_SAFE"
+  ],
+  "refutation_or_confirm": "Mechanically true that DEFAULT is applied without declare/execute or operatorMaxFeeIncrease, but that is the documented migration design, not a privilege bypass. The timelock and increase-limit exist to constrain operator-chosen fee hikes after an ETH fee exists; the protocol hardcodes a single onboarding default so clusters can migrate/register on ETH without every legacy operator first completing a fee declaration window. Operators retain post-init control: reduceOperatorFee (immediate, including to 0 once ethSnapshot.block>0) and declare+execute for increases under governance caps. No path lets an operator set an arbitrary fee above DEFAULT without going through declare/increase limits. Severity null: intentional, bounded constant within min/max policy, already specified and tested.",
+  "realistic_reachability": "Any cluster migrateClusterToETH or ETH registerValidator/bulkRegisterValidator involving a legacy SSV operator (fee!=0, ethSnapshot.block==0) hits ensureETHDefaults and sets ethFee=DEFAULT immediately. Operator owner can also trigger it via declareOperatorFee/reduceOperatorFee before any cluster ETH activity. Fully reachable and expected in production migration; not an exploit path."
+}

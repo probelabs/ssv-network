@@ -1,0 +1,10 @@
+component: validator_lib
+variables:
+    - name: validator_lib_mutations_bound
+      type: bool
+      direction: output
+      description: ValidatorLib registration/removal mutations bind operators and keys
+
+no_interface:
+    declared: true
+    reason: "validator_lib is an internal Solidity library (not a cross-module caller/callee boundary). Interface contracts are owned by INT-REQs on modules that call these libs; no separate INT-REQ is required for the library component itself."

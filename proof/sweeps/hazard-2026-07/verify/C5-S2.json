@@ -1,0 +1,21 @@
+{
+  "candidate": "C5",
+  "skeptic": "S2",
+  "classification": "already_known",
+  "severity": null,
+  "confidence": 0.94,
+  "evidence": [
+    "contracts/modules/SSVDAO.sol:175-176 — commitRoot is oracle-only (`oracleIdOf[msg.sender] != 0`); unprivileged callers cannot propose or finalize roots",
+    "contracts/modules/SSVDAO.sol:205-214 — equal-weight votes; finalize only when accumulatedWeight >= (frozenSupply * quorumBps) / 10000; default 4 oracles × 7500 bps ⇒ 3-of-4",
+    "docs/SPEC.md:455-471 — permissioned 4-oracle set, 75% quorum; root content is oracle-trusted input",
+    "docs/roles.md:38-41 — oracles 'do not own cluster funds, but they do affect when the on-chain system can consume fresh EB data'; admin via replaceOracle / updateQuorumBps",
+    "docs/audit/role-trust-collapse-audit.md:36,60 — ≥quorum oracles: 'Can stall if refuse to commit'; 'Compromised quorum can commit arbitrary Merkle roots' classified T-High operational / architecture, not unprivileged Med+",
+    "docs/audit/agent-staking-eb.md:109-117 R5 — EB oracle collusion (max-EB auto-liq) is 'oracle trust / admin set, out of scope for unprivileged Immunefi'; empty-cSSV commit DoS already documented as temporary operational stall",
+    "docs/audit/learn-tare/02-poc-findings-pipeline.md:419,437 — oracle quorum / commitRoot issues classified Null/OOS if need malicious oracle majority; OOS_TRUST = malicious DAO owner / majority oracle",
+    "proof/sweeps/hazard-2026-07/verify/CANDIDATES.md:10 — already_known: 'Oracle max-EB auto-liq → oracle T-track'; C5 itself annotated 'oracle is semi-trusted'",
+    "proof/sweeps/hazard-2026-07/raw/dao-oracle-A.json:41-46 — stronger sibling finding: quorum max-EB root → auto-liquidation theft (critical under T); zero-root is weaker same-actor DoS",
+    "docs/audit/role-auditor.md:100-101,114 — offline oracles below quorum / forged EB leaves already treated as permissioned-set / owner-recoverable, not novel U-bugs"
+  ],
+  "refutation_or_confirm": "REFUTE as novel product vulnerability under the stated trust model. Zero-root commit is strictly inside the semi-trusted oracle T envelope: finalization requires weighted quorum (default 3-of-4). The same actor coalition that can push bytes32(0) can already (a) refuse to commit any root (identical or worse EB-update stall), (b) commit arbitrary non-zero bad roots that make all Merkle proofs fail (InvalidProof) while still advancing latestCommittedBlock, or (c) commit max-EB leaves and enable auto-liquidation theft — the last already parked as oracle T-track / OOS_TRUST in CANDIDATES and trust-collapse audit. Zero-root is a weaker special case of 'quorum chooses root content' that collides with the RootNotFound sentinel; it does not expand blast radius beyond documented T-High oracle authority. Unprivileged reachability is nil. Classification already_known / T-track residual, not real_novel Med+.",
+  "realistic_reachability": "Requires control of ≥ quorumBps of equal oracle slots (typically 3 live keys of 4). Single compromised oracle can only emit WeightedRootProposed for (blockNum, 0); without quorum, latestCommittedBlock and ebRoots unchanged — no brick. Owner can replaceOracle / lower quorum if committee is malicious. Unprivileged EOAs, cluster owners, operators, and stakers cannot call commitRoot or force a zero root."
+}

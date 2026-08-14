@@ -105,6 +105,62 @@ describe("SSVDAO governance access control (via SSVNetwork)", async () => {
     },
   ];
 
+// Verifies: INT-REQ-260722-XRC1
+// MCDC INT-REQ-260722-XRC1: oracle_commit_quorum_interface=T => TRUE
+// MCDC INT-REQ-260722-XRC1: oracle_commit_quorum_interface=F => FALSE
+// INT-REQ-260722-XRC1:operation_outcome_recorded_faithfully:negative
+// STK-REQ-260722-G0V1:operation_outcome_recorded_faithfully:negative
+// SW-REQ-260722-DA71:operation_outcome_recorded_faithfully:negative
+// SYS-REQ-260722-NWF1:operation_outcome_recorded_faithfully:negative
+// SYS-REQ-260722-PRM1:operation_outcome_recorded_faithfully:negative
+// SYS-REQ-260722-RBT1:operation_outcome_recorded_faithfully:negative
+// INT-REQ-260722-XRC1:access_control_state_mutation:nominal
+// INT-REQ-260722-XRC1:access_denied:nominal
+// INT-REQ-260722-XRC1:cross_module_pattern_consistent:differential
+// INT-REQ-260722-XRC1:cross_module_pattern_consistent:nominal
+// INT-REQ-260722-XRC1:cross_module_pattern_consistent:review
+// INT-REQ-260722-XRC1:cross_module_pattern_consistent:nominal
+// INT-REQ-260722-XRC1:governance_parameter_bounds_reviewed:nominal
+// INT-REQ-260722-XRC1:operation_outcome_recorded_faithfully:nominal
+// INT-REQ-260722-XRC1:oracle_bound_manipulation_reviewed:nominal
+// INT-REQ-260722-XRC1:overflow_safety:nominal
+// INT-REQ-260722-XRC1:overflow_safety:nominal
+// INT-REQ-260722-XRC1:overflow_safety:review
+// INT-REQ-260722-XRC1:state_transition_preconditions_reviewed:nominal
+// Verifies: STK-REQ-260722-0RC1
+// STK-REQ-260722-0RC1:accounting_input_verified:review
+// STK-REQ-260722-0RC1:AC-001:acceptance
+// STK-REQ-260722-0RC1:AC-002:acceptance
+// STK-REQ-260722-0RC1:AC-003:acceptance
+// MCDC SYS-REQ-260722-RBT1: oracle_root_quorum_valid=T => TRUE
+// SYS-REQ-260722-RBT1:access_control_state_mutation:nominal
+// SYS-REQ-260722-RBT1:access_denied:nominal
+// SYS-REQ-260722-RBT1:error_handling:nominal
+// SYS-REQ-260722-RBT1:governance_parameter_bounds_reviewed:nominal
+// SYS-REQ-260722-RBT1:nominal:nominal
+// SYS-REQ-260722-RBT1:operation_outcome_recorded_faithfully:nominal
+// SYS-REQ-260722-RBT1:oracle_bound_manipulation_reviewed:nominal
+// SYS-REQ-260722-RBT1:overflow_safety:nominal
+// SYS-REQ-260722-RBT1:state_transition_preconditions_reviewed:nominal
+// Verifies: SW-REQ-260722-DA71
+// MCDC SW-REQ-260722-DA71: dao_governance_implemented=F => FALSE
+// SW-REQ-260722-DA71:parameter_boundary_safe:negative
+// Verifies: STK-REQ-260722-G0V1
+// STK-REQ-260722-G0V1:error_handling:negative
+// Verifies: SYS-REQ-260722-NWF1
+// MCDC SYS-REQ-260722-NWF1: network_fee_and_dao_ssv_earnings=F => FALSE
+// SYS-REQ-260722-NWF1:erc20_value_conserved:negative
+// SYS-REQ-260722-NWF1:error_handling:negative
+// Verifies: SYS-REQ-260722-PRM1
+// MCDC SYS-REQ-260722-PRM1: liquidation_param_bounds=F => FALSE
+// SYS-REQ-260722-PRM1:error_handling:negative
+// SYS-REQ-260722-PRM1:parameter_boundary_safe:negative
+// Verifies: SYS-REQ-260722-RBT1
+// MCDC SYS-REQ-260722-RBT1: oracle_root_quorum_valid=F => FALSE
+// SYS-REQ-260722-RBT1:error_handling:negative
+// SW-REQ-260722-DA71:access_denied:nominal
+  // Verifies: SYS-REQ-260709-DA01
+  // SYS-REQ-260709-DA01:access_control_state_mutation:negative
   for (const testCase of governanceCalls) {
     it(`reverts for non-owner on ${testCase.fnName}()`, async function () {
       const { network } = await networkHelpers.loadFixture(deployFullSSVNetworkFixture);

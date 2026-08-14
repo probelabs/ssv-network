@@ -18,6 +18,7 @@ import {PackedSSVLib, PackedETHLib} from "../libraries/SSVPackedLib.sol";
 library ClusterLib {
     using ProtocolLib for StorageProtocol;
 
+    // Implements: INT-REQ-260709-XF01
     function updateBalanceSSV(
         ISSVNetworkCore.Cluster memory cluster,
         uint64 newIndex,
@@ -153,6 +154,7 @@ library ClusterLib {
      * @param clusterIndex New cluster index
      * @param currentNetworkFeeIndex Current network fee index
      */
+    // Implements: INT-REQ-260709-XF01
     function updateClusterData(
         ISSVNetworkCore.Cluster memory cluster,
         bytes32 hashedCluster,
@@ -303,6 +305,7 @@ library ClusterLib {
      * @param newIndex New operator index
      * @param currentNetworkFeeIndex Current network fee index
      */
+    // Implements: INT-REQ-260709-XF01
     function updateBalanceWithEB(
         ISSVNetworkCore.Cluster memory cluster,
         bytes32 clusterId,

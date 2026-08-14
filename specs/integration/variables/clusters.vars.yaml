@@ -1,0 +1,6 @@
+component: clusters
+variables:
+    - name: cluster_operator_fee_consistent
+      type: bool
+      direction: output
+      description: Cluster fee burns match operator and network fee accruals across modules

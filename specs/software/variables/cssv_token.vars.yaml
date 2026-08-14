@@ -1,0 +1,6 @@
+component: cssv_token
+variables:
+    - name: cssv_mint_burn_authority
+      type: bool
+      direction: output
+      description: CSSVToken mint/burn only via authorized staking module

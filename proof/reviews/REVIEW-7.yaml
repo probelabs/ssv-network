@@ -1,0 +1,17 @@
+id: REVIEW-7
+kind: spec_conformance
+reviewer: agent:reqproof
+reviewed_at: "2026-07-21T19:25:14Z"
+subject: SYS-REQ-260709-C7S1
+decision: approved
+comment: 'FRETish cluster_balance_solvent matches SSVClusters gates: deposit credits msg.value into cluster.balance then hash-stores ethClusters; withdraw settles fees via updateClusterData/updateBalanceWithEB (usage floor at 0), reverts InsufficientBalance if amount>balance or post-withdraw isLiquidatableWithEB; liquidate requires active ETH cluster and either owner or isLiquidatableWithEB before _executeLiquidation zeros balance/active and transfers ETH via CoreLib.transferBalance under nonReentrant; reactivate rejects already-active, credits msg.value, reverts InsufficientBalance if still liquidatable; fee burn uses vUnits*index deltas/BPS*ETH_DEDUCTED_DIGITS. Child SW-REQ-CRX1 underwrites transfer checks; INT-REQ-XF01 underwrites operator/network index consistency. Residual SEC-SSV-03/04/05 tracked and do not break this solvent model.'
+citations:
+    - contracts/modules/SSVClusters.sol:188@deposit
+    - contracts/modules/SSVClusters.sol:210@withdraw
+    - contracts/modules/SSVClusters.sol:33@liquidate
+    - contracts/modules/SSVClusters.sol:131@reactivate
+    - contracts/modules/SSVClusters.sol:560@_executeLiquidation
+    - contracts/libraries/ClusterLib.sol:68@isLiquidatableWithEB
+    - contracts/libraries/ClusterLib.sol:309@updateBalanceWithEB
+    - test/unit/SSVClusters/withdraw.test.ts:72
+    - test/unit/SSVClusters/liquidate.test.ts:277

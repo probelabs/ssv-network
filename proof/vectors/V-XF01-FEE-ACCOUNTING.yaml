@@ -1,0 +1,27 @@
+id: V-XF01-FEE-ACCOUNTING
+title: Cluster↔operator fee accounting partition integrity
+description: 'Hunt dual-side fee settlement: cluster burn via ClusterLib vs operator accrual via OperatorLib must conserve ETH/SSV partitions; cross-module pattern parity on SSVClusters/SSVOperators.'
+priority: P0
+status: closed-null
+threat_model:
+    - U
+axes:
+    - packing
+    - control-plane
+related_obligation_classes:
+    - protocol_accounting_invariants_preserved
+    - cross_module_pattern_consistent
+    - access_control_state_mutation
+    - overflow_safety
+    - view_execution_consistency
+stacks:
+    - solidity
+    - evm
+program_kinds:
+    - staking
+close_note: 'Code-grounded hunt of SSVClusters._applyClusterFeeUpdates / liquidate / withdraw vs OperatorLib.updateClusterOperators* and SSVOperators earnings withdraw: both sides use shared ClusterLib/OperatorLib snapshot+index math; dual SSV/ETH partitions update companion indices in the same settlement step. isLiquidatable/getBalance views recompute the same burn-rate and updateBalance* formulas as execution (view_execution medium residual is checklist-bound, not a new Med+ defect). Integration witnesses test/integration/SSVNetwork/clusters.test.ts and operators.test.ts cover fee burn/accrual. No NEW Med+ product bug worth KI; closed-null.'
+campaign_log:
+    - at: "2026-07-21T20:00:44Z"
+      status: closed-null
+      note: 'Code-grounded hunt of SSVClusters._applyClusterFeeUpdates / liquidate / withdraw vs OperatorLib.updateClusterOperators* and SSVOperators earnings withdraw: both sides use shared ClusterLib/OperatorLib snapshot+index math; dual SSV/ETH partitions update companion indices in the same settlement step. isLiquidatable/getBalance views recompute the same burn-rate and updateBalance* formulas as execution (view_execution medium residual is checklist-bound, not a new Med+ defect). Integration witnesses test/integration/SSVNetwork/clusters.test.ts and operators.test.ts cover fee burn/accrual. No NEW Med+ product bug worth KI; closed-null.'
+      actor: agent:hazard-analysis

@@ -1,3 +1,6 @@
 https://gist.github.com/buger/871baf4cb5bdda361ab29d5edc8872f6
 https://gist.github.com/buger/67fc128c123c270c823bec4fa6d690c8
 https://gist.github.com/buger/2f845a13aea65a64c1dc35ba3e5d2bc3
+# Pending secret gist for PARTIAL — pack at docs/audit/immunefi/poc-gists/sec-ssv-05-partial-submission/
+https://gist.github.com/buger/6138879727eaefcaab3fa86ee3266a00  # SEC-SSV-05 PARTIAL incomplete #614
+https://gist.github.com/buger/46a55d88b56db329bbe232f97835d3fd  # SEC-SSV-05 PARTIAL submit-only (PoC+description+TLDR)

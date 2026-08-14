@@ -1,0 +1,20 @@
+id: V-SSV-EB-ORACLE-BOUNDS
+title: EB Merkle root consumption bounds and proof verification on updateClusterBalance
+description: 'Hunt campaign for INT-REQ-260722-EBR1: oracle-committed EB roots, double-hash proofs, min/max EB per validator, and vUnit conversion before fee math consumes effective balance.'
+priority: P0
+status: closed-null
+threat_model:
+    - U
+related_obligation_classes:
+    - oracle_bound_manipulation_reviewed
+    - accounting_input_verified
+    - state_transition_preconditions_reviewed
+stacks:
+    - solidity
+    - evm
+close_note: 'Hunted updateClusterBalance EB consumption (INT-REQ-260722-EBR1): requires non-zero ebRoots[blockNum], MustUseLatestRoot vs latestCommittedBlock, StaleUpdate vs lastRootBlockNum, minBlocksBetweenUpdates frequency, OZ double-hash MerkleProof leaf keccak(clusterId,effectiveBalance), and EB min 32*validatorCount / max 2048*validatorCount ETH bounds before ebToVUnits. Caller-supplied effectiveBalance cannot invent vUnits without a committed root proof. 0 NEW Med+ product bugs on consumption surface; oracle set compromise remains semi-trusted DAO/oracle trust model outside this vector.'
+campaign_log:
+    - at: "2026-07-22T06:50:20Z"
+      status: closed-null
+      note: 'Hunted updateClusterBalance EB consumption (INT-REQ-260722-EBR1): requires non-zero ebRoots[blockNum], MustUseLatestRoot vs latestCommittedBlock, StaleUpdate vs lastRootBlockNum, minBlocksBetweenUpdates frequency, OZ double-hash MerkleProof leaf keccak(clusterId,effectiveBalance), and EB min 32*validatorCount / max 2048*validatorCount ETH bounds before ebToVUnits. Caller-supplied effectiveBalance cannot invent vUnits without a committed root proof. 0 NEW Med+ product bugs on consumption surface; oracle set compromise remains semi-trusted DAO/oracle trust model outside this vector.'
+      actor: agent

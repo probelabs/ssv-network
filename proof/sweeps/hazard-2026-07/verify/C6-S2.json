@@ -1,0 +1,20 @@
+{
+  "candidate": "C6",
+  "skeptic": "S2",
+  "classification": "intended_design",
+  "severity": null,
+  "confidence": 0.94,
+  "evidence": [
+    "contracts/libraries/storage/SSVStorageProtocol.sol:16 + SSVNetwork.sol:81 — validatorsPerOperatorLimit is a protocol-level hard cap set at initialize (docs/audit/onboard-enumerations.md:210: no DAO setter in v2 modules)",
+    "contracts/libraries/OperatorLib.sol:216-218, 255-257, 325-328, 379-381, 418-419 — identical ExceedValidatorLimitWithData guard on register, increase paths, reactivate, migrate, and SSV register — one shared capacity invariant, not a reactivate-only footgun",
+    "contracts/modules/SSVClusters.sol:43-49 + OperatorLib.updateClusterOperators increase=false — liquidate must free ethValidatorCount or operators would keep counting inactive liquidated validators (double-count / permanent phantom capacity hold by dead clusters)",
+    "contracts/modules/SSVClusters.sol:85-90 liquidateSSV frees SSV operator.validatorCount the same way; migrate then re-claims ETH capacity — symmetric design for dual-cluster transition",
+    "docs/SPEC.md:1167 documents ExceedValidatorLimitWithData as the expected 'operator at validator capacity' error — capacity exhaustion is a specified failure mode, not undefined behavior",
+    "docs/audit/agent-clusters-operators.md:77 — 'Reactivate / migrate without whitelist re-check: By design for existing economic relationship; not auth bypass for new registration' — existing cluster is not re-authorized; capacity is still re-checked because counts left the operator on liq",
+    "docs/audit/agent-clusters-operators.md:24-34 liquidate/reactivate races reviewed; no Med+ finding on capacity re-claim; residuals list SSV-4/5/10/etc. without capacity-fill grief",
+    "Same contention without liquidation: any active owner registering on near-full public operators also hits ExceedValidatorLimitWithData — liquidation only returns the victim to the same free-market slot competition as new registration",
+    "contracts/libraries/OperatorLib.sol:186-212 private operators gate register only; reactivate intentionally skips whitelist — operators who want exclusive capacity use whitelisting so third parties cannot fill"
+  ],
+  "refutation_or_confirm": "REFUTE as a vulnerability. validatorsPerOperatorLimit is intentional shared infrastructure capacity. Liquidation *must* decrement operator counts so dead clusters do not permanently reserve slots; reactivate/migrate *must* re-increment and re-enforce the same cap or the limit would be bypassable by liquidate→reactivate cycles. Freeing slots into a permissionless (public-operator) pool where others may register is the correct economic model: capacity is not a personal lock held for liquidated owners indefinitely. Operators who need reserved capacity set whitelisted=true and control the ACL (bitmap / contract / single address). Framing normal shared-resource exhaustion after a correct free-on-liq as 'grief introduced by liquidation' confuses designed multi-tenant limits with an access-control or liveness bug. Severity null: intended accounting + intentional public-operator market structure.",
+  "realistic_reachability": "Fully reachable that public operators near the 3000 limit will reject some reactivate/migrate/register calls with ExceedValidatorLimitWithData — that is production behavior of the limit, not an exploit. Private operators are not fillable by unprivileged parties. Attack 'cost' for holding public slots is continuous ETH collateral and fee runway for the attacker's own solvent clusters (else those clusters liquidate and free the slots again). Protocol is working as designed under contention."
+}

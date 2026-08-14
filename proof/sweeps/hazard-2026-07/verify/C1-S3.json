@@ -1,0 +1,22 @@
+{
+  "candidate": "C1",
+  "skeptic": "S3",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.9,
+  "evidence": [
+    "contracts/libraries/ClusterLib.sol:22-30 updateBalanceSSV multiplies indexDelta*validatorCount and networkFeeIndexDelta*validatorCount in uint64; Solidity 0.8 checked math reverts on overflow (structural fact).",
+    "contracts/libraries/ClusterLib.sol:50-52 isLiquidatable multiplies minimumBlocksBeforeLiquidation*(burnRate+networkFee)*validatorCount in uint64 (same pattern).",
+    "contracts/modules/SSVClusters.sol:93 liquidateSSV always calls updateBalanceSSV before owner bypass / payout; :280 migrateClusterToETH always calls updateBalanceSSV (including liquidated clusters with index/networkFeeIndex reset to 0 at :115-116).",
+    "contracts/modules/SSVValidators.sol:231-247 VERSION_SSV remove path calls updateBalanceSSV only when cluster.active; liquidated SSV remove skips fee settle and only decrements validatorCount.",
+    "contracts/modules/SSVValidators.sol:81-86 exitValidator only validates ownership/existence and emits ValidatorExited — no balance/index math; consensus exit signal remains available.",
+    "ETH path ClusterLib.updateBalanceWithEB / isLiquidatableWithEB uses uint128/uint256 intermediates (ClusterLib.sol:79-84, 317-321); regression test/unit/SSVClusters/withdraw.test.ts “usageUnits exceeds uint64” shows ETH book already widened.",
+    "Post-v2 SSV operator fees are frozen: declareOperatorFee/executeOperatorFee only write ethFee (SSVOperators.sol:110-177); docs/SPEC.md operatorMaxFeeSSV has no update function. Unprivileged parties cannot raise packed SSV fees to force overflow.",
+    "validatorsPerOperatorLimit default ~3000 (test/common/constants.ts; deploy-fresh.ts). Network fee default NETWORK_FEE=382640000000 wei → packed raw ≈ 38264 (DEDUCTED_DIGITS=1e7).",
+    "Bound sketch: indexDelta≈4*fee_raw*T; product≈indexDelta*N. With fee_raw=38264, N=3000, T=1e7 blocks (~4y): product ~4.6e15 ≪ 2^64-1 (~1.84e19). isLiquidatable at minBlocksSSV=100380: 100380*(4*38264+38264)*3000 ~5.8e13 ≪ 2^64. Even post-liq migrate with cluster.index=0 (full cumulative index) needs multi-millennia of mainnet-scale fees to overflow.",
+    "Prior audit residuals already reject this path: docs/audit/agent-clusters-operators.md “SSV isLiquidatable uint64 product — not reachable under mainnet-scale…”; proof/sweeps/hazard-2026-07/raw/clusters-A.json dead_paths; docs/audit/signal-manual-checklist.md ClusterLib.sol:26 FP_SAFE.",
+    "Operator snapshot path OperatorLib.updateSnapshotStSSV also multiplies blockDiffFee*operator.validatorCount in uint64 before cluster math; same geological bound under fee freeze + 3000 cap — no earlier practical freeze gadget either."
+  ],
+  "refutation_or_confirm": "REFUTE as a practical High freeze. The uint64 products are real and would revert if they overflow, but under frozen SSV operator fees, DAO-scale network fees, and validatorsPerOperatorLimit≈3000, overflow requires multi-millennial idle or DAO-set pathological networkFee — not an unprivileged exploit. Claim that liquidateSSV zeroing index permanently bricks migrate is arithmetically true only at those same infeasible magnitudes. Prior internal audits already filed this as a dead/residual path, not a novel Med+. No fund theft; at most theoretical liveness edge under governance misconfig (owner T-track). ETH migration math already uses wide ints once off the SSV book.",
+  "realistic_reachability": "(a) Unprivileged attacker DoS/grief of a victim cluster: NO — cannot raise SSV fees (frozen), cannot inflate another owner's validatorCount, cannot force long idle settlement, cannot set networkFee. (b) Cluster owner self-grief only: effectively YES for the only “reachable” story (owner neglects a huge cluster for geological time, or owner/DAO collude on absurd networkFee); not an external attacker path. (c) Alternative exits if SSV settle ever reverted: exitValidator (event-only) always; after a successful liquidateSSV, removeValidator skips updateBalanceSSV when !active; no withdrawSSV but stranded SSV is not forced under realistic params. Owner self-liquidate and migrate still need updateBalanceSSV, but that only fails in the same infeasible regime. Classification: false_positive (theoretical overflow, not realistic freeze)."
+}

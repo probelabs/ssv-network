@@ -14,6 +14,41 @@ test:
 test-unit:
     NO_GAS_ENFORCE=true npx hardhat test $(find test/unit -name "*.test.ts" | xargs)
 
+# SSV Specter — specialized offline instruments (shadow ledger, sticky grammar, …)
+specter:
+    npx tsx tools/ssv-specter/cli.ts all
+
+specter-selftest:
+    npx tsx tools/ssv-specter/cli.ts selftest
+
+# Tiered Specter / pen-test CI (Tare ci-domain-fuzzer port). Never runs infinite invariants.
+# Tiers: fast (PR default) | extended | nightly | full
+specter-ci tier="fast":
+    bash scripts/ci-ssv-specter.sh {{tier}}
+
+specter-ci-extended:
+    bash scripts/ci-ssv-specter.sh extended
+
+specter-ci-nightly:
+    bash scripts/ci-ssv-specter.sh nightly
+
+specter-ci-full:
+    bash scripts/ci-ssv-specter.sh full
+
+# Pen-test campaigns + Specter hardhat bindings (full tree)
+test-pentest:
+    NO_GAS_ENFORCE=true npx hardhat test $(find test/pentest -name "*.test.ts" -o -name "*.campaign.test.ts" | xargs)
+
+# PR-default tiered pen-test
+test-pentest-fast:
+    bash scripts/ci-ssv-specter.sh fast
+
+test-pentest-extended:
+    bash scripts/ci-ssv-specter.sh extended
+
+pentest-plan:
+    npx tsx test/pentest/scripts/plan-matrix.ts
+
 # Run integration tests only (test/integration/)
 test-integration:
     NO_GAS_ENFORCE=true npx hardhat test $(find test/integration -maxdepth 1 -name "*.test.ts" | xargs)

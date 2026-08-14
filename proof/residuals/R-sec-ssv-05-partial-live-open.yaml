@@ -1,0 +1,63 @@
+id: R-sec-ssv-05-partial-live-open
+title: SEC-SSV-05 PARTIAL still open on live hotfix bytecode (remove-one sticky migrate)
+status: closed
+refuse_code: KNOWN_ISSUE
+refuse_code_secondary: IMPACT_REFUTED_BY_PROJECT
+related_known_issues:
+  - SEC-SSV-05
+severity_if_reopened: medium
+close_note: |-
+  SUBMISSION QUALITY PACK 2026-07-22T14:37:43Z:
+  - Population: 11 unmigrated SSV clusters with vc>=2 (all assetType SSV on-chain) — sec-ssv-05-partial-population.json
+  - Economic pin: sec-ssv-05-partial-economic-pin.json (MAX 2x2048 7d ~0.023 ETH committee @ default fee)
+  - ADHD gates: CONTROL / CONTRAPOSITIVE / ECONOMIC green
+  - Full report: docs/audit/immunefi/SEC-SSV-05-PARTIAL-immunefi-report.md
+  - Gist staging: docs/audit/immunefi/poc-gists/sec-ssv-05-partial/
+  Confidence: mechanism HIGH locked; live population YES; severity Medium borderline absolute wei; novelty vs #614 incomplete-fix YES for claim surface.
+
+  Live hotfix (2026-05-06) fixes empty sticky migrate. PARTIAL path proven on etched
+  live Clusters/Validators bytecode: sticky EB not scaled on SSV partial remove;
+  migrate overstates operator/DAO deviation (~2x for 2-val sticky then remove-one).
+  Shared-pool withdraw succeeds. Not a new KI — same root family as SEC-SSV-05.
+  Severity: Medium residual (not live High empty path). PoC 3/3 green.
+  See docs/audit/sec-ssv-05-partial-live-hotfix-verdict.md and docs/audit/ADHD-partial-confidence.md.
+
+  --- 2026-08-14 TEAM TRIAGE (reply to leonidbugaev) ---
+  Mechanism ACCEPTED (sticky after partial SSV remove; #614 only clears vc==0;
+  migrate injects oversized deviation into operatorEthVUnits + daoTotalEthVUnits).
+  IMPACT REJECTED under deviation-only conservation:
+    - Operator accrual basis = deviation + rem×BPS = S (stale clusterEB.vUnits)
+    - Cluster fee debit basis = getVUnits = clusterEB.vUnits = S (same)
+    - Network fee debit/accrual also on S; operatorTotalVUnits == Σ clusterEB.vUnits
+    - migrate isLiquidatableWithEB uses S → must fund collateral to inflated S
+    - Attacker break-even on operator fees, pays network share → net loss
+    - No third-party shared-float extraction; staker revenue funded by attacker
+    - withdrawAllOperatorEarnings = self-funded earnings, not pool theft
+  Project memory / thread model: docs/audit/sec-ssv-05-partial-thread-model.md
+  Do NOT refile PARTIAL as shared-pool theft without new conservation-breaking evidence.
+  Incomplete-fix code fact remains true; bounty theft framing is closed.
+reopen_if:
+  - assumption: Post-migrate operator accrual basis strictly exceeds cluster getVUnits debit basis for the same period (conservation break)
+  - assumption: migrate/isLiquidatableWithEB can be bypassed so collateral funded << S while operators still accrue on S
+  - assumption: Shared contract ETH falls below attacker net deposits + honest residuals with proven attacker profit after full fee settlement of the attacker's cluster
+  - assumption: Live Validators scale sticky vUnits on partial SSV remove (would close incomplete-fix code fact, not reopen impact)
+  - assumption: Live migrate rejects or rescales sticky when vUnits inconsistent with vc
+evidence:
+  - test/integration/audit/sec-ssv-05-partial-live-hotfix-bytecode.test.ts
+  - docs/audit/sec-ssv-05-partial-live-hotfix-verdict.md
+  - docs/audit/ADHD-partial-confidence.md
+  - test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
+  - docs/audit/freeze/top10-evidence/live-bytecode/SSVClusters.runtime.hex
+  - docs/audit/freeze/top10-evidence/sec-ssv-05-partial-population.json
+  - docs/audit/freeze/top10-evidence/sec-ssv-05-partial-economic-pin.json
+  - docs/audit/immunefi/SEC-SSV-05-PARTIAL-immunefi-report.md
+  - docs/audit/sec-ssv-05-partial-thread-model.md
+team_triage:
+  date: "2026-08-14"
+  addressee: leonidbugaev
+  mechanism: accepted
+  impact: rejected_self_funded_deviation_only
+  thread_model: docs/audit/sec-ssv-05-partial-thread-model.md
+  partial_eligible_as_theft: false
+  incomplete_fix_code_fact: true
+review_date: "2026-08-14"

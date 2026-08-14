@@ -20,6 +20,8 @@ describe("SSVDAO function `updateQuorumBps()`", async () => {
 
   const deployDAOFixture = async () => defaultDAOFixture(connection);
 
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:nominal
+  // SYS-REQ-260709-DA01:silent_false_safety_reviewed:nominal
   it("Sets quorum basis points and emits QuorumUpdated event", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -45,6 +47,7 @@ describe("SSVDAO function `updateQuorumBps()`", async () => {
     expect(storedQuorum).to.equal(newQuorum);
   });
 
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:nominal
   it("Can set quorum to 100% (10000 bps)", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -60,6 +63,8 @@ describe("SSVDAO function `updateQuorumBps()`", async () => {
     expect(storedQuorum).to.equal(maxQuorum);
   });
 
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:negative
+  // SYS-REQ-260709-DA01:silent_false_safety_reviewed:negative
   it("Is reverted when quorum is 0", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -80,6 +85,7 @@ describe("SSVDAO function `updateQuorumBps()`", async () => {
     expect(storedQuorum).to.equal(1n);
   });
 
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:negative
   it("Is reverted when quorum exceeds 10000 bps", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 

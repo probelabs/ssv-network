@@ -13,7 +13,7 @@ https://gist.github.com/buger/2f845a13aea65a64c1dc35ba3e5d2bc3
 Contents:
 
 - `README.md` — setup / copy / run instructions
-- `sec-ssv-05-sticky-eb-phantom-vunits.test.ts` — Hardhat integration suite (6 tests)
+- `sec-ssv-05-sticky-eb-phantom-vunits.test.ts` — Hardhat integration suite (8 tests)
 
 No custom harness contracts are required. Mocks such as `mockSetClusterVUnits` live in upstream `contracts/test/harness/SSVClustersHarness.sol` (already in the ssv-network repo).
 
@@ -42,7 +42,7 @@ npx hardhat test test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test
 
 ### Expected result
 
-**6 passing** tests.
+**8 passing** tests.
 
 | # | Test | What it shows |
 |---|------|----------------|
@@ -51,7 +51,9 @@ npx hardhat test test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test
 | 3 | Empty migrate injects full sticky vUnits | DAO + operator deviation increased |
 | 4 | MAX_EB worst-case accrual | Phantom earnings scale without cluster collateral |
 | 5 | CONFIDENCE shared-pool drain (harness withdraw) | Victim ETH leaves proxy to attacker |
-| 6 | **PRODUCTION E2E** | Pre-v2 operators (SSV fee scale) → real upgrade → real EB root → empty remove + migrate{0} → victim on **different** operator set → production `withdrawAllOperatorEarnings` drains shared proxy ETH |
+| 6 | **PRODUCTION E2E empty** | Pre-v2 → upgrade → real EB root → empty + migrate{0} → distinct-op victim → production withdraw |
+| 7 | PARTIAL harness | remove-one sticky overstates migrate deviation |
+| 8 | **PRODUCTION E2E PARTIAL** | 2 SSV vals → high EB → remove-one → migrate → production withdraw overcharge (~2×); **survives live hotfix** |
 
 Test 6 does **not** use `mockSetClusterVUnits` / `mockWithdrawAllEthEarnings`. Tests 1–5 use existing project harness helpers only.
 
@@ -66,7 +68,7 @@ Test 6 does **not** use `mockSetClusterVUnits` / `mockWithdrawAllEthEarnings`. T
 ## Short one-liner (if the form box is tiny)
 
 ```text
-Runnable Hardhat PoC (6 tests): https://gist.github.com/buger/2f845a13aea65a64c1dc35ba3e5d2bc3 — copy test to test/integration/audit/ on ssv-network@v2.0.0, then: npx hardhat test test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts (expect 6 passing). Includes production E2E with distinct-operator victim + withdrawAllOperatorEarnings.
+Runnable Hardhat PoC (8 tests): https://gist.github.com/buger/2f845a13aea65a64c1dc35ba3e5d2bc3 — copy test to test/integration/audit/ on ssv-network@v2.0.0, then: npx hardhat test test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts (expect 8 passing). Includes production E2E with distinct-operator victim + withdrawAllOperatorEarnings.
 ```
 
 ---
@@ -77,7 +79,7 @@ Runnable Hardhat PoC (6 tests): https://gist.github.com/buger/2f845a13aea65a64c1
 |----|--------|
 | Link the **secret gist** | Rely only on “see attached” with no steps |
 | Give **copy path** + **one hardhat command** | Assume triage knows your local layout |
-| State **6 passing** + what test 6 proves | Claim mainnet drain without saying PoC is local Hardhat |
+| State **8 passing** + what test 6 proves | Claim mainnet drain without saying PoC is local Hardhat |
 | Note harness mocks are **upstream** | Upload full repo or extra mock contracts |
 
 If the form has a file upload: upload only `sec-ssv-05-sticky-eb-phantom-vunits.test.ts` (or a zip of that file + a short README), and still paste the run commands above.

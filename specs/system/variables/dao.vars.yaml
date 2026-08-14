@@ -1,0 +1,49 @@
+component: dao
+variables:
+    - name: dao_parameter_bounds
+      type: bool
+      direction: output
+      description: DAO parameters stay within safe governance bounds
+    - name: min_liquidation_threshold_blocks
+      type: int
+      direction: input
+      description: Minimum blocks before liquidation (protocol floor MINIMAL_LIQUIDATION_THRESHOLD)
+      range:
+        max: 4.294967295e+09
+        min: 21480
+      proof_auxiliary: true
+      proof_auxiliary_reason: Documents governance floor MINIMAL_LIQUIDATION_THRESHOLD=21480; FRETish output remains dao_parameter_bounds
+    - name: operator_max_fee_increase_bps
+      type: int
+      direction: input
+      description: Max operator fee increase in BPS (capped at BPS_DENOMINATOR)
+      range:
+        max: 10000
+        min: 0
+      proof_auxiliary: true
+      proof_auxiliary_reason: Documents BPS_DENOMINATOR cap on operatorMaxFeeIncrease; FRETish output remains dao_parameter_bounds
+    - name: quorum_bps
+      type: int
+      direction: input
+      description: Oracle commit quorum in basis points
+      range:
+        max: 10000
+        min: 1
+      proof_auxiliary: true
+      proof_auxiliary_reason: Documents updateQuorumBps (0, BPS_DENOMINATOR] gate; FRETish output remains dao_parameter_bounds
+    - name: network_fee_and_dao_ssv_earnings
+      type: bool
+      direction: output
+      description: True when network fee updates and withdrawNetworkSSVEarnings conserve protocol fee accounting
+    - name: liquidation_param_bounds
+      type: bool
+      direction: output
+      description: True when liquidation collateral, threshold, and operator fee bound params stay within governance limits
+    - name: oracle_root_quorum_valid
+      type: bool
+      direction: output
+      description: True when commitRoot, replaceOracle, and updateQuorumBps enforce oracle set and quorum rules
+
+independence:
+    declared: true
+    reason: "Bool FRETish atoms on dao SYS-REQs are intentionally independent output predicates (separate product surfaces); pairwise Lustre-style consistency does not apply across disjoint single-atom guarantees."

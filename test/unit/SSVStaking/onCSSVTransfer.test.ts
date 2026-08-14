@@ -52,6 +52,7 @@ describe("SSVStaking function `onCSSVTransfer()`", async () => {
     await cssvToken.connect(fromSigner).transfer(to, amount);
   }
 
+  // SYS-REQ-260709-STK:accounting_input_verified:negative
   it("Is reverted with 'NotCSSV' when caller is not the cSSV token", async function () {
     const { staking } = await networkHelpers.loadFixture(deployStakingFixture);
 
@@ -60,6 +61,8 @@ describe("SSVStaking function `onCSSVTransfer()`", async () => {
     ).to.be.revertedWithCustomError(staking, Errors.NOT_CSSV);
   });
 
+  // SYS-REQ-260709-STK:derived_state_consistency:nominal
+  // SYS-REQ-260709-STK:accounting_input_verified:nominal
   it("Settles rewards for sender and receiver and updates user indexes", async function () {
     const { staking, cssvToken } = await networkHelpers.loadFixture(deployStakingFixture);
 

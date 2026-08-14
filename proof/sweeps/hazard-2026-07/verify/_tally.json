@@ -1,0 +1,652 @@
+{
+  "summary": {
+    "C1": {
+      "votes": 3,
+      "counts": {
+        "already_known": 1,
+        "false_positive": 2
+      },
+      "majority": "false_positive",
+      "real_novel_votes": 0,
+      "keep": false
+    },
+    "C2": {
+      "votes": 3,
+      "counts": {
+        "intended_design": 3
+      },
+      "majority": "intended_design",
+      "real_novel_votes": 0,
+      "keep": false
+    },
+    "C3": {
+      "votes": 3,
+      "counts": {
+        "intended_design": 3
+      },
+      "majority": "intended_design",
+      "real_novel_votes": 0,
+      "keep": false
+    },
+    "C4": {
+      "votes": 3,
+      "counts": {
+        "false_positive": 2,
+        "already_known": 1
+      },
+      "majority": "false_positive",
+      "real_novel_votes": 0,
+      "keep": false
+    },
+    "C5": {
+      "votes": 3,
+      "counts": {
+        "false_positive": 2,
+        "already_known": 1
+      },
+      "majority": "false_positive",
+      "real_novel_votes": 0,
+      "keep": false
+    },
+    "C6": {
+      "votes": 3,
+      "counts": {
+        "false_positive": 2,
+        "intended_design": 1
+      },
+      "majority": "false_positive",
+      "real_novel_votes": 0,
+      "keep": false
+    },
+    "C7": {
+      "votes": 3,
+      "counts": {
+        "false_positive": 2,
+        "intended_design": 1
+      },
+      "majority": "false_positive",
+      "real_novel_votes": 0,
+      "keep": false
+    },
+    "C8": {
+      "votes": 3,
+      "counts": {
+        "false_positive": 2,
+        "intended_design": 1
+      },
+      "majority": "false_positive",
+      "real_novel_votes": 0,
+      "keep": false
+    },
+    "FP-R": {
+      "votes": 3,
+      "counts": {
+        "false_positive": 3
+      },
+      "majority": "false_positive",
+      "real_novel_votes": 0,
+      "keep": false
+    }
+  },
+  "all": [
+    {
+      "candidate": "C1",
+      "skeptic": "S1",
+      "classification": "already_known",
+      "severity": null,
+      "confidence": 0.93,
+      "evidence": [
+        "contracts/libraries/ClusterLib.sol:1 pragma solidity 0.8.24 \u2014 checked arithmetic; uint64 mul overflow reverts (does not wrap)",
+        "contracts/libraries/ClusterLib.sol:27-28 updateBalanceSSV: `uint64 networkFee = uint64(currentNetworkFeeIndex - cluster.networkFeeIndex) * cluster.validatorCount` and `(newIndex - cluster.index) * cluster.validatorCount + networkFee` as uint64 products",
+        "contracts/libraries/ClusterLib.sol:50-52 isLiquidatable (SSV): `minimumBlocksBeforeLiquidation * (burnRate + networkFee) * cluster.validatorCount` as uint64 product",
+        "contracts/libraries/ClusterLib.sol:80-84 isLiquidatableWithEB and :109-111 isLiquidatableWithVUnits use uint128/uint256 intermediates \u2014 ETH path already widened; SSV left legacy",
+        "contracts/modules/SSVClusters.sol:93 liquidateSSV always calls updateBalanceSSV before owner bypass / isLiquidatable",
+        "contracts/modules/SSVClusters.sol:280 migrateClusterToETH always calls updateBalanceSSV (including liquidated SSV clusters)",
+        "contracts/modules/SSVViews.sol:284 isLiquidatableSSV and :431 getBalanceSSV call updateBalanceSSV",
+        "contracts/modules/SSVValidators.sol:243 active SSV removeValidator path also calls updateBalanceSSV",
+        "test/common/constants.ts:33-36 NETWORK_FEE\u22483.8264e11 wei (packed 38264), VALIDATORS_PER_OPERATOR_LIMIT=3000, MINIMUM_BLOCKS_BEFORE_LIQUIDATION default 214800",
+        "deployments/mainnet/config.json:21-22 liquidationThresholdPeriodSSV=100240; networkFeeSSV hoodi/mainnet scale ~382640000000",
+        "docs/audit/agent-clusters-operators.md:55-57 prior audit: SSV packing overflow reverts; isLiquidatable uint64 product 'not reachable under mainnet-scale packed fees \u00d7 validators \u00d7 threshold period'",
+        "proof/sweeps/hazard-2026-07/raw/clusters-A.json:78 dead_paths: 'SSV isLiquidatable uint64 product overflow freeze: only at extreme packed fee \u00d7 validators \u00d7 minBlocks; not practical with governance fee bounds'",
+        "Immunefi program notes (public): exact updateBalanceSSV product cited; simulations show no overflow under protocol params; residual theoretical risk accepted (operator@3000 vals, 10y still in uint64)"
+      ],
+      "refutation_or_confirm": "Mechanism is real in source: Solidity 0.8.24 checked mul on pure uint64 products in updateBalanceSSV and isLiquidatable will revert if the product exceeds 2^64-1, and liquidateSSV/migrateClusterToETH/SSV views all invoke updateBalanceSSV before completing SSV exit/read paths. That does NOT make a novel freeze bug. Under mainnet-scale parameters (network fee packed \u224838264/block, validatorsPerOperatorLimit=3000, minBlocksBeforeLiqSSV\u22481e5, frozen legacy SSV operator fees \u2014 v2 declare/execute only mutates ETH fees), indexDelta\u00d7validatorCount stays orders of magnitude below 2^64 for multi-decade horizons (even the post-liquidate index=0 / networkFeeIndex=0 full-index delta case). isLiquidatable's three-factor product is similarly safe at realistic burn rates. The ETH accounting path was intentionally widened to uint128/uint256; SSV remains legacy with known residual headroom. Internal audit (agent-clusters-operators.md) and the Immunefi scope note already document this exact residual as parameter-bounded and accepted \u2014 not a novel liveness hazard.",
+      "realistic_reachability": "Not practically reachable on mainnet. Example: network-only product needs B\u00d7V \u2273 4.8e14 (packed NF=38264); at V=3000 that is \u22731.6e11 blocks (~10k years at 2s). Operator index path similar with realistic packed fees (hundreds\u2013low tens of thousands). isLiquidatable: 100240\u00d7(burnRate+NF)\u00d7V overflows only at absurd burnRate \u22736e10 packed. Liquidated clusters with zeroed indices still require multi-century full-index growth at current fees before migrateClusterToETH product overflows. Would require extreme governance fee/limit changes far outside current DIP/mainnet params \u2014 which Immunefi already flags as needing re-evaluation if raised."
+    },
+    {
+      "candidate": "C1",
+      "skeptic": "S2",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.91,
+      "evidence": [
+        "ClusterLib.updateBalanceSSV (contracts/libraries/ClusterLib.sol:22-29): under pragma 0.8.24, `uint64(currentNetworkFeeIndex - cluster.networkFeeIndex) * cluster.validatorCount` and `(newIndex - cluster.index) * cluster.validatorCount + networkFee` are checked uint64 ops \u2014 overflow reverts (no wrap).",
+        "ClusterLib.isLiquidatable (lines 50-52): same class of three-factor uint64 product for runway threshold; ETH siblings isLiquidatableWithEB/WithVUnits already use uint128/uint256 (lines 79-84, 108-111) and updateBalanceWithEB uses uint128 (lines 315-323).",
+        "Call graph always hits updateBalanceSSV before SSV economic exit/read: SSVClusters.liquidateSSV:93 (before owner==msg.sender isLiquidatable bypass), migrateClusterToETH:280 (including post-liq clusters), SSVViews.isLiquidatableSSV:284 / getBalanceSSV:431, SSVValidators active-SSV remove:243.",
+        "Owner self-exit does NOT bypass updateBalanceSSV: liquidateSSV only skips the liquidatable check for clusterOwner (SSVClusters.sol:97-107); migrate has no fee-settle skip. Claim that owner self-liquidate survives overflow is false.",
+        "Partial bypass exists only after a successful liquidateSSV: inactive SSV remove skips updateBalanceSSV (SSVValidators.sol:232-247, gated on cluster.active) and can zero validatorCount; then updateBalanceSSV multiplies by 0 (no overflow). exitValidator/bulkExitValidator are event-only (SSVValidators.sol:81-103) and never touch fee math.",
+        "Post-liq index/networkFeeIndex zeroing (SSVClusters.sol:115-116) enlarges migrate delta to full cumulative operator/network indexes \u2014 structural aggravation is real \u2014 but still needs product \u2273 2^64-1.",
+        "Mainnet-scale bound (test/common/constants.ts NETWORK_FEE=382640000000 \u2192 packed raw 38264; VALIDATORS_PER_OPERATOR_LIMIT=3000; SPEC minBlocksBeforeLiquidationSSV\u22481e5): network-only overflow needs B\u00d7V \u2273 type(uint64).max/38264 \u2248 4.8e14 \u2192 at V=3000, B \u2273 1.6e11 blocks (~10k years @ ~2s). isLiquidatable: 1e5 \u00d7 (burn+NF) \u00d7 3000 overflows only for absurd packed burn rates (~1e10+).",
+        "Post-v2 SSV operator fees cannot be raised by operators: registerOperator/declareOperatorFee/executeOperatorFee write ETH fees only (SSVOperators.sol:32-67, 110-177); operatorMaxFeeSSV has no update function (SPEC.md \u00a7 params). Unprivileged grief cannot force overflow via fee hikes.",
+        "Prior residual assessments already killed this path: docs/audit/agent-clusters-operators.md:55-57 ('not reachable under mainnet-scale packed fees \u00d7 validators \u00d7 threshold period'); hazard raw/clusters-A.json:78 dead_path; precision-A.json:75 geological-time residual.",
+        "No withdrawSSV surface is intentional legacy freeze of SSV deposit/withdraw (SPEC.md \u00a71 blocked ops); recovery is liquidateSSV / migrate \u2014 both need updateBalanceSSV, but those only fail in the same infeasible arithmetic regime."
+      ],
+      "refutation_or_confirm": "REFUTE C1 as a practical High freeze of liquidateSSV/migrate/views. The uint64 products and checked-math reverts are real, and owner isLiquidatable bypass does not skip fee settle \u2014 but under frozen SSV fees, DAO-scale network fee packed\u22483.8e4, and V\u2264validatorsPerOperatorLimit\u22483000, indexDelta\u00d7V stays orders of magnitude below 2^64 for multi-millennium horizons (including liquidated clusters with index reset to 0). Claiming permanent stranding of SSV balances is therefore arithmetic fantasy at protocol params, not a live liveness bug. The same residual was already marked non-reachable in internal cluster audit and discovery dead_paths; ETH paths were deliberately widened. Residual only becomes interesting under extreme DAO networkFee / limit misconfig (owner/DAO trust track), not unprivileged attack. Classification: false_positive (overstated freeze claim); severity null.",
+      "realistic_reachability": "Unprivileged forced freeze: no \u2014 cannot raise SSV fees, cannot set networkFee, cannot inflate victim validatorCount beyond existing cluster state, cannot force multi-century idle settlement. Natural growth at mainnet fees: not reachable. Post-liq migrate with full indexes: still multi-millennial at current packed rates. Owner/DAO pathological config (networkFee packed near max or astronomical minBlocks) could make products revert \u2014 governance misconfig, not C1's claimed unprivileged High. If settle ever reverted after a successful liquidate, owner can remove validators while inactive (no updateBalanceSSV) then migrate with V=0; exitValidator remains for consensus signaling. Active-path stranding requires the same infeasible product first."
+    },
+    {
+      "candidate": "C1",
+      "skeptic": "S3",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.9,
+      "evidence": [
+        "contracts/libraries/ClusterLib.sol:22-30 updateBalanceSSV multiplies indexDelta*validatorCount and networkFeeIndexDelta*validatorCount in uint64; Solidity 0.8 checked math reverts on overflow (structural fact).",
+        "contracts/libraries/ClusterLib.sol:50-52 isLiquidatable multiplies minimumBlocksBeforeLiquidation*(burnRate+networkFee)*validatorCount in uint64 (same pattern).",
+        "contracts/modules/SSVClusters.sol:93 liquidateSSV always calls updateBalanceSSV before owner bypass / payout; :280 migrateClusterToETH always calls updateBalanceSSV (including liquidated clusters with index/networkFeeIndex reset to 0 at :115-116).",
+        "contracts/modules/SSVValidators.sol:231-247 VERSION_SSV remove path calls updateBalanceSSV only when cluster.active; liquidated SSV remove skips fee settle and only decrements validatorCount.",
+        "contracts/modules/SSVValidators.sol:81-86 exitValidator only validates ownership/existence and emits ValidatorExited \u2014 no balance/index math; consensus exit signal remains available.",
+        "ETH path ClusterLib.updateBalanceWithEB / isLiquidatableWithEB uses uint128/uint256 intermediates (ClusterLib.sol:79-84, 317-321); regression test/unit/SSVClusters/withdraw.test.ts \u201cusageUnits exceeds uint64\u201d shows ETH book already widened.",
+        "Post-v2 SSV operator fees are frozen: declareOperatorFee/executeOperatorFee only write ethFee (SSVOperators.sol:110-177); docs/SPEC.md operatorMaxFeeSSV has no update function. Unprivileged parties cannot raise packed SSV fees to force overflow.",
+        "validatorsPerOperatorLimit default ~3000 (test/common/constants.ts; deploy-fresh.ts). Network fee default NETWORK_FEE=382640000000 wei \u2192 packed raw \u2248 38264 (DEDUCTED_DIGITS=1e7).",
+        "Bound sketch: indexDelta\u22484*fee_raw*T; product\u2248indexDelta*N. With fee_raw=38264, N=3000, T=1e7 blocks (~4y): product ~4.6e15 \u226a 2^64-1 (~1.84e19). isLiquidatable at minBlocksSSV=100380: 100380*(4*38264+38264)*3000 ~5.8e13 \u226a 2^64. Even post-liq migrate with cluster.index=0 (full cumulative index) needs multi-millennia of mainnet-scale fees to overflow.",
+        "Prior audit residuals already reject this path: docs/audit/agent-clusters-operators.md \u201cSSV isLiquidatable uint64 product \u2014 not reachable under mainnet-scale\u2026\u201d; proof/sweeps/hazard-2026-07/raw/clusters-A.json dead_paths; docs/audit/signal-manual-checklist.md ClusterLib.sol:26 FP_SAFE.",
+        "Operator snapshot path OperatorLib.updateSnapshotStSSV also multiplies blockDiffFee*operator.validatorCount in uint64 before cluster math; same geological bound under fee freeze + 3000 cap \u2014 no earlier practical freeze gadget either."
+      ],
+      "refutation_or_confirm": "REFUTE as a practical High freeze. The uint64 products are real and would revert if they overflow, but under frozen SSV operator fees, DAO-scale network fees, and validatorsPerOperatorLimit\u22483000, overflow requires multi-millennial idle or DAO-set pathological networkFee \u2014 not an unprivileged exploit. Claim that liquidateSSV zeroing index permanently bricks migrate is arithmetically true only at those same infeasible magnitudes. Prior internal audits already filed this as a dead/residual path, not a novel Med+. No fund theft; at most theoretical liveness edge under governance misconfig (owner T-track). ETH migration math already uses wide ints once off the SSV book.",
+      "realistic_reachability": "(a) Unprivileged attacker DoS/grief of a victim cluster: NO \u2014 cannot raise SSV fees (frozen), cannot inflate another owner's validatorCount, cannot force long idle settlement, cannot set networkFee. (b) Cluster owner self-grief only: effectively YES for the only \u201creachable\u201d story (owner neglects a huge cluster for geological time, or owner/DAO collude on absurd networkFee); not an external attacker path. (c) Alternative exits if SSV settle ever reverted: exitValidator (event-only) always; after a successful liquidateSSV, removeValidator skips updateBalanceSSV when !active; no withdrawSSV but stranded SSV is not forced under realistic params. Owner self-liquidate and migrate still need updateBalanceSSV, but that only fails in the same infeasible regime. Classification: false_positive (theoretical overflow, not realistic freeze)."
+    },
+    {
+      "candidate": "C2",
+      "skeptic": "S1",
+      "classification": "intended_design",
+      "severity": null,
+      "confidence": 0.95,
+      "evidence": [
+        "contracts/libraries/OperatorLib.sol:125-136 ensureETHDefaults: if ethSnapshot.block==0, stamps ethSnapshot.block; only if ethFee==0 && SSV fee!=0 sets ethFee=pack(DEFAULT_OPERATOR_ETH_FEE) and emits OperatorFeeExecuted; comment explicitly avoids revert to not block migration",
+        "DEFAULT_OPERATOR_ETH_FEE = 1778_800_000 wei (SSVCoreTypes.sol:15); within planned band \u2014 SPEC min ~1.065e9, max ~5.326e9 ETH/block; governance-proposed default ~0.00464 ETH/year",
+        "Call sites are first-ETH paths only: updateClusterOperatorsOnRegistration (OperatorLib:183), updateClusterOperatorsMigration (OperatorLib:370-372), declareOperatorFee when ethSnapshot.block==0 (SSVOperators:118-120), reduceOperatorFee when ethSnapshot.block==0 (SSVOperators:202-204)",
+        "docs/SPEC.md \u00a71 Operator Fee Transition (lines 262-284): documents automatic default on first ETH interaction \u2014 SSV fee>0 \u2192 DEFAULT; SSV fee=0 \u2192 ethFee=0; lists same call sites; emit OperatorFeeExecuted on assign",
+        "docs/FLOWS.md \u00a74.3/4.5: declare/reduce deliberately call ensureETHDefaults before fee change; reduce can then immediately lower default (including path default\u2192newFee)",
+        "declareOperatorFee/executeOperatorFee still enforce min, max, SameFeeChangeNotAllowed, FeeIncreaseNotAllowed (zero\u2192nonzero pure), operatorMaxFeeIncrease, and declare/execute windows for subsequent ETH fee changes after ethSnapshot is initialized",
+        "registerOperator (SSVOperators:39-44) enforces min/max for new ETH operators; migration default is a separate, documented onboarding path for legacy paid SSV operators",
+        "Echidna SSVOperatorsEchidna action_trigger_ensure_eth_defaults (lines 368-398) asserts ethFee == DEFAULT_OPERATOR_ETH_FEE after first ETH path \u2014 treated as correct invariant, not a bug",
+        "docs/audit/signal-manual-checklist.md marks OperatorLib.sol ensureETHDefaults block stamp as FP_SAFE"
+      ],
+      "refutation_or_confirm": "Mechanically true that DEFAULT is applied without declare/execute or operatorMaxFeeIncrease, but that is the documented migration design, not a privilege bypass. The timelock and increase-limit exist to constrain operator-chosen fee hikes after an ETH fee exists; the protocol hardcodes a single onboarding default so clusters can migrate/register on ETH without every legacy operator first completing a fee declaration window. Operators retain post-init control: reduceOperatorFee (immediate, including to 0 once ethSnapshot.block>0) and declare+execute for increases under governance caps. No path lets an operator set an arbitrary fee above DEFAULT without going through declare/increase limits. Severity null: intentional, bounded constant within min/max policy, already specified and tested.",
+      "realistic_reachability": "Any cluster migrateClusterToETH or ETH registerValidator/bulkRegisterValidator involving a legacy SSV operator (fee!=0, ethSnapshot.block==0) hits ensureETHDefaults and sets ethFee=DEFAULT immediately. Operator owner can also trigger it via declareOperatorFee/reduceOperatorFee before any cluster ETH activity. Fully reachable and expected in production migration; not an exploit path."
+    },
+    {
+      "candidate": "C2",
+      "skeptic": "S2",
+      "classification": "intended_design",
+      "severity": null,
+      "confidence": 0.93,
+      "evidence": [
+        "OperatorLib.ensureETHDefaults (contracts/libraries/OperatorLib.sol:125-136): only when ethSnapshot.block==0; seeds ethFee=DEFAULT only if ethFee==0 && SSV fee!=0; free SSV operators (fee==0) keep ethFee=0; emits OperatorFeeExecuted with DEFAULT_OPERATOR_ETH_FEE",
+        "DEFAULT_OPERATOR_ETH_FEE = 1778_800_000 wei (SSVCoreTypes.sol:15). Config bands: mainnet min=10_000_000 max=5_336_500_000 (deployments/mainnet/config.json); hoodi/params-candidate min=1_065_200_000 max=5_326_300_000 with defaultOperatorEthFee=1_778_800_000 \u2014 DEFAULT is inside [min,max], not a jump to max",
+        "declareOperatorFee increase math from ethFee=0 yields maxAllowedFee=0 (SSVOperators.sol:131-134: (0*(BPS+inc)+BPS-1)/BPS=0), so any nonzero declare would hit FeeExceedsIncreaseLimit without a seed \u2014 ensureETHDefaults is the required onboarding seed so governance increase limits can apply afterward",
+        "Post-seed, operator-chosen hikes still require declare period + execute window + FeeExceedsIncreaseLimit + FeeTooLow/FeeTooHigh (SSVOperators.sol:110-177). ensureETHDefaults does not open a path to arbitrary above-DEFAULT fees",
+        "Operator can lower immediately: reduceOperatorFee (SSVOperators.sol:196-218) after ensureETHDefaults, including reduceOperatorFee(id,0) once ethSnapshot.block>0 (SPEC.md:283; FLOWS.md:736-738; e2e operator-edge-cases/lifecycle tests)",
+        "Victims (clusters) are not forced onto ETH: SSV clusters keep paying SSV until migrateClusterToETH (owner opt-in). ETH register paths are also cluster-owner actions. Free operators remain free. Clusters can avoid DEFAULT by staying SSV, picking zero-fee ops, or waiting for operators to reduce",
+        "Documented product behavior: docs/SPEC.md \u00a71 Operator Fee Transition (262-284); docs/FLOWS.md first-ETH / declare / reduce notes; tests assert OperatorFeeExecuted(DEFAULT) on first ETH path (migrateClusterToETH.test.ts:160-183); echidna treats ethFee==DEFAULT after first ETH as invariant",
+        "Adversarial residual (not elevating to vuln): ensureETHDefaults does not re-check operatorMaxFee/minimumOperatorEthFee at seed time \u2014 if DAO set max < DEFAULT, seed could exceed max. Current mainnet/hoodi params keep DEFAULT < max; residual is config hygiene, not silent governance bypass of fee-change rules",
+        "Distinct from already-known SEC-SSV-01 (legacy SSV fee declaration executed as ethFee): that is pre-upgrade declare misuse; C2 is the intentional DEFAULT seed path that SEC-SSV-01 is measured against"
+      ],
+      "refutation_or_confirm": "REFUTE as a security bug. Claim is factually correct that DEFAULT is installed without declare/execute or operatorMaxFeeIncrease, but those controls govern operator-initiated ETH fee *changes* after an ETH fee baseline exists \u2014 not the protocol's one-time migration seed for legacy paid operators. DEFAULT is a fixed, within-band constant (~min-side of the fee market), not operator-chosen max. Operators can reduce immediately (incl. to 0); increases still hit full governance. Cluster exposure requires cluster-owner ETH path (migrate/register). Classify intended_design, severity null.",
+      "realistic_reachability": "Fully reachable and expected: any migrateClusterToETH or ETH validator registration touching a legacy paid operator (SSV fee>0, ethSnapshot.block==0) seeds ethFee=DEFAULT; operator declare/reduce also seed when ethSnapshot.block==0. Reachability does not imply exploit \u2014 it is the specified migration onboarding path."
+    },
+    {
+      "candidate": "C2",
+      "skeptic": "S3",
+      "classification": "intended_design",
+      "severity": null,
+      "confidence": 0.96,
+      "evidence": [
+        "OperatorLib.ensureETHDefaults (contracts/libraries/OperatorLib.sol:125-136): gate is ethSnapshot.block==0 only; sets ethSnapshot.block=block.number and ethSnapshot.balance=0; assigns ethFee=pack(DEFAULT_OPERATOR_ETH_FEE) iff ethFee==0 && SSV fee!=0; emits OperatorFeeExecuted(owner, id, block.number, DEFAULT); explicit no-revert to avoid blocking migration",
+        "DEFAULT_OPERATOR_ETH_FEE = 1778_800_000 wei (SSVCoreTypes.sol:15) \u2014 protocol constant, not operator-supplied; not max fee and not unbounded",
+        "docs/SPEC.md \u00a71 Operator Fee Transition (262-284) and FAQ (98-99): legacy paid SSV ops get DEFAULT on first ETH interaction; free SSV (fee=0) stay ethFee=0; same call-site list as code",
+        "docs/FLOWS.md \u00a74.3 declare / \u00a74.5 reduce: document ensureETHDefaults as deliberate pre-step; reduce can immediately cut DEFAULT (incl. to 0 after init); declare/execute remain for increases under windows + caps",
+        "Call sites first-ETH only: OperatorLib.updateClusterOperatorsOnRegistration (~183), updateClusterOperatorsMigration (~370-372), SSVOperators.declareOperatorFee when ethSnapshot.block==0 (118-120), reduceOperatorFee when ethSnapshot.block==0 (202-204)",
+        "Post-seed operator fee changes still constrained: declareOperatorFee enforces FeeTooLow/FeeTooHigh, SameFeeChangeNotAllowed, FeeIncreaseNotAllowed (zero\u2192nonzero pure), operatorMaxFeeIncrease, and declare+execute periods (SSVOperators.sol:110-177); ensureETHDefaults does not skip those for operator-chosen fees",
+        "Without a seed, increase math from ethFee=0: maxAllowedFee=(0*(BPS+inc)+BPS-1)/BPS=0 so any nonzero declare would FeeExceedsIncreaseLimit \u2014 DEFAULT seed is the required baseline for the increase-limit system after migration",
+        "Cluster exposure is opt-in: SSV clusters keep SSV fees until owner migrateClusterToETH; ETH register/bulkRegister are cluster-owner actions; free operators remain free; operators can reduce immediately after seed",
+        "Tests/invariants treat seed as correct: migrateClusterToETH.test.ts OperatorFeeExecuted(DEFAULT) on first ETH path; e2e ensureETHDefaults suites; echidna asserts ethFee==DEFAULT after first ETH \u2014 not a bug invariant",
+        "Not SEC-SSV-01: that is pre-upgrade declare packed as ethFee without increase recheck; C2 is the documented DEFAULT onboarding path that 01 is measured against",
+        "Adversarial residual only: seed does not re-check min/maxOperatorEthFee at assign time \u2014 if DAO set operatorMaxFee < DEFAULT, seed could exceed max; current planned/mainnet bands keep DEFAULT within [min,max]; residual is config hygiene, not fee-window bypass"
+      ],
+      "refutation_or_confirm": "REFUTE as vulnerability. Claim is mechanically accurate (DEFAULT applied without declare/execute window or operatorMaxFeeIncrease) but that path is specified protocol onboarding for legacy paid operators, not a governance or operator privilege bypass. Fee windows and increase limits exist to constrain operator-chosen ETH fee *changes* after an ETH baseline exists; a fixed, within-band constant is installed once so clusters can migrate/register without every legacy op completing a declaration. Operators cannot set arbitrary above-DEFAULT fees via ensureETHDefaults; increases still go through declare+caps; reductions are immediate by design. Classify intended_design, severity null.",
+      "realistic_reachability": "Fully reachable and expected in production: migrateClusterToETH or ETH registerValidator/bulkRegisterValidator involving any legacy paid operator (SSV fee>0, ethSnapshot.block==0) seeds ethFee=DEFAULT immediately; operator declare/reduce also seed when ethSnapshot.block==0. Reachability is the migration design, not an exploit surface."
+    },
+    {
+      "candidate": "C3",
+      "skeptic": "S1",
+      "classification": "intended_design",
+      "severity": null,
+      "confidence": 0.93,
+      "evidence": [
+        "contracts/libraries/OperatorLib.sol:186-211 \u2014 private-op gate: bitmap first; else operatorsWhitelist[id]; if whitelistedAddress==msg.sender allow; else require isWhitelistingContract && isWhitelisted(msg.sender, id)",
+        "contracts/modules/SSVViews.sol:184-188 \u2014 same dual-mode semantics: whitelistedAddress==addressToCheck OR (isWhitelistingContract && isWhitelisted)",
+        "test/echidna/SSVWhitelistValidatorsEchidna.sol:664-669 \u2014 _isCurrentlyAuthorizedForOperator mirrors equality short-circuit then contract ACL",
+        "contracts/modules/SSVOperatorsWhitelist.sol:37-67 \u2014 setOperatorsWhitelistingContract only: operator.checkOwner() + ERC165; writes operatorsWhitelist[id]=contract",
+        "contracts/libraries/OperatorLib.sol:437-470 \u2014 setOperatorsWhitelists uses bitmap only; rejects addresses that are whitelisting contracts (AddressIsWhitelistingContract)",
+        "contracts/modules/SSVOperators.sol:96 \u2014 removeOperator deletes operatorsWhitelist[id]; no unprivileged writer of the mapping",
+        "docs/operators.md:29-32 \u2014 documented: address-based whitelist OR external ISSVWhitelistingContract",
+        "docs/audit/role-auditor.md:64,128 \u2014 register-only whitelist; contract chosen by operator is operator-trusted; no unprivileged ACL bypass",
+        "docs/audit/KILL-BLIND-ROUND-2026-07-22.md \u2014 private whitelist dual-path closed-null for unprivileged register without grant"
+      ],
+      "refutation_or_confirm": "REFUTE as vulnerability. The equality branch is intentional dual-mode storage on operatorsWhitelist[id]: (1) legacy single principal \u2014 stored EOA/generic address may register by identity match without isWhitelisted; (2) ACL contract \u2014 when stored address is an ISSVWhitelistingContract, callers other than that address must pass isWhitelisted; equality only lets the contract address itself register, which is the same principal-grant model as legacy, not a bypass for arbitrary msg.sender. Claim that registration skips ACL for third parties is false: third parties with msg.sender!=operatorsWhitelist[op] still hit the contract check or revert. Not a novel ACL hole.",
+      "realistic_reachability": "Attacker cannot set operatorsWhitelist \u2014 only operator owner via setOperatorsWhitelistingContract (or historical legacy writes / removeOperator clear). Unprivileged path requires bitmap grant or isWhitelisted(true). Short-circuit as contract address requires msg.sender==that contract (contract must call registerValidator itself); still operator-chosen principal, not third-party unauthorized registration. No realistic unprivileged whitelist bypass."
+    },
+    {
+      "candidate": "C3",
+      "skeptic": "S2",
+      "classification": "intended_design",
+      "severity": null,
+      "confidence": 0.94,
+      "evidence": [
+        "OperatorLib.updateClusterOperatorsOnRegistration (contracts/libraries/OperatorLib.sol:186-211): private ops only; bitmap bit \u2192 allow; else load operatorsWhitelist[id]; if address(0) revert; if whitelistedAddress==msg.sender allow; else require isWhitelistingContract(addr) && ISSVWhitelistingContract.isWhitelisted(msg.sender, id). Equality is the legacy single-principal grant, not a contract-ACL skip for arbitrary callers.",
+        "SSVViews.getWhitelistedOperators (SSVViews.sol:184-188) mirrors the same dual-mode: equality OR (ERC165 contract && isWhitelisted) \u2014 product-level consistency, not a registration-only footgun.",
+        "Who can write operatorsWhitelist: only operator owner. SSVOperatorsWhitelist.setOperatorsWhitelistingContract (SSVOperatorsWhitelist.sol:37-69) loops operator.checkOwner() (OperatorLib.sol:114-118: msg.sender==operator.owner); requires ERC165 ISSVWhitelistingContract; unprivileged randomUser reverts CallerNotOwnerWithData (integration test SSVNetwork.test.ts:515-525). removeOperatorsWhitelistingContract same owner gate; removeOperator deletes slot (SSVOperators.sol:96). No DAO/proxy path sets per-op whitelist.",
+        "setOperatorsWhitelists path is separate: bitmap only; explicitly forbids registering addresses that are whitelisting contracts (OperatorLib.updateMultipleWhitelists:455-457 AddressIsWhitelistingContract) \u2014 enforces slot separation: contract-as-ACL lives in operatorsWhitelist, not bitmap principal list.",
+        "When operatorsWhitelist holds contract W: third-party msg.sender!=W still must pass W.isWhitelisted; only msg.sender==W short-circuits. Claim 'registration allowed without isWhitelisted ACL' is true solely for the contract principal itself \u2014 same capability as legacy EOA stored in that slot.",
+        "Hostile/buggy W subsumes the short-circuit: operator-chosen isWhitelisted can return true for any EOA (role-auditor.md:128 operator-trusted contract). Short-circuit adds no stronger third-party bypass than trusting W's view logic. BasicWhitelisting (whitelisting/BasicWhitelisting.sol) has only owner-managed mapping + view isWhitelisted \u2014 no registerValidator entrypoint, so short-circuit is inert for the reference impl.",
+        "Even if W exposes a public register path: cluster owner becomes W (registerValidator keys by msg.sender), not the EOA attacker; ETH deposit accrues to W-owned cluster. Capacity grief on validatorsPerOperatorLimit requires operator to have pointed privacy at that W \u2014 operator trust / self-harm, not unprivileged protocol ACL break.",
+        "Documented product model: docs/operators.md:29-34 address whitelist OR external ISSVWhitelistingContract; SPEC.md:531 operatorsWhitelist maps to address/contract; audit kill-blind (KILL-BLIND-ROUND-2026-07-22.md) private dual-path closed-null for unprivileged register without grant; role-auditor no unprivileged ACL bypass.",
+        "Echidna helper _isCurrentlyAuthorizedForOperator (test/echidna/SSVWhitelistValidatorsEchidna.sol:664-669) encodes equality-then-contract ACL as the expected authorization model."
+      ],
+      "refutation_or_confirm": "REFUTE C3 as a security defect. The short-circuit is intentional dual-mode on operatorsWhitelist[id]: (legacy) single principal allowed by address equality; (new) pointer to ISSVWhitelistingContract for dynamic ACL when caller is not that address. Only operator owners can set the slot. Third parties still hit isWhitelisted or revert. Treating W==msg.sender as granted is the same principal-grant model as a legacy EOA in that slot, not an ACL hole for arbitrary senders. Residual 'W calls register as itself' is operator-chosen principal / contract-impl risk, already covered by operator-trusted whitelist policy \u2014 not medium unprivileged bypass. Classification: intended_design; severity null.",
+      "realistic_reachability": "Setting operatorsWhitelist requires operator owner + valid ERC165 whitelist contract (or historical legacy principal write). Unprivileged register on a private op needs bitmap grant or isWhitelisted(true) for msg.sender, or being exactly the stored address. Short-circuit as W requires code at W to call registerValidator (msg.sender==W); cannot be forced by an unrelated EOA without operator configuring W. No realistic unprivileged private-operator registration bypass via this branch alone."
+    },
+    {
+      "candidate": "C3",
+      "skeptic": "S3",
+      "classification": "intended_design",
+      "severity": null,
+      "confidence": 0.92,
+      "evidence": [
+        "contracts/libraries/OperatorLib.sol:194-211 updateClusterOperatorsOnRegistration \u2014 after bitmap miss: load operatorsWhitelist[op]; if zero \u2192 CallerNotWhitelistedWithData; if whitelistedAddress != msg.sender \u2192 require isWhitelistingContract(addr) && isWhitelisted(msg.sender, opId); if whitelistedAddress == msg.sender \u2192 allow without isWhitelisted. Mechanism of short-circuit is real.",
+        "operatorsWhitelist is dual-mode storage (SSVStorage.sol:30 mapping(uint64=>address)): legacy single-address principal OR ISSVWhitelistingContract. Equality short-circuit is the legacy single-address auth path; contract path is the else-branch callback.",
+        "SSVViews.getWhitelistedOperators (SSVViews.sol:183-188) encodes the same OR semantics explicitly: allow if whitelistedAddress == addressToCheck OR (isWhitelistingContract && isWhitelisted(...)). Views and mutative ACL agree: stored address is always authorized as itself.",
+        "setOperatorsWhitelistingContract (SSVOperatorsWhitelist.sol:37-69) operator-owner only (checkOwner), requires ERC165 ISSVWhitelistingContract, writes W into operatorsWhitelist. Unprivileged callers cannot attach W to an operator they do not own.",
+        "setOperatorsWhitelists / updateMultipleWhitelists (OperatorLib.sol:455-457) reverts AddressIsWhitelistingContract when trying to put a whitelisting-contract address into the bitmap \u2014 contracts are not multi-address list principals; their ACL is via isWhitelisted, with operatorsWhitelist equality remaining the dual-slot self-match.",
+        "registerValidator/bulkRegisterValidator (SSVValidators.sol:26-50) always use owner = msg.sender. If W calls register, cluster owner is W \u2014 not the outer EOA. Attacker does not obtain a cluster keyed by their own address without isWhitelisted(attacker) or a bitmap bit.",
+        "BasicWhitelisting (contracts/whitelisting/BasicWhitelisting.sol) is owner-managed allowlist only: isWhitelisted + add/remove; no path that calls SSVNetwork.registerValidator/bulkRegisterValidator. Reference impl cannot realize the confused-deputy story.",
+        "ISSVWhitelistingContract.isWhitelisted is external view (interfaces/external/ISSVWhitelistingContract.sol:14) \u2014 STATICCALL; cannot mutate SSV state mid-check. Registration auth is not reenterable via the callback.",
+        "docs/operators.md: private ops gated by 'direct address-based whitelists' OR 'external whitelisting contract' \u2014 dual mechanism is product design. Operator owner chooses W and fully trusts W's policy code (isWhitelisted can already return true for anyone).",
+        "docs/audit/agent-clusters-operators.md \u00a75 Whitelist bypass: 'Legacy EOA / contract whitelist | Correct isWhitelistingContract && isWhitelisted gate'; 'No unprivileged bypass of private-operator registration auth found.'",
+        "docs/audit/role-auditor.md: 'Whitelist contract chosen by operator \u2014 malicious isWhitelisted is operator-trusted'. Same trust boundary covers any W that voluntarily (or buggily) calls register as msg.sender.",
+        "proof/sweeps/hazard-2026-07/raw/whitelist-A.json dead_paths: 'Unprivileged always-true whitelist without operator cooperation: only operator owner can setOperatorsWhitelistingContract\u2026' \u2014 own worker already closed pure unprivileged attach.",
+        "Even the C3 worst_case string admits: 'Requires a whitelist contract with an attacker-callable (or ACL-buggy) register entrypoint; BasicWhitelisting alone has no such entrypoint.' That is external-W trust failure, not SSV ACL omission for ordinary EOAs."
+      ],
+      "refutation_or_confirm": "REFUTE as unprivileged registration privilege / novel confused-deputy vuln. The equality short-circuit is real but is the intentional legacy single-address gate sharing operatorsWhitelist with the contract mode: stored principal always matches itself; other callers hit isWhitelistingContract && isWhitelisted. When the slot holds W, W-as-msg.sender registering is the same dual-mode self-match Views already expose \u2014 not a silent ACL hole for arbitrary EOAs. Confused deputy only if operator-selected W exposes a public/buggy entrypoint that CALLs registerValidator: (1) only operator owner installs W; (2) operator already trusts W as the entire ACL oracle (isWhitelisted); (3) msg.sender for the cluster becomes W, so the attacker does not mint a personal private-operator cluster without being isWhitelisted; (4) capacity grief still requires that external entrypoint. Protocol cannot distinguish 'W intentionally registers as a factory' from 'W is a multipurpose deputy' without breaking dual-mode. Fix shape 'never equality-short-circuit when isWhitelistingContract' is a hardening option for custom-W footguns, not evidence of current Med unprivileged bypass. Classification intended_design; severity null.",
+      "realistic_reachability": "(a) Unprivileged EOA, honest W (BasicWhitelisting / isWhitelisted false): NO \u2014 direct register \u2192 msg.sender != W \u2192 isWhitelisted false \u2192 CallerNotWhitelistedWithData. (b) Unprivileged EOA via W without W calling register: NO \u2014 cannot forge msg.sender = W. (c) Operator installs W that has public registerValidator path: YES for registrations owned by W; requires operator cooperation/config + external W design; not unprivileged against default deploy. (d) Compromised W admin / malicious operator: operator T-track \u2014 already full ACL control via isWhitelisted. (e) Cross-operator shared W: only if same operator-chosen W; still needs (c). No realistic unprivileged privilege escalation on production paths using reference or pure-view whitelist contracts."
+    },
+    {
+      "candidate": "C4",
+      "skeptic": "S1",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.94,
+      "evidence": [
+        "contracts/modules/SSVViews.sol:344-364 getBurnRateSSV: aggregates PackedSSV operator fees + networkFee, multiplies by cluster.validatorCount into uint128, then `PackedSSVLib.unpack(PackedSSV.wrap(uint64(burnRate)))` \u2014 silent low-64-bit cast only on this view return",
+        "contracts/modules/SSVViews.sol:260-291 isLiquidatableSSV: independently sums operator fees into uint64 burnRate, updates balance via updateBalanceSSV, then calls ClusterLib.isLiquidatable \u2014 never calls getBurnRateSSV",
+        "contracts/modules/SSVClusters.sol:72-126 liquidateSSV: OperatorLib.updateClusterOperatorsSSV \u2192 updateBalanceSSV \u2192 ClusterLib.isLiquidatable(burnRate, networkFee, minBlocks, minCollateral); no getBurnRateSSV in the liquidation call graph",
+        "contracts/libraries/ClusterLib.sol:41-56 isLiquidatable: threshold = minBlocks * (burnRate + networkFee) * validatorCount as checked uint64 product; liquidity decision uses that product + minCollateral, not the view helper",
+        "contracts/modules/SSVViews.sol:309-338 getBurnRate (ETH): returns full uint256 `(unpack(networkFee+ops) * vUnits) / BPS` with no uint64 narrowing \u2014 SSV cast is legacy view packaging only",
+        "contracts/interfaces/ISSVViews.sol:202-213: getBurnRateSSV documented as view returning SSV-per-block burn for off-chain consumers",
+        "Contrast: on-chain liquidateSSV / isLiquidatableSSV share OperatorLib fee summation + ClusterLib.isLiquidatable; getBurnRateSSV is orthogonal convenience ABI"
+      ],
+      "refutation_or_confirm": "REFUTE claim that uint64 cast in getBurnRateSSV delays liquidations or creates false on-chain safety. The cast exists only in the external view return path. Authoritative liquidatability is ClusterLib.isLiquidatable, invoked by liquidateSSV and isLiquidatableSSV with separately accumulated uint64 operator burnRate and networkFee, then a checked three-factor product. A bot that mis-parses getBurnRateSSV still cannot liquidate early/late relative to the protocol: liquidateSSV reverts ClusterNotLiquidatable iff isLiquidatable is false, independent of the view. Truncation cannot rewrite storage or the liquidation gate. Mechanism is a possible off-chain display/estimate quirk, not a protocol liquidation bug.",
+      "realistic_reachability": "Any caller can invoke getBurnRateSSV on a VERSION_SSV cluster; code path is always reachable. The hazardous interpretation (cast underreports \u2192 delayed liq) is not reachable as an on-chain effect because liquidateSSV never reads that return value. Off-chain bots should use isLiquidatableSSV / balance+threshold math mirroring ClusterLib, not sole reliance on getBurnRateSSV for permissioning."
+    },
+    {
+      "candidate": "C4",
+      "skeptic": "S2",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.92,
+      "evidence": [
+        "contracts/modules/SSVViews.sol:362-363: `uint128 burnRate = PackedSSV.unwrap(aggregateFee.add(networkFee)) * cluster.validatorCount` then `uint64(burnRate)` \u2014 truncation only if feeSum_packed * V > 2^64-1 \u2248 1.844e19",
+        "test/common/constants.ts:33,36,47: NETWORK_FEE SSV \u2248 3.8264e11 wei \u2192 packed NF = 38264 (\u00f7 DEDUCTED_DIGITS=1e7); VALIDATORS_PER_OPERATOR_LIMIT=3000 bounds operator capacity and practical cluster.validatorCount",
+        "contracts/libraries/ValidatorLib.sol:14 MAX_OPERATORS_LENGTH=13 \u2014 max operators per cluster; fee sum is uint64-checked PackedSSV.add chain (0.8.24 reverts on sum overflow before the mul)",
+        "Numerical headroom (network-only): V_overflow > 2^64/38264 \u2248 4.8e14 validators \u2014 impossible vs uint32 field and 3000 ops limit",
+        "Numerical headroom (extreme paid ops): even feeSum_packed=1e12 (~10 SSV/block packed aggregate) needs V > 1.84e7 to truncate; at V=3000 need feeSum_packed \u2273 6.15e15 (~6.15e22 wei/block \u2248 61500 SSV/block) \u2014 far above any mainnet/historical SSV fee scale",
+        "contracts/libraries/ClusterLib.sol:50-52 isLiquidatable multiplies minBlocks*(burnRate+NF)*V as uint64: if feeSum*V already exceeds 2^64, then with minimumBlocksBeforeLiquidationSSV\u226b1 the liquidation product overflows first and reverts under checked arithmetic \u2014 opposite of silent underreport on the write path",
+        "C1 panel / docs residual: SSV uint64 products already classified parameter-bounded; same fee\u00d7validator domain applies here with one fewer minBlocks factor on the view intermediate",
+        "docs/audit/signal-manual-checklist.md:79 \u2014 prior FP_SAFE note: misreport only if astronomical validators (not fund path)"
+      ],
+      "refutation_or_confirm": "REFUTE as a realistic underreport hazard. The intermediate is computed in uint128 so the mul itself does not wrap; only the explicit uint64 cast can drop high bits. Under protocol-scale packed fees and validator counts (NF\u224838264, V\u2264~3000, modest operator SSV fees post-legacy freeze of SSV fee mutation in v2), feeSum*V sits many orders of magnitude below 2^64. Reaching truncation requires either governance-absurd fee levels or validator counts outside operator limits. Even in that fantasy regime, ClusterLib.isLiquidatable would hit checked uint64 overflow on its larger product rather than silently accept a wrong threshold. Claim of systematic underreported burn enabling delayed liquidations fails the numerical bound.",
+      "realistic_reachability": "Not practically reachable on mainnet or hoodi-scale params. Example: 4 ops + NF at packed 1e6 each \u2192 product at V=3000 is 1.2e10 \u226a 1.84e19. Overflow of the cast would need feeSum*V \u2273 1.84e19; incompatible with VALIDATORS_PER_OPERATOR_LIMIT=3000 and observed SSV fee packing without first reverting earlier PackedSSV.add or isLiquidatable products. Residual only if DAO sets unbounded fees and raises validator limits far beyond current constants \u2014 out of current threat model for this candidate."
+    },
+    {
+      "candidate": "C4",
+      "skeptic": "S3",
+      "classification": "already_known",
+      "severity": null,
+      "confidence": 0.95,
+      "evidence": [
+        "docs/audit/signal-manual-checklist.md:79 \u2014 FP_SAFE disposition on SSVViews.sol:363: view-only `uint64(burnRate)` into PackedSSV wrap; misreport only if astronomical validators (not fund path)",
+        "docs/audit/role-signals-manual-review.md:114 \u2014 listed under 'Not recommended as new Med+ filings from sensors alone': View-only getBurnRateSSV uint64 wrap truncation under extreme validator counts",
+        "Liquidator / bot impact surface: ISSVViews exposes both isLiquidatableSSV (authoritative boolean used to mirror liquidateSSV) and getBurnRateSSV (optional rate for ETA/threshold UX)",
+        "contracts/modules/SSVClusters.sol:97-107: third-party liquidator success depends solely on ClusterLib.isLiquidatable after updateBalanceSSV \u2014 false burn-rate view cannot open ClusterNotLiquidatable bypass or block a truly liquidatable cluster",
+        "If a bot schedules liquidations from getBurnRateSSV alone (balance / burnRate blocks remaining), extreme truncation would wrap modulo 2^64 (not saturate), yielding garbage ETAs \u2014 still does not change when liquidateSSV succeeds; isLiquidatableSSV remains correct under same domain where cast is still exact",
+        "Within realistic domain, getBurnRateSSV return equals unpack((\u03a3 op.fee + networkFee) * validatorCount) and matches the per-block component of isLiquidatable's threshold formula (threshold = minBlocks * that packed rate), so bots using either API agree until overflow fantasyland",
+        "Legacy SSV path is sunset-oriented (migrate to ETH, liquidateSSV, remove); new economic surface is ETH getBurnRate without this cast \u2014 reduces ongoing liquidator exposure to SSV view packaging",
+        "proof/sweeps/hazard-2026-07/verify/CANDIDATES.md C4 claim medium delayed-liq \u2014 same issue already closed as FP_SAFE / non-filing in role-signals review"
+      ],
+      "refutation_or_confirm": "REFUTE novelty and practical liquidator severity. Prior internal audit already classified the exact line (SSVViews getBurnRateSSV uint64 cast) as FP_SAFE view-only noise and explicitly advised against Med+ filings. Liquidator bots that matter for protocol safety must satisfy isLiquidatable inside liquidateSSV; that gate does not consult getBurnRateSSV. Using the view for off-chain burn estimates is optional UX: under all mainnet-plausible fee\u00d7validator products the cast is a pure no-op (value already fits uint64), so there is no systematic underreport that delays liquidations. Classification already_known + false operational impact \u2014 not real_novel.",
+      "realistic_reachability": "View is publicly callable; truncation branch is only theoretical at extreme V/fees. Liquidator false-safety (thinking cluster safe while isLiquidatable is true, or vice versa) does not occur in the non-overflow domain because both APIs share the same fee sum \u00d7 validatorCount packed rate. On overflow domain, isLiquidatable reverts on checked mul while getBurnRateSSV may return a wrapped value \u2014 a bot that only used the broken view might mis-estimate, but on-chain liquidateSSV still uses isLiquidatable (revert vs true/false), and such params are not mainnet-reachable. No credible delayed-liquidation profit path from this cast."
+    },
+    {
+      "candidate": "C5",
+      "skeptic": "S1",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.92,
+      "evidence": [
+        "contracts/modules/SSVDAO.sol:171-223 commitRoot \u2014 validates NotOracle, StaleBlockNumber (blockNum > latestCommittedBlock), FutureBlockNumber, AlreadyVoted, ZeroCSSVSupply / InsufficientCSSVSupply; NO check that merkleRoot != bytes32(0)",
+        "contracts/modules/SSVDAO.sol:214-216 on quorum: `seb.ebRoots[blockNum] = merkleRoot; seb.latestCommittedBlock = blockNum` \u2014 zero root is stored as a normal commitment",
+        "contracts/modules/SSVClusters.sol:424-427 _verifyEBRoots: `if (seb.ebRoots[ctx.blockNum] == bytes32(0)) revert RootNotFound()` \u2014 zero is the intentional 'no root' sentinel for the mapping default",
+        "contracts/modules/SSVClusters.sol:439-442 _verifyEBStaleness: `ctx.blockNum != seb.latestCommittedBlock` \u2192 MustUseLatestRoot \u2014 so only the latest slot is usable",
+        "docs/FLOWS.md:517-518 precondition documents RootNotFound as `ebRoots[blockNum] != bytes32(0)` \u2014 designed absence check, not a separate zero-root poison flag",
+        "test/echidna/SSVClustersEchidna.sol:1011 action_update_cluster_balance_without_root deliberately `_setCommittedRoot(..., bytes32(0))` and expects update to fail \u2014 treats zero as missing root, not a distinct hazard class",
+        "test/unit/SSVClusters/updateClusterBalance.test.ts:40 and test/e2e/effective-balance/eb-edge-cases.test.ts:461 \u2014 RootNotFound coverage for missing root (mapping default 0), same code path as a stored zero",
+        "contracts/libraries/storage/SSVStorageEB.sol:11-18 \u2014 ebRoots is mapping(uint64 => bytes32); unset slots already read as 0 \u2014 sentinel collision is structural",
+        "No second validation stage exists that would permanently disable commitRoot after a zero commit; next mono blockNum with non-zero root overwrites latestCommittedBlock and restores updates"
+      ],
+      "refutation_or_confirm": "REFUTE as novel permanent brick. Mechanically: commitRoot can store merkleRoot=0 under quorum, advance latestCommittedBlock, and then every updateClusterBalance that is forced onto that latest block hits RootNotFound because _verifyEBRoots uses zero as the 'missing root' sentinel. That is a real sentinel-collision / missing non-zero guard, NOT a permanent EB pipeline brick. (1) Permanence is false: any subsequent successful commitRoot(nonZero, blockNum' > latest) writes ebRoots[blockNum']=nonZero and advances latestCommittedBlock; MustUseLatestRoot then points at a usable root. (2) Functional impact is not unique to zero: a quorum that commits any garbage root with no valid leaves fails all proofs via InvalidProof while still advancing latestCommittedBlock \u2014 same temporary stall of explicit EB updates. (3) Zero is not a special 'poison forever' state in storage: it is identical to the unset mapping value, by design of the RootNotFound check documented in FLOWS/SPEC. Severity null for product novel Med+: residual is defense-in-depth (optional require(merkleRoot!=0)) under oracle quorum, not unprivileged freeze or fund loss.",
+      "realistic_reachability": "Reachable only if \u2265 quorum oracles (default 3-of-4 at quorumBps=7500) deliberately vote the same (blockNum, bytes32(0)) commitmentKey. Honest OZ StandardMerkleTree roots over real cluster leaves are non-zero with overwhelming probability; accidental zero requires buggy/malicious client code. While zero is latest: all updateClusterBalance revert RootNotFound. After one honest non-zero RootCommitted at a higher blockNum: pipeline fully restored. Cluster deposit/withdraw/register/liquidate (non-EB-auto) and implicit/stale vUnits fee paths continue during the window."
+    },
+    {
+      "candidate": "C5",
+      "skeptic": "S2",
+      "classification": "already_known",
+      "severity": null,
+      "confidence": 0.94,
+      "evidence": [
+        "contracts/modules/SSVDAO.sol:175-176 \u2014 commitRoot is oracle-only (`oracleIdOf[msg.sender] != 0`); unprivileged callers cannot propose or finalize roots",
+        "contracts/modules/SSVDAO.sol:205-214 \u2014 equal-weight votes; finalize only when accumulatedWeight >= (frozenSupply * quorumBps) / 10000; default 4 oracles \u00d7 7500 bps \u21d2 3-of-4",
+        "docs/SPEC.md:455-471 \u2014 permissioned 4-oracle set, 75% quorum; root content is oracle-trusted input",
+        "docs/roles.md:38-41 \u2014 oracles 'do not own cluster funds, but they do affect when the on-chain system can consume fresh EB data'; admin via replaceOracle / updateQuorumBps",
+        "docs/audit/role-trust-collapse-audit.md:36,60 \u2014 \u2265quorum oracles: 'Can stall if refuse to commit'; 'Compromised quorum can commit arbitrary Merkle roots' classified T-High operational / architecture, not unprivileged Med+",
+        "docs/audit/agent-staking-eb.md:109-117 R5 \u2014 EB oracle collusion (max-EB auto-liq) is 'oracle trust / admin set, out of scope for unprivileged Immunefi'; empty-cSSV commit DoS already documented as temporary operational stall",
+        "docs/audit/learn-tare/02-poc-findings-pipeline.md:419,437 \u2014 oracle quorum / commitRoot issues classified Null/OOS if need malicious oracle majority; OOS_TRUST = malicious DAO owner / majority oracle",
+        "proof/sweeps/hazard-2026-07/verify/CANDIDATES.md:10 \u2014 already_known: 'Oracle max-EB auto-liq \u2192 oracle T-track'; C5 itself annotated 'oracle is semi-trusted'",
+        "proof/sweeps/hazard-2026-07/raw/dao-oracle-A.json:41-46 \u2014 stronger sibling finding: quorum max-EB root \u2192 auto-liquidation theft (critical under T); zero-root is weaker same-actor DoS",
+        "docs/audit/role-auditor.md:100-101,114 \u2014 offline oracles below quorum / forged EB leaves already treated as permissioned-set / owner-recoverable, not novel U-bugs"
+      ],
+      "refutation_or_confirm": "REFUTE as novel product vulnerability under the stated trust model. Zero-root commit is strictly inside the semi-trusted oracle T envelope: finalization requires weighted quorum (default 3-of-4). The same actor coalition that can push bytes32(0) can already (a) refuse to commit any root (identical or worse EB-update stall), (b) commit arbitrary non-zero bad roots that make all Merkle proofs fail (InvalidProof) while still advancing latestCommittedBlock, or (c) commit max-EB leaves and enable auto-liquidation theft \u2014 the last already parked as oracle T-track / OOS_TRUST in CANDIDATES and trust-collapse audit. Zero-root is a weaker special case of 'quorum chooses root content' that collides with the RootNotFound sentinel; it does not expand blast radius beyond documented T-High oracle authority. Unprivileged reachability is nil. Classification already_known / T-track residual, not real_novel Med+.",
+      "realistic_reachability": "Requires control of \u2265 quorumBps of equal oracle slots (typically 3 live keys of 4). Single compromised oracle can only emit WeightedRootProposed for (blockNum, 0); without quorum, latestCommittedBlock and ebRoots unchanged \u2014 no brick. Owner can replaceOracle / lower quorum if committee is malicious. Unprivileged EOAs, cluster owners, operators, and stakers cannot call commitRoot or force a zero root."
+    },
+    {
+      "candidate": "C5",
+      "skeptic": "S3",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.93,
+      "evidence": [
+        "contracts/modules/SSVDAO.sol:178-181,214-216 \u2014 recovery path is the normal commit path: any later blockNum > latestCommittedBlock with non-zero merkleRoot and quorum weight reassigns ebRoots[newBlock] and latestCommittedBlock",
+        "contracts/modules/SSVClusters.sol:424-442 \u2014 after recovery, _verifyEBRoots passes for non-zero latest root; MustUseLatestRoot accepts the new blockNum; no sticky 'poisoned' flag or reinitializer required",
+        "contracts/modules/SSVDAO.sol:229-249 replaceOracle \u2014 owner can rotate compromised oracle keys without upgrade if committee is stuck or hostile",
+        "contracts/modules/SSVDAO.sol:257-262 updateQuorumBps \u2014 owner can adjust threshold as ops recovery (documented governance)",
+        "CLAUDE.md / ClusterLib implicit EB: vUnits = validatorCount * 10_000 when no explicit snapshot \u2014 cluster fee, deposit, withdraw, liquidateSSV/ETH (balance-based), register/remove continue without updateClusterBalance",
+        "contracts/modules/SSVClusters.sol:392-419 \u2014 updateClusterBalance is the only consumer of ebRoots for fee re-base / EB auto-liq; it is not on the critical path for stake principal custody or ordinary cluster ETH withdrawal",
+        "docs/audit/role-trust-collapse-audit.md:35-36 \u2014 EB update DoS via quorum block / refuse-to-commit already listed as T liveness residual with OracleReplaced / RootCommitted monitoring",
+        "docs/audit/agent-staking-eb.md:117 \u2014 analogous empty-cSSV commit stall: 'Temporary operational DoS of oracle commits, not permanent freeze of user cluster/stake balances'",
+        "proof/sweeps/hazard-2026-07/raw/dao-oracle-A.json:65-70 \u2014 original finding itself admits 'until a later non-zero root is committed' and labels impact temporary freeze of EB accounting \u2014 contradicts 'pipeline bricked' as permanent",
+        "SEC-SSV-03 / SEC-SSV-04 family already models oracle lag / stale EB as accepted ops residual (fee under/overcharge window), not protocol death"
+      ],
+      "refutation_or_confirm": "REFUTE 'EB pipeline bricked' as operational outcome. Even if a zero root is finalized, recovery is one standard successful RootCommitted of a non-zero Merkle root at a strictly higher blockNum \u2014 same ops cadence as normal root rotation; no storage wipe, upgrade, or reinitializer needed. Owner-side recovery (replaceOracle, quorum adjust) mirrors any other oracle-committee failure mode already documented in trust-collapse. During the window: explicit updateClusterBalance and EB-triggered auto-liquidation are paused; implicit or last-known vUnits keep fee burn and ordinary liquidate/deposit/withdraw alive (same class as Lazy-oracle / refuse-to-commit soft residual, not fund freeze). The candidate's own raw worst_case already says 'until a later non-zero root' \u2014 that is temporary ops lag under oracle T, not a novel permanent brick. Severity null.",
+      "realistic_reachability": "If zero root lands (quorum malice or catastrophic client bug): monitoring sees RootCommitted(bytes32(0), blockNum); ops/oracles submit a correct root at blockNum+\u0394; pipeline resumes immediately after quorum. If oracles are fully hostile and keep committing zero: indistinguishable from total oracle outage \u2014 owner replaceOracle restores committee; still not unprivileged. Cluster owners retain deposit/withdraw/reactivate/register paths; stakers retain stake/claim (subject to unrelated empty-supply edge). No permanent unrecoverable state from a single zero commit."
+    },
+    {
+      "candidate": "C6",
+      "skeptic": "S1",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.92,
+      "evidence": [
+        "contracts/modules/SSVClusters.sol:43-49 liquidate \u2192 OperatorLib.updateClusterOperators(..., false, cluster.validatorCount) decrements ethValidatorCount (capacity freed on liquidate)",
+        "contracts/libraries/OperatorLib.sol:325-328 updateClusterOperatorsOnReactivation: ethValidatorCount += deltaValidatorCount then reverts ExceedValidatorLimitWithData if > validatorsPerOperatorLimit \u2014 mechanism fragment of claim is real",
+        "contracts/libraries/OperatorLib.sol:378-381 updateClusterOperatorsMigration: same ethValidatorCount += validatorCount + limit check on migrateClusterToETH (incl. liquidated SSV via isClusterLiquidated branch)",
+        "contracts/modules/SSVValidators.sol:178-195 ETH remove when !cluster.active: does NOT touch ethValidatorCount (already stripped on liq) but still does cluster.validatorCount -= validatorsRemoved and writes ethClusters hash \u2014 owner can shrink inactive cluster",
+        "contracts/modules/SSVValidators.sol:231-250 SSV remove when !active: same pattern (validatorCount shrink without re-touching operator SSV counts already reduced on liquidateSSV)",
+        "contracts/modules/SSVClusters.sol:149-156 reactivate passes cluster.validatorCount into OnReactivation \u2014 after full remove, delta=0 so limit check is vacuous even if operators are at cap",
+        "contracts/libraries/ClusterLib.sol:138 hashedCluster = keccak256(abi.encodePacked(owner, operatorIds)) \u2014 fixed operator set per cluster id, but validators are not permanently glued: remove deletes validatorPKs (SSVValidators.sol:174) and exitValidator always allowed",
+        "contracts/libraries/ValidatorLib.sol:41-57 registerPublicKey binds (pubkey, owner) only \u2014 owner can re-register same or new keys under a different operatorIds set (new cluster key) after emptying the liquidated cluster",
+        "docs/SPEC.md:883 Cluster Owner may call removeValidator / bulkRemoveValidator / exitValidator; reactivate/migrate are owner paths that assume remaining validatorCount",
+        "Immunefi-style High bar in docs/audit/agent-staking-eb.md: permanent freeze of *user funds* \u2014 post-liq cluster.balance already seized/zeroed; capacity contention does not freeze residual collateral"
+      ],
+      "refutation_or_confirm": "REFUTE the permanent-grief claim. Liquidation correctly frees operator ethValidatorCount; reactivate/migrate correctly re-reserve capacity under validatorsPerOperatorLimit. That can make an *atomic full-count reactivate* fail if the freed slots were taken by other registrants \u2014 but it is not a permanent lock and not a fund freeze. While inactive, the owner may removeValidator/bulkRemoveValidator (ETH and SSV paths both allow inactive removes), monotonically reducing cluster.validatorCount so the next reactivate/migrate needs fewer (or zero) slots. Emptying the cluster makes reactivate succeed regardless of operator fullness; the owner then registers a new cluster on any operators with spare capacity (or private/whitelisted sets they control). Validator keys are unbound on remove and are not locked to the old operator set. Worst case is temporary operational delay / cost of re-clustering DVT operators \u2014 competitive capacity contention \u2014 not a protocol permanent DoS of the owner's assets or validator identity. Claim's 'permanent' and 'blocked forever' framing is false.",
+      "realistic_reachability": "A third party who can register on the victim's public operators can temporarily occupy the slots freed by liquidate so an immediate full-count reactivate reverts with ExceedValidatorLimitWithData. Reachability collapses as a permanent attack once the owner removes validators (any amount down to 0) or waits for natural churn/attacker underfunding+liquidation of the griefer's own clusters. Private operators: unprivileged filler cannot register at all (whitelist). No realistic permanent freeze path."
+    },
+    {
+      "candidate": "C6",
+      "skeptic": "S2",
+      "classification": "intended_design",
+      "severity": null,
+      "confidence": 0.94,
+      "evidence": [
+        "contracts/libraries/storage/SSVStorageProtocol.sol:16 + SSVNetwork.sol:81 \u2014 validatorsPerOperatorLimit is a protocol-level hard cap set at initialize (docs/audit/onboard-enumerations.md:210: no DAO setter in v2 modules)",
+        "contracts/libraries/OperatorLib.sol:216-218, 255-257, 325-328, 379-381, 418-419 \u2014 identical ExceedValidatorLimitWithData guard on register, increase paths, reactivate, migrate, and SSV register \u2014 one shared capacity invariant, not a reactivate-only footgun",
+        "contracts/modules/SSVClusters.sol:43-49 + OperatorLib.updateClusterOperators increase=false \u2014 liquidate must free ethValidatorCount or operators would keep counting inactive liquidated validators (double-count / permanent phantom capacity hold by dead clusters)",
+        "contracts/modules/SSVClusters.sol:85-90 liquidateSSV frees SSV operator.validatorCount the same way; migrate then re-claims ETH capacity \u2014 symmetric design for dual-cluster transition",
+        "docs/SPEC.md:1167 documents ExceedValidatorLimitWithData as the expected 'operator at validator capacity' error \u2014 capacity exhaustion is a specified failure mode, not undefined behavior",
+        "docs/audit/agent-clusters-operators.md:77 \u2014 'Reactivate / migrate without whitelist re-check: By design for existing economic relationship; not auth bypass for new registration' \u2014 existing cluster is not re-authorized; capacity is still re-checked because counts left the operator on liq",
+        "docs/audit/agent-clusters-operators.md:24-34 liquidate/reactivate races reviewed; no Med+ finding on capacity re-claim; residuals list SSV-4/5/10/etc. without capacity-fill grief",
+        "Same contention without liquidation: any active owner registering on near-full public operators also hits ExceedValidatorLimitWithData \u2014 liquidation only returns the victim to the same free-market slot competition as new registration",
+        "contracts/libraries/OperatorLib.sol:186-212 private operators gate register only; reactivate intentionally skips whitelist \u2014 operators who want exclusive capacity use whitelisting so third parties cannot fill"
+      ],
+      "refutation_or_confirm": "REFUTE as a vulnerability. validatorsPerOperatorLimit is intentional shared infrastructure capacity. Liquidation *must* decrement operator counts so dead clusters do not permanently reserve slots; reactivate/migrate *must* re-increment and re-enforce the same cap or the limit would be bypassable by liquidate\u2192reactivate cycles. Freeing slots into a permissionless (public-operator) pool where others may register is the correct economic model: capacity is not a personal lock held for liquidated owners indefinitely. Operators who need reserved capacity set whitelisted=true and control the ACL (bitmap / contract / single address). Framing normal shared-resource exhaustion after a correct free-on-liq as 'grief introduced by liquidation' confuses designed multi-tenant limits with an access-control or liveness bug. Severity null: intended accounting + intentional public-operator market structure.",
+      "realistic_reachability": "Fully reachable that public operators near the 3000 limit will reject some reactivate/migrate/register calls with ExceedValidatorLimitWithData \u2014 that is production behavior of the limit, not an exploit. Private operators are not fillable by unprivileged parties. Attack 'cost' for holding public slots is continuous ETH collateral and fee runway for the attacker's own solvent clusters (else those clusters liquidate and free the slots again). Protocol is working as designed under contention."
+    },
+    {
+      "candidate": "C6",
+      "skeptic": "S3",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.9,
+      "evidence": [
+        "Claim attacker_capability 'anyone' (proof/sweeps/hazard-2026-07/raw/clusters-B.json:57) is false for private operators: OperatorLib.updateClusterOperatorsOnRegistration enforces whitelisted bitmap / operatorsWhitelist / isWhitelisted (OperatorLib.sol:186-212); reactivate does not grant third parties registration rights",
+        "Filling material capacity requires successful registerValidator/bulkRegisterValidator: each key 48-byte pubkey uniqueness per owner (ValidatorLib.sol:47-54), msg.value sufficient to pass isLiquidatableWithVUnits after projected vUnits (ClusterLib.updateClusterOnRegistration:264-275), and ongoing fees \u2014 not a free unprivileged spam bit-flip",
+        "Governance-scale min collateral ~0.00094 ETH plus runway for burnRate+networkFee over minimumBlocksBeforeLiquidation (CLAUDE.md ETH liquidation check; SPEC liquidation params) \u2014 holding thousands of slots to block a large victim is capital-intensive and leaves the griefer's clusters liquidatable if underfunded",
+        "If griefer underfunds to minimize capital, liquidate / updateClusterBalance auto-liq frees ethValidatorCount again (SSVClusters.sol:43-49, 547-551) \u2014 grief is not self-sustaining without continuous solvency spend",
+        "Owner cannot 'change operators' on the same cluster id (ClusterLib.sol:138) \u2014 true, but that is identity hashing, not a lock: remove all validators from liquidated cluster then registerValidator with a new sorted operatorIds set creates a new hashedCluster; migrate of empty liquidated SSV similarly re-adds 0 ethValidatorCount (OperatorLib.sol:379 with validatorCount=0)",
+        "SSV liquidated migrate blocked only while eth side is full *and* owner still carries full validatorCount; same remove-while-inactive mitigation applies (SSVValidators.sol:231-250); active non-liquidated SSV migrate also competes for ETH capacity by design (updateClusterOperatorsMigration always += validatorCount)",
+        "docs/audit/role-security.md:50 bulk register grief framed as gas/self-paid; no catalog Med+ for capacity sniping post-liq",
+        "docs/audit/onboard-enumerations.md:226 ExceedValidatorLimitWithData listed as expected OperatorLib revert, not residual hazard",
+        "No SEC-SSV / CANDIDATES.md 'already known' entry for this pattern; absence is because it is not a protocol bug \u2014 classifying as novel Med grief would re-label intentional capacity markets"
+      ],
+      "refutation_or_confirm": "REFUTE. The candidate overstates both attacker privilege and permanence. (1) Unprivileged fill works only on public operators; private operators require operator-granted whitelist \u2014 so 'anyone griefs any liquidated cluster' is false for the common exclusive-operator deployment model. (2) Even on public operators, occupying the freed band requires real registrations with solvent ETH collateral and fee runway; underfunded occupation is auto-cleared by liquidation, so the attacker pays continuously to keep the DoS up. (3) Victim recovery does not require waiting for the attacker: shrink or empty validatorCount while inactive, then reactivate (0-cost on the limit) and/or re-form a cluster on other operators. What remains is expensive, temporary, public-operator capacity competition \u2014 below Immunefi Med 'griefing' when framed as permanent freeze, and not a novel accounting hole. Classification false_positive: claim's unprivileged + permanent conjunction fails against code and economics.",
+      "realistic_reachability": "(a) Public operators near cap: temporary full-count reactivate/migrate revert is realistic after liq + competing registers; attacker must fund solvent clusters for the hold duration. (b) Private operators: unprivileged attacker cannot register \u2192 path N/A. (c) Permanent block of a solvent owner who is willing to remove/rebuild: NO. (d) Theft / stranded ETH from this mechanism alone: NO (liq already took balance; deposit still possible on liquidated? deposit requires VERSION_ETH and does not require active \u2014 but that does not restore capacity; owner funds not trapped by ExceedValidatorLimit). Overall: not a reportable permanent grief bug."
+    },
+    {
+      "candidate": "C7",
+      "skeptic": "S1",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.94,
+      "evidence": [
+        "contracts/modules/SSVViews.sol:238-241 isLiquidatable (ETH): ungated loop \u2014 `clusterIndex += ethSnapshot.index + (block.number - ethSnapshot.block) * ethFee`; `burnRate += ethFee` for every operatorId",
+        "contracts/libraries/OperatorLib.sol:249-264 updateClusterOperators (liquidate path): fee/snapshot mutation only if `ethSnapshot.block != 0`; always `cumulativeIndex += ethSnapshot.index` (frozen index for removed ops)",
+        "contracts/modules/SSVViews.sol:324-328 getBurnRate: includes `op.ethFee` only when `op.owner != address(0)`",
+        "contracts/modules/SSVOperators.sol:356-366 _resetOperatorState: zeroes ethSnapshot.block, ethSnapshot.balance, ethFee, snapshot.block/balance/fee, ethValidatorCount, validatorCount \u2014 does NOT clear owner or ethSnapshot.index (index already frozen by updateSnapshotSt just before reset)",
+        "contracts/modules/SSVOperators.sol:72-104 removeOperator: checkOwner \u2192 settle snapshot \u2192 _resetOperatorState \u2192 delete operatorEthVUnits/fee requests/whitelist; owner preserved",
+        "Algebra after remove: ethFee=0, ethSnapshot.block=0, index frozen I. View: I + (B-0)*0 = I, burn += 0. Liquidate: skip fee branch, index += I. getBurnRate: owner!=0 adds ethFee=0. All three contribute 0 fee and identical index I",
+        "contracts/modules/SSVClusters.sol:43-64 liquidate: burnRate from updateClusterOperators then isLiquidatableWithEB; ClusterNotLiquidatable only if third-party and not liquidatable after settlement",
+        "test/sanity/removed-operator.test.ts:30-61 \u2014 removeOperator then mine ~1e12 blocks; isLiquidatable true and liquidate succeeds (no view/mutation divergence)",
+        "proof/sweeps/hazard-2026-07/raw/views-A.json:73-74 dead_paths already notes: isLiquidatable vs liquidate with removed ops (fee=0,block=0) match numerically despite different gates"
+      ],
+      "refutation_or_confirm": "REFUTE material three-way mismatch. Source predicates differ (all ops vs ethSnapshot.block!=0 vs owner!=0), but under the only production transition that separates them \u2014 removeOperator \u2014 fees and blocks are jointly zeroed while index is frozen. Substituting those postconditions into the three formulas yields identical burnRate contribution (0) and identical clusterIndex contribution (frozen index). Therefore isLiquidatable cannot return true while liquidate reverts ClusterNotLiquidatable solely because of inclusion rules, and getBurnRate does not over-count removed operators. The claim\u2019s \u201cwrong liquidation decisions / stuck liquidatable state\u201d requires a state where ethFee\u22600 with ethSnapshot.block==0 (or nonzero fee with owner==0); that state is not produced by removeOperator. Predicate diversity without numeric divergence is a false-positive hazard signal, not an economic bug.",
+      "realistic_reachability": "Reachable surface is clusters with 1+ removed operators still in the operatorIds set (common ops lifecycle). On that surface, all three paths agree numerically; liquidate after long idle is covered by sanity test. No attacker-controlled transition makes ethFee survive block zeroing, so the claimed false-positive/false-negative liquidation split is not realistically reachable."
+    },
+    {
+      "candidate": "C7",
+      "skeptic": "S2",
+      "classification": "intended_design",
+      "severity": null,
+      "confidence": 0.92,
+      "evidence": [
+        "docs/FLOWS.md:629-644 \u2014 Removed Operator Detection table: different predicates (block==0, owner, isActive) documented as consistent; getSSVBurnRate uses owner!=0 because 'removed operators pass this but contribute zero fee (fee already zeroed)'; postconditions: owner preserved, all fees/snapshots zeroed",
+        "docs/SPEC.md:162-163 \u2014 operator.snapshot.block==0 && ethSnapshot.block==0 means removed (_resetOperatorState zeroed all fields except owner); skipped during cluster ops",
+        "docs/SPEC.md:134-135 \u2014 removed operators skipped on reactivation/migration; reduced coverage intentional; fees excluded from reactivation calc",
+        "contracts/libraries/OperatorLib.sol:249-250 comments: 'only update active operators (block != 0)'; 'removed operators have block == 0 and contribute their preserved index'",
+        "contracts/modules/SSVOperators.sol:356-366 _resetOperatorState intentionally leaves owner (and frozen index via not clearing index after pre-reset updateSnapshotSt) so historical identity and last settled index remain",
+        "contracts/libraries/OperatorLib.sol:125-136 ensureETHDefaults: first ETH touch sets ethSnapshot.block=block.number before optional ethFee=DEFAULT \u2014 fee never activated while block stays 0",
+        "contracts/modules/SSVOperators.sol:55-57 registerOperator sets owner, ethFee, and ethSnapshot.block together; executeOperatorFee (170-172) and reduceOperatorFee (202-212) only after checkOwner (requires a live block) and/or ensureETHDefaults",
+        "contracts/modules/SSVClusters.sol:218-230 withdraw uses the same ungated view-style index/fee loop as isLiquidatable \u2014 consistent with frozen-fee post-remove math",
+        "Operator owner is never assigned address(0) after register (only write: SSVOperators.sol:55); getBurnRate\u2019s owner!=0 gate therefore never drops a live fee-bearing operator"
+      ],
+      "refutation_or_confirm": "REFUTE as novel defect. The three inclusion predicates are intentional (or at least co-designed) with removeOperator postconditions, not an accidental ACL-style inconsistency. Mutation paths correctly treat \u201cactive ETH operator\u201d as ethSnapshot.block!=0 so they do not re-accrue or mutate removed operators; views may omit the block gate because ethFee is contractually zero after removal, making `(block-0)*0` and `+=0` safe; getBurnRate\u2019s owner!=0 filter matches historical SSV burn-rate style and FLOWS explicitly notes removed ops still pass that check but add zero fee. Claiming a security bug from \u201cthree different predicates\u201d ignores the documented invariant that makes them extensionally equal for burn contribution. Residual code-hygiene (unify gates) is style/maintainability, not an economically material liquidation hazard under current write paths.",
+      "realistic_reachability": "Design is fully live: every removeOperator leaves owner set, fees zero, blocks zero, index frozen; every liquidate/isLiquidatable/getBurnRate on mixed active+removed sets exercises the triple. Behavior matches FLOWS/SPEC expectations. Only a future regression that sets ethFee without setting ethSnapshot.block (or zeroes owner without zeroing fee) would resurrect a real divergence \u2014 that is a different bug to gate on review of new writers, not a present C7 exploit."
+    },
+    {
+      "candidate": "C7",
+      "skeptic": "S3",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.9,
+      "evidence": [
+        "Claim worst_case (raw/views-A.json:49-51): ethFee non-zero while ethSnapshot.block==0 \u2192 views/withdraw over-accrue (block-0)*fee; liquidate under-counts burn \u2192 isLiquidatable true / liquidate ClusterNotLiquidatable",
+        "All production ethFee writers: registerOperator (SSVOperators.sol:55-59 block+fee), ensureETHDefaults (OperatorLib.sol:126-133 sets block before fee), executeOperatorFee after checkOwner+prior ensureETHDefaults on declare (118-120,170-172), reduceOperatorFee ensureETHDefaults then fee (202-212), _resetOperatorState zeros fee with block (356-359). No writer leaves ethFee>0 with block==0",
+        "Partial upgrade / legacy: SSV-only ops have ethFee==0 until ensureETHDefaults; ETH isLiquidatable/getBurnRate require VERSION_ETH (SSVViews.sol:229-230,320); migrate/register ETH call ensureETHDefaults or updateSnapshot before fee use (OperatorLib.sol:369-383)",
+        "Even if burnRate gates diverged, collateral-floor branch of isLiquidatableWithEB (ClusterLib.sol:76-78) is gate-independent: balance < minimumLiquidationCollateral \u2192 true on both view and liquidate after settlement; stuck case needs threshold branch only with mismatched operator burn sums",
+        "liquidate always settles via updateClusterOperators then re-checks isLiquidatableWithEB with that path\u2019s burnRate (SSVClusters.sol:43-64) \u2014 mutation is self-consistent; owner self-liquidate bypasses the check entirely (clusterOwner==msg.sender)",
+        "getBurnRate is informational wei/block (ops+network)\u00d7vUnits/BPS (SSVViews.sol:331-338), not the burnRate arg to isLiquidatableWithEB; liquidator decision surface is isLiquidatable / liquidate, not getBurnRate alone. Including network fee in the view return is API design, not a third inclusion bug vs liquidate\u2019s operator-only cumulativeFee",
+        "Economic materiality: under reachable states, removed operators remove fee from all three paths equally \u2014 no systematic under/over-liquidation of collateral, no permanent isLiquidatable-true liquidate-false lock (sanity test liquidates after remove+massive mine)",
+        "Latent-only framing in discovery itself: 'Today removeOperator zeroes fee so practical impact is latent' (views-A.json:51) \u2014 concedes non-materiality without invariant break"
+      ],
+      "refutation_or_confirm": "REFUTE economic materiality. The skeptic accepts that the three predicates are textually inconsistent, but material wrong decisions require an ethFee\u2227block==0 (or fee\u2227owner==0) state that no current code path creates. Absent that, (1) isLiquidatable and liquidate apply the same numeric burn and index for every reachable operator configuration, so third-party liquidations neither spuriously fail nor falsely succeed from inclusion alone; (2) getBurnRate cannot mislead bots into a stuck state because when fees are zero its operator sum matches liquidate, and when operators are live owner is always set so it does not drop fees; (3) owner can always self-liquidate. Severity of a purely latent style inconsistency with no fund-flow or liveness impact under maintained invariants is null \u2014 classify as false_positive for the claimed medium liquidation hazard.",
+      "realistic_reachability": "Attacker (operator_owner) can removeOperator mid-cluster; that is the strongest realistic exercise of the triple gates and yields agreement, not divergence. No unprivileged or privileged sequence under current modules produces ethFee>0 with ethSnapshot.block==0. Hypothetical storage corruption / future bad writer is out of scope for C7 as a live v2.0.0 issue. Not economically material on mainnet parameters."
+    },
+    {
+      "candidate": "C8",
+      "skeptic": "S1",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.94,
+      "evidence": [
+        "contracts/modules/SSVStaking.sol:2 pragma solidity 0.8.24; L187-210 _syncFees; L206: `s.accEthPerShare += uint128((newFeesWei * PRECISION) / totalStaked)`",
+        "contracts/libraries/SSVCoreTypes.sol:16 PRECISION = 1e18; L4-5 PackedETH is uint64; L19 ETH_DEDUCTED_DIGITS = 100_000; L26-28 _safeUint64 reverts on >uint64 (used by networkTotalEarnings, not by this cast)",
+        "Solidity 0.8.x: arithmetic (+, *, /) is checked and reverts on overflow; explicit narrowing cast `uint128(uint256)` truncates high bits and does NOT revert (docs: explicit conversions still cut higher-order bits). Claim that the cast itself 'overflow-freezes' is false \u2014 freeze would require the subsequent checked uint128 `+=` after a non-truncated delta",
+        "Max single-sync newFeesWei bounded by PackedETH/unpack: (2^64-1)*ETH_DEDUCTED_DIGITS \u2248 1.844e24 wei (~1.84e6 ETH). Product newFeesWei*PRECISION \u2264 ~1.84e42 \u226a 2^256 \u2014 mul never reverts under protocol packing",
+        "Cast truncates only when (newFeesWei * 1e18) / totalStaked > 2^128-1 \u2248 3.4028e38 \u21d2 newFeesWei/totalStaked \u2273 3.4028e20 wei per share",
+        "contracts/modules/SSVStaking.sol:24 MINIMAL_STAKING_AMOUNT = 1_000_000_000; stake() reverts StakeTooLow below that. At totalStaked \u2265 1e9, truncation needs newFeesWei \u2273 3.4e29 wei \u2248 3.4e11 ETH in one sync \u2014 far beyond PackedETH max (~1.84e6 ETH) and any realistic cumulative DAO fee mass",
+        "At totalStaked \u2265 1e9, lifetime fees F to push accEthPerShare to uint128 max: F \u2273 3.4e29 wei (same absurd ETH scale). Healthy or MINIMAL-bound markets never approach the ceiling",
+        "docs/audit/signal-manual-checklist.md:71 marks SSVStaking.sol:202 uint128((newFeesWei*PRECISION)/totalStaked) as FP_SAFE (floor into acc; domain-safe)",
+        "proof/sweeps/hazard-2026-07/raw/staking-A.json:34-39 is the source claim; composition admits dust solo supply \u2014 not the MINIMAL path"
+      ],
+      "refutation_or_confirm": "REFUTE as a general staking truncation/freeze bug. The cast is silent-truncate (not checked SafeCast), so the claim is directionally right about missing overflow checks \u2014 but under every totalSupply that respects MINIMAL_STAKING_AMOUNT (1e9), both (a) single-step cast truncation and (b) cumulative uint128 `+=` overflow are numerically unreachable: the required fee mass exceeds PackedETH capacity and any plausible network-fee lifetime by many orders of magnitude. The only arithmetic that can revert here under mainnet-scale params is ordinary checked math on impossible values; the intermediate mul cannot overflow uint256 given unpack bounds. Framing 'tiny supply + large unsynced fees' smuggles a post-unstake dust totalSupply\u226aMINIMAL, which is not the steady-state stake floor the protocol enforces on entry. Severity null: false positive under the MINIMAL-bounded domain the product actually uses.",
+      "realistic_reachability": "Not reachable while cSSV totalSupply \u2265 MINIMAL_STAKING_AMOUNT (any honest staker, or any residual \u22651e9). Governance ethNetworkFee and daoTotalEthVUnits only move fee accrual rate; they cannot produce 10^11 ETH of DAO network earnings. PackedETH / _safeUint64 on networkTotalEarnings hit their own ceilings long before accEthPerShare approaches 2^128 at MINIMAL supply. Truncation/freeze at the uint128 cast is not a realistic production hazard on the MINIMAL path."
+    },
+    {
+      "candidate": "C8",
+      "skeptic": "S2",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.91,
+      "evidence": [
+        "contracts/modules/SSVStaking.sol:67-94 requestUnstake: amount==0 reverts; no residual MINIMAL floor; burn after _syncFees \u2014 last staker may leave totalSupply = 1 wei (stake 1e9, unstake 1e9-1)",
+        "contracts/modules/SSVStaking.sol:44-58 stake: _syncFees runs before mint, so a subsequent stake still divides by pre-mint dust supply for that window",
+        "deployments/* networkFeeEth = 3550900000 wei; CLAUDE.md ethNetworkFee ~3.5509e9 wei/block per 32-ETH vUnit baseline (~0.00928 ETH/validator-year at 12s blocks)",
+        "Truncation threshold at totalStaked=1: newFeesWei \u2273 3.4e20 wei \u2248 340 ETH unsynced. At N validators \u2248 N\u00d73.55e9 wei/block: blocks to 340 ETH \u2248 9.58e10/N. N=1e3 \u2192 ~36y; N=1e4 \u2192 ~3.7y; N=1e5 \u2192 ~4.4 months \u2014 long empty-market windows",
+        "Freeze path is not the cast (truncated delta always \u2264 type(uint128).max so `+=` from 0 succeeds): freeze requires many in-range syncs under dust so cumulative accEthPerShare approaches 2^128 (~340 ETH total lifetime fees at supply=1), then checked `+=` reverts on next positive delta \u2014 blocking stake/requestUnstake/claimEthRewards/syncFees/onCSSVTransfer",
+        "Anyone may call stake(MINIMAL_STAKING_AMOUNT) with 1e9 SSV wei = 10^-9 SSV (ERC-20 18 decimals) \u2014 economically free re-capitalization of supply if freeze has not already locked _syncFees",
+        "ProtocolLib.networkTotalEarnings (ProtocolLib.sol:85-90): single-window earningsUnits go through _safeUint64 \u2014 extreme fee\u00d7vUnits\u00d7blocks reverts SafeCastOverflow before building a pathological multi-million-ETH one-shot delta that only truncates",
+        "docs/audit/agent-staking-eb.md R1 / SEC-SSV-02: empty-market fee orphan is known Low/info protocol-revenue residual; dust supply is the same empty-liquidity obligation class, not a separate principal-theft gadget",
+        "No path steals another user's staked SSV or over-pays claimEthRewards: claim still capped by stakingEthPoolBalance and ethDaoBalance packing; truncation under-credits index vs pool (pool-favoring / orphan), does not mint free ETH"
+      ],
+      "refutation_or_confirm": "REFUTE the medium 'truncates or freezes staking' product claim as a realistic unprivileged hazard. Dust totalSupply=1 is constructible, and Solidity does truncate uint128 casts \u2014 but turning that into truncation needs ~340 ETH of lag at 1 wei supply, and turning it into a permanent freeze needs ~340 ETH of successfully synced fees under sustained dust plus a further positive delta. That is multi-month to multi-year empty-market persistence at projected mainnet fee rates, not a one-tx grief. Impact if forced is still protocol-yield accounting / self-DoS of an empty staking surface (same class as SEC-SSV-02 orphan), not seizure of third-party principal. While the market has any non-dust staker, thresholds collapse back to the impossible MINIMAL-bound regime (C8-S1). Claim overstates both severity and reachability.",
+      "realistic_reachability": "Only under a solo/dust cSSV market maintained for a long fee-accrual horizon (hundreds of ETH network revenue with totalSupply\u226a1e9). Attacker cost to create dust is negligible (1e9 SSV wei stake then partial unstake) but attacker cannot stop others from staking MINIMAL almost free, and cannot force 340 ETH of network fees without a large live validator set over long time. Not a practical mainnet freeze or theft path for a healthy or recovering staking market."
+    },
+    {
+      "candidate": "C8",
+      "skeptic": "S3",
+      "classification": "intended_design",
+      "severity": null,
+      "confidence": 0.9,
+      "evidence": [
+        "contracts/libraries/storage/SSVStorageStaking.sol:20-21: `uint128 accEthPerShare` is the intentional packed storage type for the global index (scaled by PRECISION)",
+        "contracts/modules/SSVStaking.sol:206 mirrors SPEC/docs formula: accEthPerShare += (unpack(newFees) * 1e18) / totalSupply \u2014 floor division is explicit product design (docs/SPEC.md:394-400, 976-982; CLAUDE.md staking rewards)",
+        "No SafeCast on this line by design: domain assumes totalSupply and fee mass keep delta and cumulative index inside uint128; contrast SSVCoreTypes._safeUint64 used where PackedETH/SSV writers must enforce pack bounds",
+        "docs/audit/signal-manual-checklist.md:71 \u2014 same site reviewed under narrow-cast signal and closed FP_SAFE: `uint128((newFeesWei*PRECISION)/totalStaked)` floor into acc",
+        "docs/audit/role-amm-defi-audit.md:129-141 and agent-staking-eb.md:62-67 quote the identical _syncFees body; residual called out is totalSupply==0 orphan (SEC-SSV-02 / BUG-6), not uint128 width",
+        "docs/audit/role-protocol-accounting-audit.md:197 \u2014 invariant accEthPerShare monotonic; empty supply skips increase \u2014 design of the accumulator, not an open cast bug",
+        "Floor settle/claim: pending = bal*(idx-userIdx)/PRECISION; claim truncates to ETH_DEDUCTED_DIGITS \u2014 pool-favoring dust is intentional (SPEC forfeited dust discussion; impl orphans sub-precision wei, Info)",
+        "CANDIDATES.md already-known list includes SEC-SSV-02 empty cSSV accEthPerShare skip; dust ultra-low supply is the continuous extension of that empty-liquidity schedule, already in empty_liquidity_reward_time_reviewed obligation coverage",
+        "proof/sweeps/hazard-2026-07/raw/staking-A.json dead_paths: requestUnstake uint192 cast reverts in 0.8; JIT stake does not steal past fees \u2014 surrounding staking arithmetic treated as domain-safe"
+      ],
+      "refutation_or_confirm": "REFUTE novelty and Med+ severity. Storing and updating accEthPerShare as uint128 with an explicit cast after floor division is intentional accumulator design (storage layout + 1e18 fixed-point), not a forgotten overflow check. Prior signal and staking audits already examined this line and closed it as domain-safe, while separately filing the real empty-supply behavior as SEC-SSV-02 (Low). Elevating silent cast truncation under pathological 1-wei supply to a new medium freeze finding re-litigates the same empty/dust liquidity design surface without a new fund-loss mechanism: rewards remain pool-capped, index floors against over-claim, and uint128 width is adequate for any MINIMAL-bounded supply. Classification: intended_design (with empty-market residual already known as SEC-SSV-02 class), not real_novel.",
+      "realistic_reachability": "Code path runs on every stake, unstake, claim, syncFees, and cSSV transfer settle \u2014 fully reachable. Harmful truncation or `+=` freeze is not reachable under intended operating assumptions (non-dust totalSupply, packed fee bounds, projected ethNetworkFee). Empty/dust market yield quirks are accepted Low design residuals already documented; no separate novel cast exploit is in scope as a product bug."
+    },
+    {
+      "candidate": "FP-R",
+      "skeptic": "S1",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.99,
+      "evidence": [
+        "contracts/interfaces/external/ISSVWhitelistingContract.sol:14 \u2014 `function isWhitelisted(address account, uint256 operatorId) external view returns (bool)` is explicitly `view`",
+        "contracts/libraries/OperatorLib.sol:205-208 \u2014 sole mutating-path call site: `ISSVWhitelistingContract(whitelistedAddress).isWhitelisted(msg.sender, operatorId)` typed through that interface (high-level external view call)",
+        "Solidity 0.8.x codegen: external calls to functions declared `view`/`pure` emit EVM opcode STATICCALL (0xfa), not CALL \u2014 compiler does not emit a state-mutating CALL for this site",
+        "EIP-214 STATICCALL: sets STATIC flag for the child frame; any state-changing opcode (SSTORE, LOG*, CREATE*, SELFDESTRUCT) or CALL with nonzero value reverts; STATIC flag is inherited by nested calls, so a nested `ssvNetwork.removeOperator` / `withdrawOperatorEarnings` that SSTOREs also reverts",
+        "contracts/modules/SSVOperators.sol:72 removeOperator is nonReentrant and immediately SSTOREs reentrancy status via SSVReentrancyGuardLib._nonReentrantBefore (status=ENTERED) \u2014 forbidden under STATIC",
+        "contracts/modules/SSVOperators.sol:87-100 removeOperator also SSTOREs operator reset, deletes vUnits/fee requests/whitelist, then CoreLib.transferBalance (CALL with value) \u2014 all forbidden under STATIC even without the guard",
+        "contracts/modules/SSVOperators.sol:242-256 withdrawOperatorEarnings / withdrawAll* likewise nonReentrant + balance zeroing + ETH transfer \u2014 same STATIC death",
+        "contracts/modules/SSVValidators.sol:26-38 registerValidator is intentionally not nonReentrant (true premise of the claim) \u2014 irrelevant: the whitelist callback cannot open a state-mutating reentry window because STATICCALL sandboxes the entire subtree",
+        "contracts/modules/SSVViews.sol:187,216 and ERC165Checker.supportsInterface also use view/staticcall for whitelist probing \u2014 consistent static surface",
+        "proof/sweeps/hazard-2026-07/raw/whitelist-A.json:72 dead_paths: explicitly rules out 'Malicious isWhitelisted state-mutating reentrancy' for the same STATICCALL reason",
+        "docs/audit/agent-clusters-operators.md:46 \u2014 prior audit: 'Whitelist isWhitelisted as reentrancy vector | Interface is view \u2192 Solidity uses staticcall; cannot mutate state'",
+        "docs/audit/role-security.md:21,31 \u2014 same conclusion; 'BadOperator whitelist reentry cannot withdraw'"
+      ],
+      "refutation_or_confirm": "The CRITICAL double-pay story requires that inside `isWhitelisted` the whitelist contract (also operator.owner) successfully calls `removeOperator` or `withdrawOperatorEarnings`, pays out ethSnapshot.balance, returns true, then outer registration writebacks a stale memory Operator and re-credits the balance. That is impossible under the actual call opcode. OperatorLib invokes the interface-declared `view` function, so the EVM uses STATICCALL. Under EIP-214, any attempt to SSTORE (reentrancy lock, snapshot zero, _resetOperatorState, delete mappings) or transfer ETH with value reverts the static frame; the high-level Solidity call then reverts or is treated as failure and registration aborts with CallerNotWhitelistedWithData / bubbled revert \u2014 it never continues past the callback with a successful nested payout. Absence of nonReentrant on registerValidator does not create a reentrancy window on this edge: STATICCALL, not the diamond reentrancy mutex, is the hard fence. Claim is a false positive of mistaking an unguarded outer function + memory-copy pattern for an exploitable CALL callback.",
+      "realistic_reachability": "Attacker can deploy a contract that is both operator.owner and ISSVWhitelistingContract, set it via setOperatorsWhitelistingContract, and have a registrant hit the isWhitelisted branch. Any state-mutating reentry attempt inside that callback reverts under STATICCALL; registration either fails or (if isWhitelisted is pure/read-only and returns true) completes with normal single-pay accounting only. No double-pay of operator ETH earnings is reachable on-chain with solc 0.8.24 + this interface."
+    },
+    {
+      "candidate": "FP-R",
+      "skeptic": "S2",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.97,
+      "evidence": [
+        "contracts/libraries/OperatorLib.sol:180-222 updateClusterOperatorsOnRegistration \u2014 precise order for each operatorId: (1) storage ref operatorSt; (2) ensureOperatorExist; (3) ensureETHDefaults(operatorSt) mutates storage if needed; (4) `Operator memory operator = operatorSt` copy; (5) whitelist checks including external isWhitelisted; (6) updateSnapshot(operator, operatorId) on MEMORY; (7) ethValidatorCount += delta on MEMORY; (8) `s.operators[operatorId] = operator` full struct writeback",
+        "The claimed double-pay gadget is exactly stale-memory writeback: if between steps (4) and (8) a nested removeOperator/withdraw zeroed storage.ethSnapshot.balance and paid ETH, step (8) would restore pre-callback balance from memory \u2014 classic CEI/TOCTOU pattern IF the external call were a mutating CALL",
+        "But step (5) cannot complete a nested payout: isWhitelisted is interface-view \u2192 STATICCALL; nested removeOperator does _resetOperatorState + transfer after reading balance into locals \u2014 all SSTOREs/value-CALLs revert under STATIC before any ETH leaves and before any successful return to the outer frame",
+        "Even hypothetically if withdraw only transferred without clearing storage, writeback would still not double-pay beyond true balance \u2014 the actual claim needs successful clear+pay then restore; STATICCALL blocks the clear+pay half",
+        "removeOperator CEI (SSVOperators.sol:72-104): reads balances into locals, _resetOperatorState (zeros operator), deletes auxiliary maps, THEN transfers. Under a real CALL this would be CEI-safe against same-function reentry AND nonReentrant; under STATICCALL it never reaches transfer",
+        "OperatorLib.sol:202 short-circuit: if operatorsWhitelist[op] == msg.sender, isWhitelisted is never invoked \u2014 so the whitelist-contract callback path only runs when the registrant is NOT the whitelist address itself. Attacker-as-owner must be the whitelisting contract answering for a third-party registrant; still STATICCALL-sandboxed",
+        "ensureETHDefaults runs on storage BEFORE the memory copy (L183-184) \u2014 any first-ETH fee seed is already committed; a failed static reentry cannot leave half-seeded fee state from the callback (callback cannot SSTORE)",
+        "Post-callback updateSnapshot on memory uses operator.ethSnapshot from the pre-callback copy and current block; writeback is the single source of truth for that registration step \u2014 no second independent balance credit from the callback path",
+        "docs/audit/agent-clusters-operators.md:68-69 notes memory write-back after ensureETHDefaults was already fixed for a prior issue (copy taken after storage init) \u2014 authors were aware of writeback hazards and still classified whitelist reentrancy as staticcall-safe",
+        "Shared reentrancy mutex (SSVStorageReentrancy) is indeed not set by registerValidator \u2014 S2 does not dispute that structural observation \u2014 but it is not the protecting mechanism on this edge; opcode-level STATIC is"
+      ],
+      "refutation_or_confirm": "Memory-writeback analysis confirms the *shape* of a dangerous pattern: Operator is snapshotted to memory, an external call sits in the middle, then the full struct is written back. Under a normal CALL, that would be a credible CRITICAL double-pay if the callback could drain and zero ethSnapshot.balance. Under the real code, the middle call is STATICCALL to a view interface, so the callback cannot alter SSV storage or transfer value. Therefore the writeback only commits the legitimate registration mutation (validatorCount / index / fee accrual on the same memory image), never a resurrected balance after a successful nested remove/withdraw. The claim confuses a latent CEI smell (unguarded register + memory copy) with an instantiated exploit; without a state-mutating callback the smell is not a bug. Classification: false_positive.",
+      "realistic_reachability": "Source-level TOCTOU window exists only as dead code relative to EVM semantics: no successful path reaches 'pay once in callback + writeback restore + pay again'. Fuzzing or mainnet operators setting malicious whitelisting contracts can DoS their own private registration (revert/gas) but cannot double-withdraw operator ETH via this writeback."
+    },
+    {
+      "candidate": "FP-R",
+      "skeptic": "S3",
+      "classification": "false_positive",
+      "severity": null,
+      "confidence": 0.96,
+      "evidence": [
+        "contracts/test/mocks/FakeWhitelistingContract.sol:8-66 \u2014 deliberate reentrancy mock: ERC165 claims ISSVWhitelistingContract; fallback on isWhitelisted.selector does low-level `ssvContract.call(registerValidator...)` \u2014 i.e. tries mutating reentry during whitelist check",
+        "contracts/test/mocks/BadOperatorWhitelistingContract.sol:9-32 \u2014 deliberate earnings-theft mock: fallback on isWhitelisted.selector calls BeneficiaryContract.withdrawOperatorEarnings \u2014 exactly the claim's withdraw-inside-callback gadget",
+        "contracts/test/mocks/AttackerWhitelistingContract.sol \u2014 AttackerContract.startAttack only outer-calls registerValidator; not a successful in-callback double-pay harness",
+        "Neither FakeWhitelisting nor BadOperator implements a proper `view isWhitelisted` that returns true after mutating \u2014 they use non-view fallback hoping for CALL; under OperatorLib's typed view call the EVM STATICCALL causes any nested SSTORE/value transfer to fail, so the outer isWhitelisted call reverts rather than returning success after payout",
+        "docs/audit/role-security.md:31 \u2014 explicit prior conclusion: 'Whitelist external call is Solidity view \u2192 staticcall (cannot mutate; BadOperator whitelist reentry cannot withdraw)' \u2014 names the BadOperator mock pattern as non-exploitable",
+        "docs/audit/agent-clusters-operators.md:46,75 \u2014 checklist marks whitelist isWhitelisted reentrancy as staticcall-safe; whitelist ACL gate itself is correct, not a double-pay vector",
+        "test/unit/SSVOperators/reentrancy.test.ts + contracts/test/mocks/OperatorEarningsReentrancy.sol \u2014 reentrancy tests cover ETH *receive* callback during withdrawOperatorEarnings (real CALL with value), which nonReentrant correctly blocks; they do not need to cover isWhitelisted because that path never delivers a mutating CALL",
+        "proof/sweeps/hazard-2026-07/raw/operators-A.json:78 dead_path: 'Whitelist isWhitelisted reentrancy to restore operator balance after withdraw: interface is view \u2192 STATICCALL; state-changing reenter reverts \u2014 not exploitable for theft'",
+        "proof/sweeps/hazard-2026-07/raw/validators-A.json:60: 'Whitelist isWhitelisted reentrancy during register: interface marks view \u2192 STATICCALL; cannot mutate SSV state mid-register'",
+        "proof/sweeps/hazard-2026-07/raw/whitelist-A.json:72 same dead_path; CANDIDATES.md and route/obligation_map.md label FP-R as expected FP (view\u2192STATICCALL)",
+        "proof/sweeps/hazard-2026-07/raw/proxy-upgrade-A.json:31-36 is the originating CRITICAL claim \u2014 mechanism text incorrectly labels the external interaction a 'CALL' and argues nonReentrant on remove/withdraw does not see a lock because register never set ENTERED; that analysis skips that STATICCALL reverts before remove/withdraw can SSTORE or transfer, so lock observation is moot",
+        "contracts/whitelisting/BasicWhitelisting.sol:24 and MockWhitelistingContract.sol:20 \u2014 production/test happy-path impls are true `view` and only read mappings; no value movement",
+        "No production test or echidna harness demonstrates successful double-pay via isWhitelisted; available hostile mocks exist precisely because the surface was reviewed and classified dead"
+      ],
+      "refutation_or_confirm": "Independent of pure opcode theory, the repository already contains the attack contracts the CRITICAL claim needs (FakeWhitelisting reenter-register; BadOperator reenter-withdraw) and the internal audit corpus already evaluated them as non-exploitable because the call site is view/staticcall. Reentrancy unit tests protect the real ETH-out CALL surfaces (operator earnings withdraw receive-hook), not the whitelist view. The novel-candidate writeup in proxy-upgrade-A mis-states the call kind as CALL and over-weights 'registerValidator lacks nonReentrant' while under-weighting STATICCALL sandboxing that the rest of the same sweep (whitelist-A / validators-A / operators-A dead_paths) correctly recorded. That inconsistency plus the BadOperator mock + role-security one-liner is sufficient to refute novelty and exploitability. Classification: false_positive (not real_novel).",
+      "realistic_reachability": "Operators can point private operators at hostile whitelisting contracts; those contracts can revert or gas-grief registrants (availability), which is out of scope of the CRITICAL double-pay claim. Hostile mocks that attempt withdraw/register inside isWhitelisted do not achieve a successful nested state change against current OperatorLib codegen. No mainnet-reachable double-pay of operator ETH via this callback."
+    }
+  ]
+}

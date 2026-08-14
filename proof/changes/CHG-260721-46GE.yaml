@@ -1,0 +1,24 @@
+id: CHG-260721-46GE
+type: refactor
+title: 'Spec-review batch 0PS1/DA01: precision + honest obligations + domain bounds'
+intent: Clarify SYS-REQ-260709-0PS1 dual ETH/SSV earnings conservation wording; clarify SYS-REQ-260709-DA01 owner-proxy authority and coded governance bounds; remove inapplicable deployment_init_sanity_complete from DA01 checklist (already suppressed); declare auxiliary domain ranges for liquidation floor, fee-increase BPS, quorum BPS, and operator ETH fee; ground Implements annotations and security-class :negative witnesses for spec-conformance.
+problem: Batch 0PS1/DA01 descriptions under-specified denominations/bounds; DA01 carried deployment_init on checklist while suppressed as N/A; bool-only domain hid quantitative governance floors; missing Implements and some reject-path triple annotations blocked grounded review.
+non_goals:
+    - No product behavior change; no weakening of FRETish guarantees; no changes to residual SEC-SSV known issues disposition.
+owner: agent:reqproof-spec-review
+requirements:
+    - SYS-REQ-260709-0PS1
+    - SYS-REQ-260709-DA01
+affects:
+    - SYS-REQ-260709-0PS1
+    - SYS-REQ-260709-DA01
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: active
+history:
+    - at: "2026-07-21T19:26:51Z"
+      by: agent:reqproof-spec-review
+      action: created

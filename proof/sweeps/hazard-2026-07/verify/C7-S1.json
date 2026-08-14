@@ -1,0 +1,20 @@
+{
+  "candidate": "C7",
+  "skeptic": "S1",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.94,
+  "evidence": [
+    "contracts/modules/SSVViews.sol:238-241 isLiquidatable (ETH): ungated loop — `clusterIndex += ethSnapshot.index + (block.number - ethSnapshot.block) * ethFee`; `burnRate += ethFee` for every operatorId",
+    "contracts/libraries/OperatorLib.sol:249-264 updateClusterOperators (liquidate path): fee/snapshot mutation only if `ethSnapshot.block != 0`; always `cumulativeIndex += ethSnapshot.index` (frozen index for removed ops)",
+    "contracts/modules/SSVViews.sol:324-328 getBurnRate: includes `op.ethFee` only when `op.owner != address(0)`",
+    "contracts/modules/SSVOperators.sol:356-366 _resetOperatorState: zeroes ethSnapshot.block, ethSnapshot.balance, ethFee, snapshot.block/balance/fee, ethValidatorCount, validatorCount — does NOT clear owner or ethSnapshot.index (index already frozen by updateSnapshotSt just before reset)",
+    "contracts/modules/SSVOperators.sol:72-104 removeOperator: checkOwner → settle snapshot → _resetOperatorState → delete operatorEthVUnits/fee requests/whitelist; owner preserved",
+    "Algebra after remove: ethFee=0, ethSnapshot.block=0, index frozen I. View: I + (B-0)*0 = I, burn += 0. Liquidate: skip fee branch, index += I. getBurnRate: owner!=0 adds ethFee=0. All three contribute 0 fee and identical index I",
+    "contracts/modules/SSVClusters.sol:43-64 liquidate: burnRate from updateClusterOperators then isLiquidatableWithEB; ClusterNotLiquidatable only if third-party and not liquidatable after settlement",
+    "test/sanity/removed-operator.test.ts:30-61 — removeOperator then mine ~1e12 blocks; isLiquidatable true and liquidate succeeds (no view/mutation divergence)",
+    "proof/sweeps/hazard-2026-07/raw/views-A.json:73-74 dead_paths already notes: isLiquidatable vs liquidate with removed ops (fee=0,block=0) match numerically despite different gates"
+  ],
+  "refutation_or_confirm": "REFUTE material three-way mismatch. Source predicates differ (all ops vs ethSnapshot.block!=0 vs owner!=0), but under the only production transition that separates them — removeOperator — fees and blocks are jointly zeroed while index is frozen. Substituting those postconditions into the three formulas yields identical burnRate contribution (0) and identical clusterIndex contribution (frozen index). Therefore isLiquidatable cannot return true while liquidate reverts ClusterNotLiquidatable solely because of inclusion rules, and getBurnRate does not over-count removed operators. The claim’s “wrong liquidation decisions / stuck liquidatable state” requires a state where ethFee≠0 with ethSnapshot.block==0 (or nonzero fee with owner==0); that state is not produced by removeOperator. Predicate diversity without numeric divergence is a false-positive hazard signal, not an economic bug.",
+  "realistic_reachability": "Reachable surface is clusters with 1+ removed operators still in the operatorIds set (common ops lifecycle). On that surface, all three paths agree numerically; liquidate after long idle is covered by sanity test. No attacker-controlled transition makes ethFee survive block zeroing, so the claimed false-positive/false-negative liquidation split is not realistically reachable."
+}

@@ -1,63 +1,68 @@
 id: SEC-SSV-02
 title: Network ETH fee accrual skipped for stakers when cSSV totalSupply is zero (orphan pool watermark)
-description: >-
-  EXTERNAL AUDIT (protocol-accounting). contracts/modules/SSVStaking.sol
-  _syncFees advances stakingEthPoolBalance to current networkTotalEarnings
-  but only increases accEthPerShare when ICSSVToken.totalSupply() != 0.
-
-  Fees arriving while no cSSV is staked never enter the share index; later
-  stakers do not receive those past fees via claimEthRewards. ETH remains
-  reflected in ethDaoBalance / pool accounting without a staker claim path
-  (and no unprivileged protocol ETH withdraw). Documented as BUG-6 in agent
-  notes.
-
-  What: empty-stake reward schedule orphans network fee delta.
-  Why: totalStaked==0 branch skips accEthPerShare update.
-  Reachability: anyone triggering syncFees/stake/transfer while supply=0.
-  Obligation: empty_liquidity_reward_time_reviewed, reward_schedule_liveness_reviewed.
+description: |-
+    EXTERNAL AUDIT (protocol-accounting). contracts/modules/SSVStaking.sol _syncFees advances stakingEthPoolBalance to current networkTotalEarnings but only increases accEthPerShare when ICSSVToken.totalSupply() != 0.
+    Fees arriving while no cSSV is staked never enter the share index; later stakers do not receive those past fees via claimEthRewards. ETH remains reflected in ethDaoBalance / pool accounting without a staker claim path (and no unprivileged protocol ETH withdraw). Documented as BUG-6 in agent notes.
+    What: empty-stake reward schedule orphans network fee delta. Why: totalStaked==0 branch skips accEthPerShare update. Reachability: anyone triggering syncFees/stake/transfer while supply=0. Obligation: empty_liquidity_reward_time_reviewed, reward_schedule_liveness_reviewed.
+affected_requirements:
+    - SYS-REQ-260709-STK
+    - STK-REQ-260709-SSV1
 severity: low
 severity_basis: risk
 risk: correctness
-calibration:
-  more_severe: >-
-    Prolonged zero-stake windows with large network ETH earnings leave material
-    protocol revenue permanently unclaimable by stakers.
-  less_severe: >-
-    Does not steal user principal SSV; requires empty cSSV supply; may be
-    intentional "no stakers → no distribution" policy if documented.
-  net: Low — economic fairness / yield orphan, not deposit freeze or theft.
-mitigation: >-
-  Accrue empty-window fees to a residual owner (DAO withdraw) or hold a
-  virtual share; document empty-supply policy explicitly.
-evidence:
-  - contracts/modules/SSVStaking.sol:183
-  - contracts/modules/SSVStaking.sol:199
-  - docs/audit/agent-staking-eb.md
-origin: external audit (protocol-accounting-audit multi-agent)
-obligation: empty_liquidity_reward_time_reviewed
-affected_requirements:
-  - SYS-REQ-260709-STK
-  - STK-REQ-260709-SSV1
-reachability: remote_unauthenticated (syncFees / stake / CSSV transfer hook)
-owner: external audit
-review_date: "2026-07-09"
-release_disposition: ship_with_known_issue
-status: open
-introduced_in: v2.0.0-staking
 cve_surface: none
-immunefi:
-  eligible: false
-  program: ssv-network
-  impact_class: low
-  notes: Below Medium; yield/orphan revenue not user principal freeze/theft.
-reproducer:
-  file: contracts/modules/SSVStaking.sol
-  note: >-
-    With totalSupply==0, force networkTotalEarnings increase then syncFees;
-    accEthPerShare unchanged; stake later; claimEthRewards does not include
-    pre-stake fee delta.
-reproducer_verified: false
+reproduction_steps:
+    - Open contracts/modules/SSVStaking.sol and locate _syncFees.
+    - 'Confirm branch: when ICSSVToken.totalSupply()==0, stakingEthPoolBalance advances but accEthPerShare is not increased.'
+    - 'Mentally step: networkTotalEarnings rises while supply=0; later stake mints cSSV; claimEthRewards uses (accEthPerShare - userIndex) which never absorbed the empty-window delta.'
+    - 'Observe: pre-stake network fee ETH has no staker claim path (orphan pool watermark).'
+environment_note: Code-path residual in SSVStaking._syncFees empty-supply branch. No integration Hardhat suite yet; repro is source walkthrough of accEthPerShare skip. Severity low (yield orphan, not principal theft).
+introduced_in: 82c9a7aa8b7d7721e2813719f3650851b0298b2a
+mitigation: Accrue empty-window fees to a residual owner (DAO withdraw) or hold a virtual share; document empty-supply policy explicitly.
+notes:
+    - '2026-07-22: Re-reviewed after full 51-REQ hazard/coverage pass; ship_with_known_issue retained.'
+    - "2026-07-22 UPSTREAM NOVELTY — EXACT public duplicate of https://github.com/ssvlabs/ssv-network/issues/630 (closed 2026-07-01). Team @yurii-ssv known accepted behavior; cSSV.totalSupply guaranteed non-zero. NOT novel — do not Immunefi as original. PR #636 is a different fractional-remainder issue."
+owner: external audit
+review_date: "2026-07-22"
+release_disposition: ship_with_known_issue
+status: reviewed
 history:
-  - at: "2026-07-09T23:30:00Z"
-    by: human:audit-session
-    action: created
+    - at: "2026-07-09T23:30:00Z"
+      by: human:audit-session
+      action: created
+    - at: "2026-07-21T18:24:03Z"
+      by: human:audit-session
+      action: edit
+      detail: set-reproducer-command,introduced-in=82c9a7aa8b7d7721e2813719f3650851b0298b2a
+    - at: "2026-07-21T18:25:14Z"
+      by: human:dev
+      action: review
+      detail: reviewer=human:audit-session,new_review_date=2026-07-21
+    - at: "2026-07-22T07:21:45Z"
+      by: human:immunefi-overlay-reviewer
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T12:41:33Z"
+      by: agent:upstream-novelty
+      action: edit
+      detail: append-note-upstream-novelty-scan
+calibration:
+    less_severe: Does not steal user principal SSV; requires empty cSSV supply; may be intentional "no stakers → no distribution" policy if documented.
+    more_severe: Prolonged zero-stake windows with large network ETH earnings leave material protocol revenue permanently unclaimable by stakers.
+    net: Low — economic fairness / yield orphan, not deposit freeze or theft.
+evidence:
+    - contracts/modules/SSVStaking.sol:183
+    - contracts/modules/SSVStaking.sol:199
+    - docs/audit/agent-staking-eb.md
+immunefi:
+    eligible: false
+    impact_class: low
+    notes: Below Medium; yield/orphan revenue not user principal freeze/theft.
+    program: ssv-network
+obligation: empty_liquidity_reward_time_reviewed
+origin: external audit (protocol-accounting-audit multi-agent)
+reachability: remote_unauthenticated (syncFees / stake / CSSV transfer hook)
+reproducer:
+    file: contracts/modules/SSVStaking.sol
+    note: With totalSupply==0, force networkTotalEarnings increase then syncFees; accEthPerShare unchanged; stake later; claimEthRewards does not include pre-stake fee delta.
+reproducer_verified: false

@@ -1,0 +1,83 @@
+{
+  "component": "clusters",
+  "worker_id": "clusters-A",
+  "files_read": [
+    "contracts/modules/SSVClusters.sol",
+    "contracts/libraries/ClusterLib.sol",
+    "contracts/libraries/OperatorLib.sol",
+    "contracts/libraries/ProtocolLib.sol",
+    "contracts/libraries/CoreLib.sol",
+    "contracts/libraries/SSVCoreTypes.sol",
+    "contracts/libraries/SSVPackedLib.sol",
+    "contracts/libraries/storage/SSVStorage.sol",
+    "contracts/libraries/storage/SSVStorageEB.sol",
+    "contracts/libraries/storage/SSVStorageProtocol.sol",
+    "contracts/libraries/SSVReentrancyGuardLib.sol",
+    "contracts/interfaces/ISSVClusters.sol",
+    "contracts/interfaces/ISSVNetworkCore.sol",
+    "contracts/modules/SSVValidators.sol",
+    "contracts/modules/SSVOperators.sol",
+    "contracts/modules/SSVViews.sol",
+    "contracts/token/SSVToken.sol"
+  ],
+  "findings": [
+    {
+      "title": "Whitelist-callback reentrancy resurrects removed operator and double-pays ETH earnings",
+      "mechanism": "contracts/libraries/OperatorLib.sol:184-222 updateClusterOperatorsOnRegistration — loads Operator into memory, then may call ISSVWhitelistingContract.isWhitelisted (external) before mutating that operator; after the call it updateSnapshot's the stale memory struct and writes it back via s.operators[operatorId]=operator. registerValidator/bulkRegisterValidator (SSVValidators) have no nonReentrant. A private operator whose owner is a contract that also implements the whitelisting interface can, inside isWhitelisted, reenter removeOperator (SSVOperators.sol:72-104), which pays out ethSnapshot.balance and zeros storage; the outer registration then overwrites storage with the pre-remove memory snapshot (plus +delta validators), restoring a claimable balance that was already transferred.",
+      "worst_case": "Malicious operator double-withdraws the same ETH earnings from the shared contract balance (second withdrawOperatorEarnings), draining other clusters' deposits / staking-backed ETH. Also restores ethValidatorCount and fee state after removeOperator, corrupting global operator accounting.",
+      "severity": "critical",
+      "attacker_capability": "operator_owner",
+      "composition_notes": "registerValidator/bulkRegisterValidator (unguarded) → OperatorLib whitelist external call → removeOperator (payout) → stale memory write resurrects operator → withdrawOperatorEarnings again. Requires private operator, victim not on bitmap whitelist (so contract path runs), owner==whitelisting contract."
+    },
+    {
+      "title": "Whitelist reentrancy can liquidate then outer registration overwrites liquidated cluster (state resurrection + accounting desync)",
+      "mechanism": "contracts/libraries/OperatorLib.sol:196-208 external isWhitelisted during registration; ethClusters is only written at end of ClusterLib.updateClusterOnRegistration (ClusterLib.sol:278). Mid-loop, storage still holds the pre-registration cluster. Attacker whitelist reenters SSVClusters.liquidate (nonReentrant is free because register never set the guard): liquidate runs updateClusterOperators(..., validatorCount) and _executeLiquidation, paying balance to liquidator and marking inactive. Outer registration continues with stale Cluster memory (already balance+=msg.value), finishes updateDAO(+delta)/validatorCount+=delta and writes an active ethClusters hash — resurrecting the cluster without reactivate's restoration path.",
+      "worst_case": "When a liquidatable cluster owner tries to top up via payable registerValidator, malicious co-operator steals the pre-top-up balance via liquidate; registration still succeeds and re-actives the cluster while ethValidatorCount/DAO counts are reduced by full old V then only increased by delta (net undercount by V). Protocol under-charges thereafter; victim loses collateral.",
+      "severity": "high",
+      "attacker_capability": "operator_owner",
+      "composition_notes": "Victim registerValidator on liquidatable cluster → whitelist reenter liquidate(clusterOwner, ops, oldCluster) → outer writes active cluster. Same missing nonReentrant on validators registration as finding 1."
+    },
+    {
+      "title": "Fee floor at zero leaves active undercollateralized clusters while operators keep full vUnit accrual (shared ETH pool insolvency)",
+      "mechanism": "contracts/libraries/ClusterLib.sol:323 updateBalanceWithEB and SSVClusters._applyClusterFeeUpdates (491-495) set cluster.balance=0 when usage exceeds balance (no debt). OperatorLib.updateSnapshotSt (52-74) always credits operator.ethSnapshot.balance for full effectiveVUnits (baseline ethValidatorCount + operatorEthVUnits). SSVValidators._bulkRemoveValidator (178-230) settles fees via updateClusterData but never checks isLiquidatable and never auto-liquidates, so an active cluster can remain with validators and ~0 balance. Dust liquidatable balances also yield liquidator rewards below gas, so clean-up is not incentive-compatible. withdrawOperatorEarnings later realizes unbacked credits against the contract's ETH.",
+      "worst_case": "Operator (or cluster owner colluding with operators) leaves active zero/dust-balance clusters; ongoing phantom fee accrual is withdrawable from other users' cluster deposits and network-fee ETH intended for stakers. Loss grows until someone pays gas to liquidate for free.",
+      "severity": "high",
+      "attacker_capability": "operator_owner",
+      "composition_notes": "deposit/register minimal collateral → removeValidator (or wait for settlement that floors balance) → skip liquidation → any later operator snapshot update (withdraw, other clusters) mints unbacked earnings → withdrawOperatorEarnings."
+    },
+    {
+      "title": "Unprivileged dust deposit breaks cluster hash and griefs all cluster operations",
+      "mechanism": "contracts/modules/SSVClusters.sol:188-203 deposit — anyone may add any msg.value to any ETH cluster; no min amount, no owner check, no nonReentrant. Storage hash is keccak of full Cluster including balance (ClusterLib.hashClusterData 174-185). All mutating paths require validateHashedCluster with caller-supplied cluster state matching storage.",
+      "worst_case": "Attacker front-runs with deposit(1 wei) to invalidate pending liquidate/withdraw/register/reactivate/updateClusterBalance txs (IncorrectClusterState), DoS-ing liquidations and owner operations at 1 wei + gas per grief.",
+      "severity": "medium",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Monitor mempool for cluster ops → deposit(1 wei) with current cluster state → victim tx reverts; repeat."
+    },
+    {
+      "title": "DAO network-fee accrual uses aggregate division while clusters floor per settlement — staking rewards can exceed ETH collected",
+      "mechanism": "ProtocolLib.networkTotalEarnings (85-90) credits ethDaoBalance with (blocks * ethNetworkFee * daoTotalEthVUnits) / BPS once. Cluster side (ClusterLib.updateBalanceWithEB 320-323; _applyClusterFeeUpdates 483-485) charges each cluster floor((idxNet * clusterVUnits) / BPS) * ETH_DEDUCTED_DIGITS separately. Sum of per-cluster floors can be strictly less than the single aggregate product used for DAO/staking (SSVStaking syncFees pulls ethDaoBalance into accEthPerShare).",
+      "worst_case": "Over time staking claims (and accounting for network earnings) can demand more ETH than clusters collectively paid, contributing to shared-pool insolvency and failed withdrawals for late claimers.",
+      "severity": "medium",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Many small clusters settle on different schedules → systematic positive DAO rounding gap vs collections → syncFees/claimEthRewards competes with operator and cluster withdraws for physical ETH."
+    },
+    {
+      "title": "migrateClusterToETH transfers SSV without nonReentrant while sibling value sinks are guarded",
+      "mechanism": "contracts/modules/SSVClusters.sol:263-348 migrateClusterToETH is payable, mutates dual books (writes ethClusters, delete clusters, DAO/vUnits), then CoreLib.transferTokenBalance (340-342) with no nonReentrant. By contrast liquidate/withdraw/reactivate/updateClusterBalance/liquidateSSV use nonReentrant. deposit also unguarded but performs no external call.",
+      "worst_case": "If the configured ERC20 token ever exposes caller control on transfer (upgrade/malicious token swap), reentrancy could interleave dual-book migration with other unguarded entrypoints. With current plain ERC20 SSVToken the direct exploit is blocked, but the guard gap is a live structural hole on a value sink.",
+      "severity": "low",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": "migrateClusterToETH state updates → token.transfer callback (if present) → reenter deposit/register/migrate paths that do not check SSVReentrancyGuardLib status."
+    }
+  ],
+  "dead_paths_considered": [
+    "liquidate/withdraw CEI + nonReentrant: ETH callback cannot reenter guarded sinks; deposit during callback only gifts ETH to already-finalized state — no theft",
+    "Dual ethClusters+clusters both non-zero freeze (getClusterData): no honest write path sets both; migration deletes SSV book after ETH write atomically",
+    "hasDeviation overwrite on reactivate (OperatorLib.updateClusterOperatorsOnReactivation): under invariant deviations>=0, hasDeviation false implies all operatorEthVUnits are 0 — overwrite safe",
+    "updateClusterBalance auto-liquidate after EB increase: requires valid oracle merkle leaf; designed keeper incentive, not forgeable EB without oracle quorum",
+    "SSV isLiquidatable uint64 product overflow freeze: only at extreme packed fee × validators × minBlocks; not practical with governance fee bounds",
+    "ebSnapshot below baseline on liquidate (DAO += deviation): _verifyEBLimits enforces EB>=32 ETH/validator; path unreachable",
+    "Self-liquidate healthy cluster: intentional owner exit, not a defect",
+    "Removed operators in withdraw burnRate/index: fee zeroed and index frozen — matches updateClusterOperators accounting"
+  ]
+}

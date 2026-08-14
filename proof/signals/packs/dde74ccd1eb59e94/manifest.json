@@ -1,0 +1,103 @@
+{
+  "schema_version": "proof.signal_packs.v1",
+  "proof_version": "0.1.0-dev",
+  "pack_ref": "builtin:solidity/default",
+  "pack_hash": "sha256:dde74ccd1eb59e945d0476cb6c6be193bbda6e294880af6e48da75a50ca05e22",
+  "files": [
+    {
+      "source_path": "data/solidity/accounting_input_safety.yaml",
+      "path": "accounting_input_safety.yaml",
+      "sha256": "sha256:13f55396d1b7ea86736b63fa014ce27ae8fa9fd9efff5f6d52ee8ac59c070ae8"
+    },
+    {
+      "source_path": "data/solidity/accumulation_safety.yaml",
+      "path": "accumulation_safety.yaml",
+      "sha256": "sha256:fdea555b6fc22a7cfd5d9c03d6ec969b5df854db1bca69131c0ffb4aca7925a8"
+    },
+    {
+      "source_path": "data/solidity/balance_delta_safety.yaml",
+      "path": "balance_delta_safety.yaml",
+      "sha256": "sha256:13d20f0899ce8a03dbc4451454e6c1053a7f29cb21f9910773022466e279f458"
+    },
+    {
+      "source_path": "data/solidity/callback_safety.yaml",
+      "path": "callback_safety.yaml",
+      "sha256": "sha256:f32eb05bc5369fbcecdb3e8a5e82352e30aaab7110092dbd03569c900f5c75e8"
+    },
+    {
+      "source_path": "data/solidity/defi.yaml",
+      "path": "defi.yaml",
+      "sha256": "sha256:24d482b375b2d76cf9792020953f72a0b694d848b49296a51b1b7963dc553f66"
+    },
+    {
+      "source_path": "data/solidity/delegatecall_only_safety.yaml",
+      "path": "delegatecall_only_safety.yaml",
+      "sha256": "sha256:65fbaf3aa085a79cafc10a7186933d148454d441f3507ab625308cd7ce05a584"
+    },
+    {
+      "source_path": "data/solidity/error_handling_consistency.yaml",
+      "path": "error_handling_consistency.yaml",
+      "sha256": "sha256:f126f4da8a5cb30641d0065ec36341c910e21c11eefb2f298672e92c784091ee"
+    },
+    {
+      "source_path": "data/solidity/loop_safety.yaml",
+      "path": "loop_safety.yaml",
+      "sha256": "sha256:87013eafe814dfa83199c4e899e84e89b21f58d2231bbe7fbf3052db4c07c6fc"
+    },
+    {
+      "source_path": "data/solidity/narrowing_cast.yaml",
+      "path": "narrowing_cast.yaml",
+      "sha256": "sha256:ee52a74d78e0841bf5a0381cc8048705b8eb3b496eaa166ef7e5e00bde7a68d4"
+    },
+    {
+      "source_path": "data/solidity/oracle_safety.yaml",
+      "path": "oracle_safety.yaml",
+      "sha256": "sha256:a27f00a790bf90f68f0e52090383f9475a33537eace6acc7cc67e5597c5320a3"
+    },
+    {
+      "source_path": "data/solidity/parameter_boundary.yaml",
+      "path": "parameter_boundary.yaml",
+      "sha256": "sha256:6243652963a6b21e1ea0bd4d3c8250d5560b63ae61d13f3153754b80a0decc9a"
+    },
+    {
+      "source_path": "data/solidity/pause_lifecycle_safety.yaml",
+      "path": "pause_lifecycle_safety.yaml",
+      "sha256": "sha256:ead79b20308714ff2f12f7ba699324bc31e1a3554e58d6830ef487b5a9413ebc"
+    },
+    {
+      "source_path": "data/solidity/reward_attribution_safety.yaml",
+      "path": "reward_attribution_safety.yaml",
+      "sha256": "sha256:775ddafa72af036bc692c7634301f414dd3f87d83ee5fda0198a7a5b054dec48"
+    },
+    {
+      "source_path": "data/solidity/sanctions_safety.yaml",
+      "path": "sanctions_safety.yaml",
+      "sha256": "sha256:6b1d4fe6e158519116c6cc8b07ac41d2b479f51227e6b7c210331fd9eedac6a5"
+    },
+    {
+      "source_path": "data/solidity/security.yaml",
+      "path": "security.yaml",
+      "sha256": "sha256:5351778918f16c119fbad7e04e396971a5460bffaa3fe7ce78f8041aa9fff2db"
+    },
+    {
+      "source_path": "data/solidity/state_safety.yaml",
+      "path": "state_safety.yaml",
+      "sha256": "sha256:0588803833dc7ffc2d8b5be593d839d9d69e8cc38b1fa2a35202d31031187b5d"
+    },
+    {
+      "source_path": "data/solidity/swap_safety.yaml",
+      "path": "swap_safety.yaml",
+      "sha256": "sha256:8ed9628198aa3179cf1d6558bb4d4fde4b08d827251ca0274e30fc034621e0f7"
+    },
+    {
+      "source_path": "data/solidity/vesting_safety.yaml",
+      "path": "vesting_safety.yaml",
+      "sha256": "sha256:4668afee1e84c8577058a5f929f482a727daa304951e3825d3b6b63973c51552"
+    },
+    {
+      "source_path": "data/solidity/view_execution_consistency.yaml",
+      "path": "view_execution_consistency.yaml",
+      "sha256": "sha256:c35aedc39a2a88beabf9836accbe84a85cb4496db3d2039cc46d35c72ef15c4c"
+    }
+  ]
+}

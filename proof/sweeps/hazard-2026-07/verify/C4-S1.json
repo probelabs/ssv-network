@@ -1,0 +1,18 @@
+{
+  "candidate": "C4",
+  "skeptic": "S1",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.94,
+  "evidence": [
+    "contracts/modules/SSVViews.sol:344-364 getBurnRateSSV: aggregates PackedSSV operator fees + networkFee, multiplies by cluster.validatorCount into uint128, then `PackedSSVLib.unpack(PackedSSV.wrap(uint64(burnRate)))` — silent low-64-bit cast only on this view return",
+    "contracts/modules/SSVViews.sol:260-291 isLiquidatableSSV: independently sums operator fees into uint64 burnRate, updates balance via updateBalanceSSV, then calls ClusterLib.isLiquidatable — never calls getBurnRateSSV",
+    "contracts/modules/SSVClusters.sol:72-126 liquidateSSV: OperatorLib.updateClusterOperatorsSSV → updateBalanceSSV → ClusterLib.isLiquidatable(burnRate, networkFee, minBlocks, minCollateral); no getBurnRateSSV in the liquidation call graph",
+    "contracts/libraries/ClusterLib.sol:41-56 isLiquidatable: threshold = minBlocks * (burnRate + networkFee) * validatorCount as checked uint64 product; liquidity decision uses that product + minCollateral, not the view helper",
+    "contracts/modules/SSVViews.sol:309-338 getBurnRate (ETH): returns full uint256 `(unpack(networkFee+ops) * vUnits) / BPS` with no uint64 narrowing — SSV cast is legacy view packaging only",
+    "contracts/interfaces/ISSVViews.sol:202-213: getBurnRateSSV documented as view returning SSV-per-block burn for off-chain consumers",
+    "Contrast: on-chain liquidateSSV / isLiquidatableSSV share OperatorLib fee summation + ClusterLib.isLiquidatable; getBurnRateSSV is orthogonal convenience ABI"
+  ],
+  "refutation_or_confirm": "REFUTE claim that uint64 cast in getBurnRateSSV delays liquidations or creates false on-chain safety. The cast exists only in the external view return path. Authoritative liquidatability is ClusterLib.isLiquidatable, invoked by liquidateSSV and isLiquidatableSSV with separately accumulated uint64 operator burnRate and networkFee, then a checked three-factor product. A bot that mis-parses getBurnRateSSV still cannot liquidate early/late relative to the protocol: liquidateSSV reverts ClusterNotLiquidatable iff isLiquidatable is false, independent of the view. Truncation cannot rewrite storage or the liquidation gate. Mechanism is a possible off-chain display/estimate quirk, not a protocol liquidation bug.",
+  "realistic_reachability": "Any caller can invoke getBurnRateSSV on a VERSION_SSV cluster; code path is always reachable. The hazardous interpretation (cast underreports → delayed liq) is not reachable as an on-chain effect because liquidateSSV never reads that return value. Off-chain bots should use isLiquidatableSSV / balance+threshold math mirroring ClusterLib, not sole reliance on getBurnRateSSV for permissioning."
+}

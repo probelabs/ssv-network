@@ -1,0 +1,20 @@
+{
+  "candidate": "C5",
+  "skeptic": "S1",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.92,
+  "evidence": [
+    "contracts/modules/SSVDAO.sol:171-223 commitRoot — validates NotOracle, StaleBlockNumber (blockNum > latestCommittedBlock), FutureBlockNumber, AlreadyVoted, ZeroCSSVSupply / InsufficientCSSVSupply; NO check that merkleRoot != bytes32(0)",
+    "contracts/modules/SSVDAO.sol:214-216 on quorum: `seb.ebRoots[blockNum] = merkleRoot; seb.latestCommittedBlock = blockNum` — zero root is stored as a normal commitment",
+    "contracts/modules/SSVClusters.sol:424-427 _verifyEBRoots: `if (seb.ebRoots[ctx.blockNum] == bytes32(0)) revert RootNotFound()` — zero is the intentional 'no root' sentinel for the mapping default",
+    "contracts/modules/SSVClusters.sol:439-442 _verifyEBStaleness: `ctx.blockNum != seb.latestCommittedBlock` → MustUseLatestRoot — so only the latest slot is usable",
+    "docs/FLOWS.md:517-518 precondition documents RootNotFound as `ebRoots[blockNum] != bytes32(0)` — designed absence check, not a separate zero-root poison flag",
+    "test/echidna/SSVClustersEchidna.sol:1011 action_update_cluster_balance_without_root deliberately `_setCommittedRoot(..., bytes32(0))` and expects update to fail — treats zero as missing root, not a distinct hazard class",
+    "test/unit/SSVClusters/updateClusterBalance.test.ts:40 and test/e2e/effective-balance/eb-edge-cases.test.ts:461 — RootNotFound coverage for missing root (mapping default 0), same code path as a stored zero",
+    "contracts/libraries/storage/SSVStorageEB.sol:11-18 — ebRoots is mapping(uint64 => bytes32); unset slots already read as 0 — sentinel collision is structural",
+    "No second validation stage exists that would permanently disable commitRoot after a zero commit; next mono blockNum with non-zero root overwrites latestCommittedBlock and restores updates"
+  ],
+  "refutation_or_confirm": "REFUTE as novel permanent brick. Mechanically: commitRoot can store merkleRoot=0 under quorum, advance latestCommittedBlock, and then every updateClusterBalance that is forced onto that latest block hits RootNotFound because _verifyEBRoots uses zero as the 'missing root' sentinel. That is a real sentinel-collision / missing non-zero guard, NOT a permanent EB pipeline brick. (1) Permanence is false: any subsequent successful commitRoot(nonZero, blockNum' > latest) writes ebRoots[blockNum']=nonZero and advances latestCommittedBlock; MustUseLatestRoot then points at a usable root. (2) Functional impact is not unique to zero: a quorum that commits any garbage root with no valid leaves fails all proofs via InvalidProof while still advancing latestCommittedBlock — same temporary stall of explicit EB updates. (3) Zero is not a special 'poison forever' state in storage: it is identical to the unset mapping value, by design of the RootNotFound check documented in FLOWS/SPEC. Severity null for product novel Med+: residual is defense-in-depth (optional require(merkleRoot!=0)) under oracle quorum, not unprivileged freeze or fund loss.",
+  "realistic_reachability": "Reachable only if ≥ quorum oracles (default 3-of-4 at quorumBps=7500) deliberately vote the same (blockNum, bytes32(0)) commitmentKey. Honest OZ StandardMerkleTree roots over real cluster leaves are non-zero with overwhelming probability; accidental zero requires buggy/malicious client code. While zero is latest: all updateClusterBalance revert RootNotFound. After one honest non-zero RootCommitted at a higher blockNum: pipeline fully restored. Cluster deposit/withdraw/register/liquidate (non-EB-auto) and implicit/stale vUnits fee paths continue during the window."
+}

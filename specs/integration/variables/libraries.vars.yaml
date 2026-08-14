@@ -1,0 +1,6 @@
+component: libraries
+variables:
+    - name: value_transfer_checked
+      type: bool
+      direction: output
+      description: CoreLib value transfer and checked arithmetic succeed without silent loss at module/library boundary

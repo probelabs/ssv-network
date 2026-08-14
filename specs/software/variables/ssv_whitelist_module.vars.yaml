@@ -1,0 +1,6 @@
+component: ssv_whitelist_module
+variables:
+    - name: whitelist_enforcement_implemented
+      type: bool
+      direction: output
+      description: SSVOperatorsWhitelist enforces bitmap and contract whitelist checks

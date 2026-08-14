@@ -1,0 +1,35 @@
+id: CHG-260721-STK-CRX1-HZRD
+type: security
+title: STK/CRX1 catalog hazard_review and high-severity vectors
+intent: 'Full hazard_review for SYS-REQ-260709-STK (staking/cSSV) and SW-REQ-260709-CRX1 (CoreLib): accept/grade domain obligations
+  (derived_state, accounting_input, derivative_mint, shared_pool, empty_liquidity, etc.), suppress non-fits (epoch_vesting,
+  reward_attribution_fair as discrete-bonus class, AMM/sanctions/HTTP noise), stamp four catalog categories, open closed hunt
+  vectors V-STK-CSSV-CONSERVATION V-STK-REWARD-INDEX V-CRX1-CORELIB-TRANSFER, re-approve dual-role.'
+problem: STK and CRX1 lacked hazard_review stamps and obligation_hazards grades; high-conf staking candidates (derived_state/accEthPerShare,
+  accumulation, epoch_vesting, reward_attribution) and CoreLib candidates (unchecked_block, address_zero, assembly, cross_contract_token)
+  were unresolved as auditable ACCEPT/SUPPRESS decisions.
+non_goals:
+- Does not change FRETish formulas or production Solidity
+- Does not re-open SEC-SSV-02 ship_with_known_issue disposition
+owner: agent:hazard-analysis
+requirements:
+- SYS-REQ-260709-STK
+- SW-REQ-260709-CRX1
+affects:
+- SYS-REQ-260709-STK
+- SW-REQ-260709-CRX1
+readiness_policy:
+  require_requirements_reviewed: true
+  require_tests: false
+  require_docs: false
+  require_no_suspect_links: true
+status: active
+history:
+- at: '2026-07-21T20:07:42Z'
+  by: human:dev
+  action: created
+- at: '2026-07-21T20:13:32Z'
+  by: agent:hazard-analysis
+  action: updated
+  note: CRX1 restamped hazard_review @1.7.0; +13 suppressions (M7B2-aligned DeFi + freeze/sanctions/cross_chain/storage_narrowing/pause/reward);
+    scenario/property N/A lists aligned with M7B2; re-approved dual-role.

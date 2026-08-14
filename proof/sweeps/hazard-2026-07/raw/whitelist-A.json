@@ -1,0 +1,80 @@
+{
+  "component": "operators whitelist",
+  "worker_id": "whitelist-A",
+  "files_read": [
+    "contracts/modules/SSVOperatorsWhitelist.sol",
+    "contracts/whitelisting/BasicWhitelisting.sol",
+    "contracts/interfaces/ISSVOperatorsWhitelist.sol",
+    "contracts/interfaces/external/ISSVWhitelistingContract.sol",
+    "contracts/libraries/OperatorLib.sol",
+    "contracts/libraries/ValidatorLib.sol",
+    "contracts/libraries/ClusterLib.sol",
+    "contracts/libraries/storage/SSVStorage.sol",
+    "contracts/modules/SSVValidators.sol",
+    "contracts/modules/SSVOperators.sol",
+    "contracts/modules/SSVViews.sol",
+    "contracts/modules/SSVClusters.sol",
+    "contracts/SSVNetwork.sol",
+    "contracts/SSVProxy.sol",
+    "contracts/interfaces/ISSVNetworkCore.sol"
+  ],
+  "findings": [
+    {
+      "title": "Whitelisting-contract address short-circuits isWhitelisted ACL",
+      "mechanism": "contracts/libraries/OperatorLib.sol:201-211 updateClusterOperatorsOnRegistration — when operator.whitelisted and msg.sender is not in addressWhitelistedForOperators, code loads operatorsWhitelist[operatorId]. If that address equals msg.sender, registration succeeds without calling ISSVWhitelistingContract.isWhitelisted. setOperatorsWhitelistingContract stores the contract in operatorsWhitelist, so the contract principal is always treated as a legacy single-address allow. Any whitelisting contract that exposes a publicly reachable path which calls SSVNetwork.registerValidator/bulkRegisterValidator can therefore register validators on every private operator that configured it, regardless of the contract’s own isWhitelisted rules.",
+      "worst_case": "Registration gating bypass on private operators: unauthorized parties consume validatorsPerOperatorLimit capacity and attach validators to exclusive operators via the whitelist contract as cluster owner. Requires a whitelist contract with an attacker-callable (or ACL-buggy) register entrypoint; BasicWhitelisting alone has no such entrypoint.",
+      "severity": "medium",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "setOperatorsWhitelistingContract(opIds, W) → W has public/buggy function that calls registerValidator → bitmap miss → operatorsWhitelist[op]==W==msg.sender short-circuit → no isWhitelisted(W, opId). Fix shape: if isWhitelistingContract(addr) always require isWhitelisted(msg.sender, opId); never equality-short-circuit for contract addresses."
+    },
+    {
+      "title": "Whitelist paths are unioned; no atomic replace of access sources",
+      "mechanism": "contracts/libraries/OperatorLib.sol:186-211 and contracts/modules/SSVOperatorsWhitelist.sol:15-31,37-69 — registration allows if bitmap bit OR operatorsWhitelist legacy equality OR (ERC165 whitelist contract && isWhitelisted). setOperatorsWhitelists only mutates addressWhitelistedForOperators; setOperatorsWhitelistingContract only writes operatorsWhitelist (and may OR a prior non-contract address into the bitmap) without clearing existing bitmap grants. removeOperatorsWhitelistingContract sets operatorsWhitelist to address(0) but leaves all bitmap bits intact.",
+      "worst_case": "Operator believes they moved to contract-only or a new address list while prior bitmap/legacy principals retain registration rights on a private operator. Residual allow-list members keep registering; exclusivity/revocation fails until each residual path is explicitly cleared.",
+      "severity": "medium",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Prior setOperatorsWhitelists(Alice) + later setOperatorsWhitelistingContract(W that only allows Bob) → Alice still passes via bitmap. Or removeOperatorsWhitelistingContract while bitmap still set → prior addresses keep access. Attacker capability is “already residual-whitelisted address”, not fully open unprivileged."
+    },
+    {
+      "title": "setOperatorsWhitelistingContract auto-migrates legacy address into sticky bitmap grant",
+      "mechanism": "contracts/modules/SSVOperatorsWhitelist.sol:56-66 setOperatorsWhitelistingContract — if operatorsWhitelist[operatorId] is non-zero and fails isWhitelistingContract, the address is OR-ed into addressWhitelistedForOperators[current][blockIndex] at bit (operatorId & 0xFF), then operatorsWhitelist is overwritten with the new contract. There is no event dedicated to that bitmap write and no option to replace without preserving the old principal.",
+      "worst_case": "On upgrade/migration from single-address operatorsWhitelist to an external contract, the old EOA/generic contract silently retains permanent registration rights via bitmap until removeOperatorsWhitelists is called. Intended exclusive contract policy is violated.",
+      "severity": "low",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "Legacy operatorsWhitelist[op]=Alice (pre-upgrade or residual) → owner setOperatorsWhitelistingContract(W) → Alice bit set → Alice registers despite W.isWhitelisted(Alice)==false. Capability is the migrated legacy address."
+    },
+    {
+      "title": "External isWhitelisted callback is not gas-bounded (registration DoS)",
+      "mechanism": "contracts/libraries/OperatorLib.sol:205-208 — after bitmap miss, registration does ISSVWhitelistingContract(whitelistedAddress).isWhitelisted(msg.sender, operatorId) via interface view (STATICCALL, full remaining gas). ERC165 probing in isWhitelistingContract uses ERC165Checker’s 30k cap, but isWhitelisted itself has no gas stipend. A whitelist contract can burn gas or revert and fail the entire registerValidator/bulkRegisterValidator for every caller who is not already bitmap-allowed. registerValidator is intentionally nonReentrant-unprotected but STATICCALL prevents state-mutating reentrancy; availability is still attackable.",
+      "worst_case": "Availability freeze of new validator registration for all private operators pointing at a malicious or compromised whitelisting contract (clients not on bitmap cannot register). Does not steal balances; can grief capacity planning and force operators to remove/replace the contract.",
+      "severity": "medium",
+      "attacker_capability": "operator_owner",
+      "composition_notes": "Requires control of code at operatorsWhitelist[op] (operator set it, or that contract’s owner/governance is hostile). Bitmap-listed addresses bypass the callback and still register. Same pattern in SSVViews.getWhitelistedOperators / isAddressWhitelistedInWhitelistingContract for view grief."
+    },
+    {
+      "title": "BasicWhitelisting ignores operatorId (shared instance cross-operator allow)",
+      "mechanism": "contracts/whitelisting/BasicWhitelisting.sol:24-26 isWhitelisted(address account, uint256) — second parameter discarded; mapping is global per account. Multiple operators that setOperatorsWhitelistingContract to the same BasicWhitelisting instance share one allow-list: addWhitelistedAddress(A) grants A on every operator using that instance.",
+      "worst_case": "Cross-operator privilege bleed when operators share a reference whitelist deployment expecting per-operator isolation. Account approved for operator A can register on operator B that reused the same contract. Reference implementation footgun; core protocol passes operatorId correctly.",
+      "severity": "low",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "operatorA and operatorB both set W=BasicWhitelisting → W.owner adds attacker for A’s clients → attacker bulkRegisterValidator including B if B is private and only gated by W."
+    },
+    {
+      "title": "Privacy flag decoupled from whitelist writes enables silent open registration",
+      "mechanism": "contracts/modules/SSVOperatorsWhitelist.sol:15-21 setOperatorsWhitelists and :37-69 setOperatorsWhitelistingContract never set operator.whitelisted. Enforcement in OperatorLib.updateClusterOperatorsOnRegistration only runs if operator.whitelisted (set only via registerOperator(setPrivate) or SSVOperators.setOperatorsPrivateUnchecked). Configuring bitmap/contract alone leaves the operator public; anyone can register.",
+      "worst_case": "Operator operational failure: believes gating is active after setOperatorsWhitelists/setOperatorsWhitelistingContract without setOperatorsPrivateUnchecked. Unprivileged registrants freely use the operator until privacy is enabled. Not theft of protocol funds; breaks exclusivity assumption.",
+      "severity": "low",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "setOperatorsWhitelists(onlyTrusted) without setOperatorsPrivateUnchecked → operator.whitelisted==false → whitelist branch skipped. Inverse: private with empty bitmap and operatorsWhitelist==0 locks all new registrations (self-DoS)."
+    }
+  ],
+  "dead_paths_considered": [
+    "Malicious isWhitelisted state-mutating reentrancy during registerValidator: interface is view → STATICCALL; SSTORE in callback reverts; cannot reenter register/withdraw/liquidate to desync accounting.",
+    "Unprivileged always-true whitelist without operator cooperation: only operator owner can setOperatorsWhitelistingContract/setOperatorsWhitelists; ERC165 spoof alone cannot attach to another operator.",
+    "Direct call to SSVOperatorsWhitelist implementation: diamond storage is on the implementation’s own slots, not the proxy; checkOwner sees empty operator state.",
+    "Reactivate/migrate/removeValidator as whitelist bypass for NEW validators: updateClusterOperatorsOnReactivation/Migration/updateClusterOperators do not check whitelist, but cannot register new validatorPKs; only restore/adjust existing cluster counts (documented “updates do not affect existing validators”).",
+    "removeOperator leaves addressWhitelistedForOperators bits: operator IDs are monotonic Counters and not reused; ensureOperatorExist fails for removed IDs; stale bits not an active bypass.",
+    "Front-run register after removeOperatorsWhitelists: single-tx race, expected on public mempools; not a logic error.",
+    "SSV-only cluster still registering without whitelist: validateClusterOnRegistration rejects SSV-only clusters (IncorrectClusterVersion); all new registration uses ETH path with whitelist checks."
+  ]
+}

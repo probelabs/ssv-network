@@ -1,0 +1,95 @@
+# SIG-17 incomplete-pause-lifecycle -- Solidity INFO-severity review-prompt rule.
+#
+# What it detects: pause / unpause / freeze / disable surfaces where the
+# pause-timestamp math performs an unsafe narrowing cast (uint88 / uint64)
+# without SafeCast, OR a toggle / disable function whose reversibility would
+# break composability, OR a registry remove() that does not validate paused
+# state, OR a view function on a pausable beacon that carries whenNotPaused.
+#
+# This is the structural shape behind the prior-Kiln-audit findings:
+#   - defi-integrations-v1.2 M-01: pauseFor uint88 cast without SafeCast;
+#     pauser can un-pause or shrink window.
+#   - defi-integrations-v1.2 M-02: ConnectorRegistry.remove does not check
+#     paused state; manager can un-pause via remove+add.
+#   - vsuite M-03: vExitQueue transferEnabled toggle is reversible, breaking
+#     NFT composability.
+#   - defi-integrations-v1.2 I-04: VaultUpgradeableBeacon.implementation
+#     carries whenNotPaused, all view functions revert while paused.
+#
+# The catalog obligation that owns this signal is `pause_lifecycle_safe`
+# (pkg/catalog/data/domain/ethereum_safety/pause_lifecycle_safe.yaml).
+#
+# Heuristic, not a proof (flag-then-review):
+#   OpenGrep cannot reason about whether a pause-timestamp cast will overflow
+#   for a given input -- it can only flag the cast shape. The rule therefore
+#   fires on pauseFor surfaces with direct uint88/uint64 casts, every
+#   setTransferEnabled / setTransferEnabledFlag surface (the toggle-on-
+#   transferable-NFT shape), every view function that carries whenNotPaused
+#   (the pause-defeats-readability shape), and every remove() that could
+#   reset pause state. The reviewer resolves by confirming the four
+#   invariants (safe cast, one-way where needed, no silent reset on
+#   re-create, view readability while paused).
+#
+# Pattern shape note (OpenGrep 1.22 Solidity parser):
+#   Plain `function pause()` and `function unpause()` are NOT flagged --
+#   these are the baseline-safe OpenZeppelin Pausable shapes. The rule
+#   anchors on the four specific defect shapes (unsafe-cast pauseFor, setTransferEnabled,
+#   view+whenNotPaused, whenPaused).
+#
+# Fixtures: data/solidity/fixtures/solidity.pause.lifecycle_incomplete/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.pause.lifecycle-incomplete
+    message: >-
+      Pause / unpause / freeze / disable surface -- reviewer confirms the
+      pause-timestamp math uses SafeCast on the stored narrow type, that
+      reversibility is one-way where composability requires it, that
+      remove()+add() cannot silently reset paused state, and that view
+      functions stay readable while the implementation is paused.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.pause.lifecycle_incomplete
+        provider: opengrep
+        tags: [emergency_stop, access_control, liveness, casts]
+        obligations: [pause_lifecycle_safe]
+        confidence: low
+        notes: |
+          INFO-severity review-prompt worklist (SIG-17). Fires on the
+          four specific defect shapes:
+          (1) pauseFor(duration) with a direct uint88/uint64 cast -- the
+              narrowing shape that can overflow the stored narrow type,
+          (2) setTransferEnabled / setTransferEnabledFlag -- the toggle
+              on a transferable NFT that breaks composability if flipped
+              off after a period of on,
+          (3) view functions guarded by whenNotPaused -- pause-defeats-
+              readability shape,
+          (4) functions guarded by whenPaused -- used by remove() paths
+              that could reset pause state.
+
+          The reviewer resolves the obligation by:
+          (a) confirming the pause-timestamp math uses SafeCast on the
+              stored narrow type (uint88, uint64) -- try passing
+              type(uint88).max + 1 + duration and assert revert,
+          (b) confirming reversibility is one-way where composability
+              requires it (transferEnabled on transferable NFTs),
+          (c) confirming remove()+add() cannot silently reset paused
+              state (ConnectorRegistry.remove must validate paused),
+          (d) confirming view functions stay readable while paused
+              (extsload on the proxy, or no whenNotPaused on view funcs).
+
+          Out of scope (deliberate):
+          - Standard OpenZeppelin Pausable pause() / unpause() with
+            uint256 timestamp and no pauseFor-with-duration extension --
+            that is the baseline-safe case.
+          - View functions on a non-pausable contract -- the obligation
+            only applies when the contract has a pause surface at all.
+    pattern-either:
+      - pattern: function pauseFor(...) { ... $TS = uint88(...); ... }
+      - pattern: function pauseFor(...) { ... $TS = uint64(...); ... }
+      - pattern: function setTransferEnabled(...) { ... }
+      - pattern: function $F(...) external view whenNotPaused { ... }
+      - pattern: function remove(...) external whenPaused { ... }
+      - pattern: function remove(...) public whenPaused { ... }
+      - pattern: function $F(...) public view whenNotPaused { ... }

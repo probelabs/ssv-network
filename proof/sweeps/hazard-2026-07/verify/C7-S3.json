@@ -1,0 +1,19 @@
+{
+  "candidate": "C7",
+  "skeptic": "S3",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.9,
+  "evidence": [
+    "Claim worst_case (raw/views-A.json:49-51): ethFee non-zero while ethSnapshot.block==0 → views/withdraw over-accrue (block-0)*fee; liquidate under-counts burn → isLiquidatable true / liquidate ClusterNotLiquidatable",
+    "All production ethFee writers: registerOperator (SSVOperators.sol:55-59 block+fee), ensureETHDefaults (OperatorLib.sol:126-133 sets block before fee), executeOperatorFee after checkOwner+prior ensureETHDefaults on declare (118-120,170-172), reduceOperatorFee ensureETHDefaults then fee (202-212), _resetOperatorState zeros fee with block (356-359). No writer leaves ethFee>0 with block==0",
+    "Partial upgrade / legacy: SSV-only ops have ethFee==0 until ensureETHDefaults; ETH isLiquidatable/getBurnRate require VERSION_ETH (SSVViews.sol:229-230,320); migrate/register ETH call ensureETHDefaults or updateSnapshot before fee use (OperatorLib.sol:369-383)",
+    "Even if burnRate gates diverged, collateral-floor branch of isLiquidatableWithEB (ClusterLib.sol:76-78) is gate-independent: balance < minimumLiquidationCollateral → true on both view and liquidate after settlement; stuck case needs threshold branch only with mismatched operator burn sums",
+    "liquidate always settles via updateClusterOperators then re-checks isLiquidatableWithEB with that path’s burnRate (SSVClusters.sol:43-64) — mutation is self-consistent; owner self-liquidate bypasses the check entirely (clusterOwner==msg.sender)",
+    "getBurnRate is informational wei/block (ops+network)×vUnits/BPS (SSVViews.sol:331-338), not the burnRate arg to isLiquidatableWithEB; liquidator decision surface is isLiquidatable / liquidate, not getBurnRate alone. Including network fee in the view return is API design, not a third inclusion bug vs liquidate’s operator-only cumulativeFee",
+    "Economic materiality: under reachable states, removed operators remove fee from all three paths equally — no systematic under/over-liquidation of collateral, no permanent isLiquidatable-true liquidate-false lock (sanity test liquidates after remove+massive mine)",
+    "Latent-only framing in discovery itself: 'Today removeOperator zeroes fee so practical impact is latent' (views-A.json:51) — concedes non-materiality without invariant break"
+  ],
+  "refutation_or_confirm": "REFUTE economic materiality. The skeptic accepts that the three predicates are textually inconsistent, but material wrong decisions require an ethFee∧block==0 (or fee∧owner==0) state that no current code path creates. Absent that, (1) isLiquidatable and liquidate apply the same numeric burn and index for every reachable operator configuration, so third-party liquidations neither spuriously fail nor falsely succeed from inclusion alone; (2) getBurnRate cannot mislead bots into a stuck state because when fees are zero its operator sum matches liquidate, and when operators are live owner is always set so it does not drop fees; (3) owner can always self-liquidate. Severity of a purely latent style inconsistency with no fund-flow or liveness impact under maintained invariants is null — classify as false_positive for the claimed medium liquidation hazard.",
+  "realistic_reachability": "Attacker (operator_owner) can removeOperator mid-cluster; that is the strongest realistic exercise of the triple gates and yields agreement, not divergence. No unprivileged or privileged sequence under current modules produces ethFee>0 with ethSnapshot.block==0. Hypothetical storage corruption / future bad writer is out of scope for C7 as a live v2.0.0 issue. Not economically material on mainnet parameters."
+}

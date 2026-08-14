@@ -1,0 +1,46 @@
+id: R-sec-ssv-02-empty-cssv
+title: Network ETH fee accrual skipped for stakers when cSSV totalSupply is zero
+description: >
+  SSVStaking._syncFees advances stakingEthPoolBalance to networkTotalEarnings
+  but only increases accEthPerShare when ICSSVToken.totalSupply() != 0. Fees
+  arriving while no cSSV is staked never enter the share index; later stakers
+  cannot claim those past fees. ETH remains in pool/DAO accounting without a
+  staker claim path. Severity Low (yield orphan, not principal theft).
+status: closed
+refuse_code: KNOWN_ISSUE
+severity: low
+related_ki:
+  - SEC-SSV-02
+kill_number: "source walkthrough + shadowAccrueRewards totalCssv==0 no-op; KI regression documents residual"
+kill_domain: "SSVStaking._syncFees empty-supply branch; accEthPerShare vs stakingEthPoolBalance"
+kill_method: source-review+shadow-ledger
+sample_table:
+  - pair: supply-zero-acc-flat
+    mid_f: "0"
+    notes: "pool watermark advances; accEthPerShare unchanged while totalSupply==0"
+  - pair: later-stake-misses-window
+    mid_f: "0"
+    notes: "claimEthRewards only sees post-stake accrual deltas"
+  - pair: shadow-model
+    mid_f: "0"
+    notes: "tools/ssv-specter/shadow-ledger/formulas.ts shadowAccrueRewards(totalCssv==0)"
+reopen_if:
+  - assumption: principal_drain_via_empty_supply_branch
+    note: Reopen High if empty-supply path lets untrusted actor extract other stakers' principal or mint unbacked cSSV
+  - assumption: acc_updates_while_supply_zero
+    note: Reopen (close residual) if product accrues empty-window fees to residual owner or virtual share and closes the orphan
+  - assumption: unprivileged_dao_eth_withdraw_of_orphan
+    note: Reopen if orphan pool becomes freely withdrawable by non-DAO without matching staker claim rights
+do_not_refile_as:
+  - "Critical staking insolvency from empty cSSV"
+  - "free ETH mint to first staker"
+  - "novel Medium refile of empty-supply orphan"
+related_known_issues:
+  - SEC-SSV-02
+evidence:
+  - proof/known-issues/SEC-SSV-02.yaml
+  - test/pentest/campaigns/06-ki-regression.campaign.test.ts
+  - test/pentest/specter-shadow.test.ts
+  - tools/ssv-specter/shadow-ledger/formulas.ts
+  - contracts/modules/SSVStaking.sol
+source_vector: V-STK-REWARD-INDEX

@@ -259,3 +259,14 @@ When writing tests:
 - Check balance invariants before and after operations (contract ETH balance, SSV token balance, operator earnings, cluster balances)
 - For migration tests: verify both SSV balance refund AND ETH deposit correctness
 - For staking tests: verify accEthPerShare accumulator math with precision
+
+## Project memory — SEC-SSV-05 PARTIAL triage (2026-08-14)
+
+Team reply to the incomplete-#614 PARTIAL report (**leonidbugaev**):
+
+- **Mechanism accepted:** SSV sticky `clusterEB.vUnits` after partial remove; #614 clears only at `vc==0`; migrate injects oversized deviation.
+- **Impact rejected:** deviation-only model — same **S** drives cluster debit and operator/network accrual; migrate liquidatable gate forces funding to **S**; attacker net loss (pays network fees); no third-party shared-float theft.
+- **Thread model (authoritative):** `docs/audit/sec-ssv-05-partial-thread-model.md`
+- **Ledger:** `proof/known-issues/SEC-SSV-05.yaml` (`immunefi.partial_team_triage`), `proof/residuals/R-sec-ssv-05-partial-live-open.yaml`
+
+Do **not** refile PARTIAL as yield theft from other clusters without a conservation-breaking PoC.

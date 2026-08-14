@@ -1,0 +1,347 @@
+id: SW-REQ-260722-STK1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the ssv_staking_module shall always satisfy staking_lifecycle_implemented
+description: SSVStaking.sol shall implement SSV stake, requestUnstake/completeUnstake, claimEthRewards, and fee sync so cSSV mint/burn and accEthPerShare reward accounting conserve value and settle pending rewards on stake, unstake, claim, and cSSV transfer hooks.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-STK
+component: ssv_staking_module
+rationale: Software-level ownership of SSVStaking module staking and reward lifecycle.
+tags:
+    - ssv
+    - staking
+    - module
+variables:
+    - staking_lifecycle_implemented
+traces:
+    satisfies:
+        - SYS-REQ-260709-STK
+        - SYS-REQ-260722-STA1
+        - SYS-REQ-260722-CMR1
+    verified_by:
+        - test/unit/SSVStaking/reentrancy.test.ts
+        - test/unit/SSVStaking/stake.test.ts
+    implemented_by:
+        - contracts/modules/SSVStaking.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:24.333911327Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:43cc2ad9811ae40615e3c2c59811c359c3d37fa163b3912e20a8e2fc473f4d61
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:69c1e0258674c2cd892b83e14f1f08eeae57c7ab6f691e79034705744d1133f4
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:25:57Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:05Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - accounting_input_verified
+    - accrual_snapshot_before_state_update_reviewed
+    - boundary
+    - derivative_mint_requires_backing
+    - derived_state_consistency
+    - empty_liquidity_reward_time_reviewed
+    - erc20_value_conserved
+    - error_handling
+    - eth_value_handled
+    - fixed_point_rounding_reviewed
+    - low_level_call_checked
+    - nominal
+    - overflow_safety
+    - protocol_accounting_invariants_preserved
+    - reentrancy_protected
+    - reward_schedule_liveness_reviewed
+    - shared_pool_liability_fully_backed
+    - state_transition_preconditions_reviewed
+obligation_suppressions:
+    - id: amm_reserve_orientation_reviewed
+      reason: Module has no AMM reserves; not token0/token1 oriented.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:07Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: bridge_settlement_liveness_reviewed
+      reason: Module is single-chain staking; no bridge message settlement implementation in SSVStaking.sol.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:05Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cert_chain_validated
+      reason: Module has no TLS cert verification; pure EVM Solidity.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:08Z"
+      framework_refs:
+        - CWE CWE-295,CWE-296,CWE-297
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-23,SC-17
+        - OWASP-ASVS-v4 V9.2.1,V9.2.4
+    - id: emergency_stop_effectiveness_reviewed
+      reason: Module has no emergency pause; DAO/governance stop is out of SSVStaking software scope.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:10Z"
+      framework_refs:
+        - CWE CWE-670,CWE-754
+    - id: epoch_vesting_jit_resistant
+      reason: Module is not ERC4626 epoch vesting; continuous accumulator only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:06Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: erc4626_rounding_inflation_reviewed
+      reason: Module mints 1:1 cSSV not ERC4626 shares; inflation class does not apply.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:08Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: errors_propagated
+      reason: Solidity reverts bubble from CoreLib/transfer failures; separate errors_propagated class is not a distinct module gap.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:10Z"
+      framework_refs:
+        - CWE CWE-703,CWE-252,CWE-754
+        - NIST-800-53 SI-11
+        - OWASP-ASVS-v4 V7.4.1,V7.4.2,V7.4.3
+    - id: fill_charge_net_consistent
+      reason: Module claim pays accrued after debit; no limit-order fill charge residual accounting.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:06Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: flash_loan_callback_atomic
+      reason: Module has no flash-loan initiate/callback implementation.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:07Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: iv_uniqueness
+      reason: Module has no crypto IV/nonce generation paths.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:08Z"
+      framework_refs:
+        - CWE CWE-329,CWE-323
+        - FIPS-140-3 §7.4 IV Uniqueness
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.1,V6.2.2
+    - id: limit_order_match_in_out_consistent
+      reason: Module has no order book; not a fill-match surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:06Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: operation_outcome_recorded_faithfully
+      reason: Event completeness is not the primary software hazard for conservation; value paths are owned by accounting obligations.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:10Z"
+      framework_refs:
+        - CWE CWE-341,CWE-778,CWE-460
+        - NIST-800-53 AU-3,AU-10
+        - OWASP-ASVS-v4 V7.1.1,V7.2.1
+    - id: pause_lifecycle_safe
+      reason: Module has no pause/unpause; cooldown is unstake delay only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:09Z"
+      framework_refs:
+        - CWE CWE-284,CWE-682
+    - id: sanctions_list_coverage_complete
+      reason: Module implements no sanctions freeze checks on stake/claim paths.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:07Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: slippage_protection_reviewed
+      reason: SSVStaking module has no AMM minOut; stake and claim use fixed amounts and accrued wei only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:05Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-840
+    - id: sticky_state_cleared_on_empty_transition
+      reason: Module settle leaves intentional userIndex dust; sticky EB empty-transition is cluster residual not SSVStaking principal path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:09Z"
+      framework_refs:
+        - CWE CWE-841,CWE-665,CWE-682
+    - id: storage_growth_cost_charged
+      reason: Pending request arrays are capped by MAX_PENDING_REQUESTS; unbounded storage-growth DoS class is already bounded by protocol caps.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:09Z"
+      framework_refs:
+        - CWE CWE-770,CWE-400
+    - id: swap_slippage_bounds_reviewed
+      reason: Module implements no swap path; rewards sync into accEthPerShare without AMM slippage bounds.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:05Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: SSVStaking allows non-cSSV callers into onCSSVTransfer or unprivileged fee/oracle mutation, desyncing reward indices or stealing accrued ETH.
+      severity: high
+    - class: accounting_input_verified
+      worst_case: Module claim uses caller-supplied reward amounts instead of on-chain accEthPerShare enabling over-claim.
+      severity: medium
+    - class: accrual_snapshot_before_state_update_reviewed
+      worst_case: Module updates cSSV balance before _settleWithBalance so transfers and stake capture or skip prior-period rewards.
+      severity: high
+    - class: boundary
+      worst_case: Module mishandles zero-amount or MAX_PENDING_REQUESTS edges and violates stake lifecycle caps.
+      severity: medium
+    - class: derivative_mint_requires_backing
+      worst_case: Module stake mints cSSV before or without SSV custody increase, creating unbacked receipt supply at implementation level.
+      severity: high
+    - class: derived_state_consistency
+      worst_case: Module userIndex lags cSSV balance changes so transfer settle steals or dilutes pro-rata rewards.
+      severity: high
+    - class: empty_liquidity_reward_time_reviewed
+      worst_case: Module empty cSSV supply skips accEthPerShare and orphans ETH into pool watermark without claim path.
+      severity: medium
+    - class: erc20_value_conserved
+      worst_case: Module stake path mints cSSV without SSV transferFrom success or burns without matching withdraw, breaking SSV/cSSV conservation in SSVStaking.sol.
+      severity: high
+    - class: error_handling
+      worst_case: Module fails SSV transfer mid-lifecycle leaving partial mint or pending-request state without full revert.
+      severity: medium
+    - class: eth_value_handled
+      worst_case: claimEthRewards in module pays ETH without CEI pool debit ordering, enabling reentrancy double-claim of stakingEthPoolBalance.
+      severity: high
+    - class: fixed_point_rounding_reviewed
+      worst_case: Module reward packing floors wrong and leaks ETH dust or locks unpaid claims in accEthPerShare math.
+      severity: medium
+    - class: low_level_call_checked
+      worst_case: Module ignores ETH call failure on claim marking rewards paid while ETH remains in custody.
+      severity: medium
+    - class: nominal
+      worst_case: Module stake and unstake happy paths fail to complete 1:1 cSSV mint or burn for valid inputs.
+      severity: medium
+    - class: overflow_safety
+      worst_case: Module accumulator or pending-request arithmetic wraps under high fee volume and mis-pays stakers from shared pools.
+      severity: medium
+    - class: protocol_accounting_invariants_preserved
+      worst_case: SSVStaking module fails to keep accEthPerShare, pending requests, and cSSV supply consistent across stake/unstake/claim/sync.
+      severity: high
+    - class: reentrancy_protected
+      worst_case: Module value paths lack nonReentrant so reentry during transferFrom or ETH send double-mints cSSV or double-pays rewards.
+      severity: high
+    - class: reward_schedule_liveness_reviewed
+      worst_case: Module broken zero-staker fee sync permanently strands network emissions or freezes later claim liveness.
+      severity: medium
+    - class: shared_pool_liability_fully_backed
+      worst_case: Pending unstake SSV or reward pool liabilities exceed custody so withdraw or claim drains other stakers from shared pools in the module.
+      severity: high
+    - class: state_transition_preconditions_reviewed
+      worst_case: Module accepts early unlock or duplicate completeUnstake transitions that skip cooldown or double-return SSV principal.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:47:11Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - error_handling
+            - nominal
+        - category: property
+          disposition: reviewed
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - accounting_input_verified
+            - accrual_snapshot_before_state_update_reviewed
+            - derivative_mint_requires_backing
+            - derived_state_consistency
+            - empty_liquidity_reward_time_reviewed
+            - erc20_value_conserved
+            - eth_value_handled
+            - fixed_point_rounding_reviewed
+            - low_level_call_checked
+            - protocol_accounting_invariants_preserved
+            - reentrancy_protected
+            - reward_schedule_liveness_reviewed
+            - shared_pool_liability_fully_backed
+            - state_transition_preconditions_reviewed
+          suppressed:
+            - amm_reserve_orientation_reviewed
+            - bridge_settlement_liveness_reviewed
+            - cert_chain_validated
+            - emergency_stop_effectiveness_reviewed
+            - epoch_vesting_jit_resistant
+            - erc4626_rounding_inflation_reviewed
+            - errors_propagated
+            - fill_charge_net_consistent
+            - flash_loan_callback_atomic
+            - iv_uniqueness
+            - limit_order_match_in_out_consistent
+            - operation_outcome_recorded_faithfully
+            - pause_lifecycle_safe
+            - sanctions_list_coverage_complete
+            - slippage_protection_reviewed
+            - sticky_state_cleared_on_empty_transition
+            - storage_growth_cost_charged
+            - swap_slippage_bounds_reviewed
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:28:14Z"
+          from: draft
+          to: review
+          reason: 'ONBOARD SW/INT breadth: authored for subsystem and interface coverage; ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

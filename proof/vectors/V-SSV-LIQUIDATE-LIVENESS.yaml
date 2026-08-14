@@ -1,0 +1,18 @@
+id: V-SSV-LIQUIDATE-LIVENESS
+title: Permissionless liquidate collection liveness and gas cardinality
+description: 'Hunt campaign for SYS-REQ-260722-QDT1/STK-REQ-260722-71Q1: permissionless liquidate path remains live as operator/validator cardinality grows under attacker-controlled cluster shapes.'
+priority: P0
+status: closed-null
+threat_model:
+    - U
+related_obligation_classes:
+    - permissionless_state_collection_liveness_reviewed
+stacks:
+    - solidity
+    - evm
+close_note: 'Hunted permissionless liquidate/liquidateSSV gas cardinality: work is O(operatorIds.length) via OperatorLib.updateClusterOperators and optional vUnit loops, not a global permissionless collection scan over all clusters. Cluster hash is keccak(owner,operatorIds) map lookup (constant), not vector-backed iteration of attacker-grown keys. Keepers pass clusterOwner+operatorIds explicitly. 0 NEW Med+ liveness DoS beyond intentional operator-set size limits; no unbounded public map walk on liquidate.'
+campaign_log:
+    - at: "2026-07-22T06:50:20Z"
+      status: closed-null
+      note: 'Hunted permissionless liquidate/liquidateSSV gas cardinality: work is O(operatorIds.length) via OperatorLib.updateClusterOperators and optional vUnit loops, not a global permissionless collection scan over all clusters. Cluster hash is keccak(owner,operatorIds) map lookup (constant), not vector-backed iteration of attacker-grown keys. Keepers pass clusterOwner+operatorIds explicitly. 0 NEW Med+ liveness DoS beyond intentional operator-set size limits; no unbounded public map walk on liquidate.'
+      actor: agent

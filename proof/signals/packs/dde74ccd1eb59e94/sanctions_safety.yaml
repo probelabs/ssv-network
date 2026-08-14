@@ -1,0 +1,94 @@
+# SIG-15 incomplete-sanctions-coverage -- Solidity INFO-severity review-prompt rule.
+#
+# What it detects: in a contract that declares a sanctions-check helper, any
+# external function that moves value (stake, withdraw, transfer, claim,
+# dispatch, reinvest, forceWithdraw) or mutates a role-bearing address
+# (setWithdrawer, setFeeRecipients, addOperator, setOwner) whose body does NOT
+# call that helper (isSanctioned, revertIfSanctioned, _checkSanctions, etc.).
+# The reviewer resolves
+# the obligation by enumerating every party to the call (sender, recipient,
+# owner, operator, withdrawer, fee recipient, pending target) and confirming
+# each is either sanctions-checked or documented as out-of-scope.
+#
+# This is the structural shape behind the prior-Kiln-audit findings:
+#   - staking-contracts H-01: sanctioned withdrawer can call setWithdrawer
+#   - vsuite L-09: integrator commission recipients not OFAC-checked
+#   - vsuite L-10: OFAC user position can be force-exited by admin
+#   - vsuite L-11: Native20.authorizeAndStake bypasses revertIfSanctioned
+#   - defi-integrations-v1.2 L-08: forceWithdraw lets sanctioned users pull
+#   - defi-integrations-v1.2 I-08: receiver not checked
+#   - staking-contracts I-04: frontrun the sanctioning call
+#   - staking-contracts I-05: other addresses not checked
+#
+# The catalog obligation that owns this signal is `sanctions_list_coverage_complete`
+# (pkg/catalog/data/domain/defi/sanctions_list_coverage_complete.yaml).
+#
+# Heuristic, not a proof (flag-then-review):
+#   OpenGrep cannot reason about which parties to a call must be sanctions-
+#   checked -- that depends on the protocol's legal posture and the role
+#   definitions. The rule therefore first anchors on contracts that declare a
+#   sanctions helper, then fires on vocabulary-matched functions whose body
+#   does NOT contain a sanctions-check call. The reviewer resolves the obligation by
+#   walking every party to the call.
+#
+# Pattern shape note (OpenGrep 1.22 Solidity parser):
+#   `function stake(...) external ...` is NOT accepted by the parser --
+#   trailing `...` after `external` produces Parse_error. Use
+#   `function $F(...) { ... }` + metavariable-regex on $F + pattern-not-regex
+#   on the function body for a call-shaped sanctions-check exclusion. Matching
+#   the helper name plus `(` prevents prose such as "no OFAC check" from
+#   suppressing a real finding.
+#
+# Fixtures: data/solidity/fixtures/solidity.sanctions.incomplete_coverage/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.sanctions.incomplete-coverage
+    message: >-
+      Value-moving or role-mutating function with no sanctions check on
+      the configured OFAC oracle -- reviewer confirms every party to the
+      call (sender, recipient, owner, operator, withdrawer, fee
+      recipient, pending target) is either sanctions-checked or
+      documented out-of-scope.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.sanctions.incomplete_coverage
+        provider: opengrep
+        tags: [sanctions_list, authorization, access_control, recipient, rewards]
+        obligations: [sanctions_list_coverage_complete]
+        confidence: low
+        notes: |
+          INFO-severity review-prompt worklist (SIG-15). Fires on every
+          function in a sanctions-aware contract whose name matches the
+          value-moving or role-muting vocabulary and whose body does NOT
+          contain a sanctions-check call. The reviewer resolves the obligation by:
+          (a) enumerating every party to the call (msg.sender, recipient,
+              owner, operator, withdrawer, fee recipient, pending target),
+          (b) confirming each is sanctions-checked or documented as
+              out-of-scope under the protocol's legal posture,
+          (c) for the to-be-sanctioned variant, confirming there is a
+              documented monitoring + response for frontrun-the-oracle.
+
+          Out of scope (deliberate):
+          - Internal helper functions (_checkSanctions, _revertIfSanctioned)
+            themselves -- those are the check, not the surface.
+          - View / pure functions that do not move value -- sanctions
+            enforcement is a value-flow concern, not a read concern.
+          - Functions whose body contains a sanctions-check call already
+            (the call-shaped pattern-not-regex excludes them).
+    patterns:
+      - pattern: function $F(...) { ... }
+      - pattern-inside: |
+          contract $C {
+            ...
+            function $CHECK(...) { ... }
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $F
+          regex: '^(stake|stakeFor|unstake|withdraw|withdrawCLFees|withdrawELFees|withdrawAllFees|requestExit|requestValidatorsExit|transfer|transferFrom|claim|claimAdditionalRewards|dispatch|dispatchFees|reinvest|forceWithdraw|forbid|setWithdrawer|setFeeRecipients|addOperator|setOwner|authorizeAndStake)$'
+      - metavariable-regex:
+          metavariable: $CHECK
+          regex: '(?i)^(_?isSanctioned|_?revertIfSanctioned|_?checkSanctions|ofac.*)$'
+      - pattern-not-regex: '(?i)\b(_?isSanctioned|_?revertIfSanctioned|_?checkSanctions|ofac)\s*\('

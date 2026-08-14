@@ -166,6 +166,10 @@ describe("SSVClusters function `removeValidator()`", async () => {
     await trackGasFromReceipt(removeReceipt, [GasGroup.REMOVE_VALIDATOR_13]);
   });
 
+  // SYS-REQ-260709-VA01:access_control_state_mutation:negative
+// SYS-REQ-260709-VA01:sticky_state_cleared_on_empty_transition:negative
+// SYS-REQ-260709-VA01:attacker_capability_composition_reviewed:negative
+  // SYS-REQ-260709-VA01:state_transition_preconditions_reviewed:negative
   it("Is reverted with 'ValidatorDoesNotExist' when validator was not registered", async function () {
     const { validators, operatorIds } =
       await networkHelpers.loadFixture(deploySSVValidatorsAndPrepareOperatorsFixture);

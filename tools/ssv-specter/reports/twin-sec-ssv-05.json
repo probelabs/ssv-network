@@ -1,0 +1,18 @@
+{
+  "alerts": [
+    "PHANTOM_RISK: migrate with empty SSV cluster but sticky vUnits=20000 (SEC-SSV-05 shape)",
+    "STICKY_SSV: empty validators but explicitVUnits=20000",
+    "STICKY_ETH_UNEXPECTED: empty but explicitVUnits=20000",
+    "STICKY_SSV: empty validators but explicitVUnits=20000",
+    "STICKY_ETH_UNEXPECTED: empty but explicitVUnits=20000"
+  ],
+  "ssv": {
+    "validatorCount": "0",
+    "explicitVUnits": "20000"
+  },
+  "eth": {
+    "validatorCount": "0",
+    "explicitVUnits": "20000",
+    "balance": "999999999999999850"
+  }
+}

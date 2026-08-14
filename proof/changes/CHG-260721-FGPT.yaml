@@ -1,0 +1,25 @@
+id: CHG-260721-FGPT
+type: refactor
+title: INT XF01 interface obligation hygiene (clusters↔operators fee boundary)
+intent: 'Trim INT-REQ-260709-XF01 obligation_checklist to classes that apply at the clusters→operators fee-settlement interface only: remove deployment_init_sanity_complete and reentrancy_protected (already suppressed as module-owned, not distinct INT fee-boundary gates). Extend implemented_by with SSVClusters/SSVOperators/ClusterLib/OperatorLib so both ends of the fee interface are traced. Record grounded spec_conformance REVIEW-3 against dual-side settlement code.'
+problem: XF01 checklist carried deployment_init and reentrancy while suppressions documented them as N/A at the interface, leaving required-but-missing evidence slots and diluting interface-level obligation ownership.
+non_goals:
+    - Does not change FRETish formula text or fee math
+    - Does not re-open SEC-SSV residuals
+owner: human:spec-review-session
+requirements:
+    - INT-REQ-260709-XF01
+    - SYS-REQ-260709-0PS1
+    - SYS-REQ-260709-C7S1
+affects:
+    - INT-REQ-260709-XF01
+readiness_policy:
+    require_requirements_reviewed: true
+    require_tests: false
+    require_docs: false
+    require_no_suspect_links: true
+status: active
+history:
+    - at: "2026-07-21T19:25:21Z"
+      by: human:spec-review-session
+      action: created

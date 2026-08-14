@@ -1,0 +1,74 @@
+# SIG-12 missing-slippage-protection — Solidity INFO-severity review-prompt rule.
+#
+# What it detects: any call site to a known AMM / DEX router swap function
+# (Uniswap V2 swapExactTokensForTokens family, Uniswap V3 exactInput /
+# exactInputSingle / exactOutputSingle family) so the reviewer can confirm
+# the minAmountOut / maxAmountIn argument is dynamically derived from a
+# current quote, oracle, or expected-value bound — not literal 0, not a
+# hardcoded fraction, and not stale.
+#
+# This is the structural surface behind the prior-audit findings:
+#   - claim() sandwichable, no slippage protection (zero minAmountOut)
+#   - stuck tokens extractable by anyone via claim() with caller-supplied
+#     tradeData routing through an unbound swap
+#
+# The catalog obligation that owns this signal is `slippage_protection_reviewed`
+# (pkg/catalog/data/domain/defi/slippage_protection_reviewed.yaml).
+#
+# Heuristic, not a proof (flag-then-review):
+#   OpenGrep cannot statically tell whether the minAmountOut argument is a
+#   dynamic quote or a hardcoded literal unless the literal is 0. The rule
+#   therefore fires on every AMM swap call site at INFO severity and asks
+#   the reviewer to confirm the slippage argument is (a) non-zero, (b)
+#   dynamically derived from a current quote / oracle, (c) not a hardcoded
+#   fraction that does not adapt to volatility. The rule is paired with a
+#   WARNING-severity sub-pattern for the literal-zero case which IS a
+#   definite finding, but to keep one signal_id we report at INFO and let
+#   the reviewer upgrade severity at the site.
+#
+# Fixtures: data/solidity/fixtures/solidity.swap.missing_slippage_protection/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.swap.missing-slippage-protection
+    message: >-
+      AMM swap call — reviewer confirms minAmountOut / maxAmountIn is
+      dynamically derived (not literal 0, not hardcoded, not stale). A
+      literal-zero or hardcoded-fraction bound is sandwichable.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.swap.missing_slippage_protection
+        provider: opengrep
+        tags: [amm, slippage, token_accounting]
+        obligations: [slippage_protection_reviewed]
+        confidence: low
+        notes: |
+          INFO-severity review-prompt worklist (SIG-12). Fires on every
+          call site of the canonical AMM/DEX router swap functions
+          (Uniswap V2 + V3 vocabulary). The reviewer resolves the
+          obligation by confirming the slippage argument is:
+          (a) non-zero (literal 0 → definite finding, escalate WARNING),
+          (b) dynamically derived from a current quote, oracle, or
+              expected-value bound,
+          (c) not a hardcoded fraction (e.g. `amount / 100`) that does
+              not adapt to volatility — those advertise the exact worst
+              price a sandwich can take.
+
+          Out of scope (deliberate):
+          - swaps through non-AMM paths (OTC desk, RFQ) — the failure mode
+            is AMM sandwich, not arbitrary transfer; the obligation's
+            `trigger_phrases` capture the broader class for manual sweep.
+          - swaps where the router is itself the protocol under audit and
+            the slippage is enforced internally — those are pinned as a
+            near-miss FP trap (negative/nearmiss_internal_router.sol).
+    pattern-either:
+      - pattern: $ROUTER.swapExactTokensForTokens(...)
+      - pattern: $ROUTER.swapExactTokensForETH(...)
+      - pattern: $ROUTER.swapETHForExactTokens(...)
+      - pattern: $ROUTER.swapExactETHForTokens(...)
+      - pattern: $ROUTER.swapTokensForExactTokens(...)
+      - pattern: $ROUTER.exactInputSingle(...)
+      - pattern: $ROUTER.exactInput(...)
+      - pattern: $ROUTER.exactOutputSingle(...)
+      - pattern: $ROUTER.exactOutput(...)

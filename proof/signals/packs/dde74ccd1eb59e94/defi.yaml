@@ -1,0 +1,96 @@
+# Defi / AMM / limit-order match advisory signals for EVM Solidity surfaces.
+# These propose catalog obligations; agents must still attach typed evidence.
+# Fixtures: data/solidity/fixtures/<signal_id>/{positive,negative}/ -- validated by
+# `proof signals validate --signal <id> --strict` (positives must fire, negatives must not).
+rules:
+  - id: solidity.defi.match-limit-order-fn
+    message: >
+      Limit-order / book match helper detected. Review exact-in inverse sizing
+      (amountIn must not stay full remaining when matched output floors to zero
+      or is less than the budget) and hybrid AMM+book residual burns.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: sol.defi_limit_order_match
+        provider: opengrep
+        tags: [amm, token_accounting]
+        obligations:
+          - limit_order_match_in_out_consistent
+          - fill_charge_net_consistent
+        confidence: medium
+    patterns:
+      - pattern-either:
+          - pattern: function matchLimitOrder(...) { ... }
+          - pattern: function match_limit_order(...) { ... }
+          - pattern: $T.matchLimitOrder(...)
+          - pattern: $T.match_limit_order(...)
+
+  - id: solidity.defi.fee-on-input-flag
+    message: >
+      Fee-on-input / fee-on-output flag surface. Review paths where fee is taken
+      after book consumption and residual inventory can zero net out while still
+      charging input.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: sol.defi_fee_on_output_path
+        provider: opengrep
+        tags: [amm, token_accounting]
+        obligations:
+          - fill_charge_net_consistent
+        confidence: low
+    patterns:
+      - pattern-either:
+          # Bare idents often miss; couple to use / field / param forms that fire.
+          - pattern: isFeeOnInput
+          - pattern: $X.feeOnInput
+          - pattern: $X.feeOnOutput
+          - pattern: function isFeeOnInput(...) { ... }
+
+  - id: solidity.defi.amount-min-vs-transfer
+    message: >
+      amountMin / amountOutMin near vault transfers. Confirm the min covers the
+      gross transfer amount (principal + fees / transfer-fee tokens), not
+      principal only.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: sol.defi_slippage_gross_transfer
+        provider: opengrep
+        tags: [amm, token_accounting]
+        obligations:
+          - slippage_covers_gross_transfer
+          - swap_slippage_bounds_reviewed
+        confidence: low
+    patterns:
+      - pattern-either:
+          - pattern: amount0Min
+          - pattern: amount1Min
+          - pattern: amountOutMin
+          - pattern: amountInMax
+          - pattern: otherAmountThreshold
+
+  - id: solidity.defi.empty-liquidity-reward
+    message: >
+      Liquidity-zero branch in reward/fee update. Review whether calendar time
+      advances without emission growth and who owns the unemitted budget.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: sol.defi_empty_liquidity_reward
+        provider: opengrep
+        tags: [rewards, amm]
+        obligations:
+          - empty_liquidity_reward_time_reviewed
+          - reward_schedule_liveness_reviewed
+        confidence: low
+    patterns:
+      - pattern-either:
+          - pattern: if (liquidity == 0) { ... }
+          - pattern: if ($P.liquidity == 0) { ... }
+          - pattern: if ($P.liquidity != 0) { ... }
+          - pattern: if (totalSupply() == 0) { ... }

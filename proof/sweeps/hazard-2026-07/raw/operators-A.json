@@ -1,0 +1,89 @@
+{
+  "component": "operators / fees / earnings",
+  "worker_id": "operators-A",
+  "files_read": [
+    "contracts/modules/SSVOperators.sol",
+    "contracts/libraries/OperatorLib.sol",
+    "contracts/interfaces/ISSVOperators.sol",
+    "contracts/interfaces/ISSVNetworkCore.sol",
+    "contracts/libraries/SSVCoreTypes.sol",
+    "contracts/libraries/SSVPackedLib.sol",
+    "contracts/libraries/CoreLib.sol",
+    "contracts/libraries/ProtocolLib.sol",
+    "contracts/libraries/ClusterLib.sol",
+    "contracts/libraries/storage/SSVStorage.sol",
+    "contracts/libraries/storage/SSVStorageProtocol.sol",
+    "contracts/libraries/storage/SSVStorageEB.sol",
+    "contracts/libraries/SSVReentrancyGuardLib.sol",
+    "contracts/abstract/SSVReentrancyGuard.sol",
+    "contracts/modules/SSVClusters.sol",
+    "contracts/modules/SSVValidators.sol",
+    "contracts/modules/SSVDAO.sol",
+    "contracts/modules/SSVViews.sol",
+    "contracts/modules/SSVOperatorsWhitelist.sol",
+    "contracts/upgrades/mainnet/SSVNetworkSSVStakingUpgrade.sol",
+    "contracts/SSVNetwork.sol"
+  ],
+  "findings": [
+    {
+      "title": "Legacy operator fee declarations can execute as ETH-packed fees (UPGRADE_TIMESTAMP gap + no storage wipe)",
+      "mechanism": "contracts/modules/SSVOperators.sol:148-177 executeOperatorFee — invalidates only when approvalBeginTime <= UPGRADE_TIMESTAMP. Requests store fee as raw packed uint64 (declareOperatorFee L136-140 uses PackedETH.unwrap). Pre-v2 declarations used the same OperatorFeeChangeRequest slot with SSV packing (DEDUCTED_DIGITS=1e7) vs ETH (ETH_DEDUCTED_DIGITS=1e5). A declare at T_upgrade - ε has approvalBeginTime = T_declare + declareOperatorFeePeriod which can be > UPGRADE_TIMESTAMP when the immutable is set to upgrade time, so LegacyOperatorFeeDeclarationInvalid does not fire. contracts/upgrades/mainnet/SSVNetworkSSVStakingUpgrade.sol:12-28 reinitializer(3) never deletes operatorFeeChangeRequests. execute then sets operator.ethFee = PackedETH.wrap(legacy_raw) and only rechecks ETH min/max, not increase limit vs current ETH fee.",
+      "worst_case": "Operator with a pending pre-migration fee declaration executes it post-upgrade; SSV-scale raw fee is interpreted as PackedETH, producing an unintended ETH per-block fee (subject only to current operatorMaxFee/minimumOperatorEthFee). Clusters are then charged at that rate until reduce/declare. Capability: operator_owner with an in-flight pre-upgrade declaration that still falls in the execute window.",
+      "severity": "high",
+      "attacker_capability": "operator_owner",
+      "composition_notes": "declare (pre-upgrade, SSV packing) → module upgrade (UPGRADE_TIMESTAMP=upgrade time, no request wipe) → executeOperatorFee within [approvalBeginTime, approvalEndTime] → ethFee mis-scaled → cluster ETH fee drain until mitigated"
+    },
+    {
+      "title": "Operator ETH earnings credit full theoretical burn even when clusters cannot pay (shared-pool insolvency)",
+      "mechanism": "contracts/libraries/OperatorLib.sol:54-74 updateSnapshotSt always credits ethSnapshot.balance by floor(blockDiffEthFee * effectiveVUnits / BPS) from ethValidatorCount + operatorEthVUnits, independent of any cluster.balance. Cluster settlement in contracts/libraries/ClusterLib.sol:309-323 updateBalanceWithEB and contracts/modules/SSVClusters.sol:491-495 floors unpaid usage at 0 (balance never goes negative). withdrawOperatorEarnings / withdrawAll* (SSVOperators.sol:242-296, 301-354) then transferBalance the full credited amount from the shared contract ETH pool (CoreLib.transferBalance).",
+      "worst_case": "Operator accrues and withdraws fees attributable to underfunded or soon-to-be-liquidated clusters; unpaid portion is socialized onto other clusters' deposited ETH (and any other protocol ETH). Realistic path: multi-cluster operator, one cluster run to insolvency (balance < usage while still active until liquidated), operator withdraws global snapshot including that cluster's theoretical share. Capability: operator_owner (passive accrual) optionally combined with a cluster_owner running a balance to zero.",
+      "severity": "high",
+      "attacker_capability": "operator_owner",
+      "composition_notes": "lazy dual-entry: updateSnapshotSt (global vUnits) vs per-cluster floor-at-zero settlement → withdrawOperatorEarnings drains shared ETH → later liquidate finds residual/dust only"
+    },
+    {
+      "title": "ensureETHDefaults applies DEFAULT_OPERATOR_ETH_FEE immediately, bypassing declare/execute window and operatorMaxFee",
+      "mechanism": "contracts/libraries/OperatorLib.sol:125-136 ensureETHDefaults: when ethSnapshot.block==0 and ethFee==0 but legacy SSV fee!=0, sets ethFee=PackedETHLib.pack(DEFAULT_OPERATOR_ETH_FEE) and emits OperatorFeeExecuted with no declare period, no increase-limit check, and no comparison to StorageProtocol.operatorMaxFee. Called from declareOperatorFee/reduceOperatorFee (SSVOperators.sol:118-120, 202-204), updateClusterOperatorsOnRegistration (OperatorLib.sol:183), and updateClusterOperatorsMigration (OperatorLib.sol:370-372). New registerOperator (SSVOperators.sol:39-44) does enforce min/max; this migration path does not.",
+      "worst_case": "First ETH touch (validator register, migrateClusterToETH, or fee manage) instantly starts charging DEFAULT (~1.778e9 wei/vUnit/block) on legacy paid operators—even if DAO set operatorMaxFee below DEFAULT, or cluster owners expected a converted/lower fee with notice. Value shifts from cluster balances to operator earnings without the declare→wait→execute control. Capability: anyone who can trigger first ETH path on a legacy operator (cluster_owner registering/migrating; operator_owner declaring).",
+      "severity": "medium",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": "legacy SSV operator (fee!=0, ethSnapshot.block==0) → registerValidator/migrateClusterToETH → ensureETHDefaults → ethFee=DEFAULT → fees accrue before any executeOperatorFee"
+    },
+    {
+      "title": "executeOperatorFee does not re-validate operatorMaxFeeIncrease against current fee",
+      "mechanism": "contracts/modules/SSVOperators.sol:148-177 executeOperatorFee rechecks only timeframe, Legacy/UPGRADE_TIMESTAMP, operatorMaxFee, and minimumOperatorEthFee (L167-168). The increase-limit check exists only at declareOperatorFee L131-134. DAO can lower operatorMaxFeeIncrease (SSVDAO.sol:76-81) after a maxed declaration; the in-flight request still executes at the old higher fee. reduceOperatorFee deletes the request (L215), so self-reduction is safe, but governance tightening is not enforced at execute.",
+      "worst_case": "After DAO reduces allowed fee-increase percentage (or tightens policy expecting lower jumps), operators still activate previously declared increases up to the old cap for the remainder of executeOperatorFeePeriod, overshooting the new policy and raising cluster burn rates. Capability: operator_owner with pending declaration + dao_owner parameter change (or just operator_owner if increase was valid at declare under old params).",
+      "severity": "medium",
+      "attacker_capability": "operator_owner",
+      "composition_notes": "declareOperatorFee at old max increase → DAO updateOperatorFeeIncreaseLimit downward → executeOperatorFee still applies declared fee"
+    },
+    {
+      "title": "maxAllowedFee uint64 mul can revert and permanently block declareOperatorFee for high packed fees",
+      "mechanism": "contracts/modules/SSVOperators.sol:132 — maxAllowedFee = (operatorFee.raw() * (BPS_DENOMINATOR + operatorMaxFeeIncrease) + BPS_DENOMINATOR - 1) / BPS_DENOMINATOR. All operands are uint64; Solidity 0.8 checked math reverts if raw * (10000+increase) overflows uint64. operatorMaxFeeIncrease may be up to BPS_DENOMINATOR (SSVDAO.sol:77-78). reduceOperatorFee (L196-218) does not use this formula, so decreases still work; any further declare (including decreases via declare path, or later increases) reverts.",
+      "worst_case": "With a high operatorMaxFee and large current ethFee raw, operators cannot declare fee changes (DoS on the notice-period path). They can still reduce via reduceOperatorFee but cannot raise again through the normal declare/execute flow if the mul keeps overflowing. Capability: depends on DAO setting a very high operatorMaxFee and operator reaching a high fee; grief/availability, not direct theft.",
+      "severity": "low",
+      "attacker_capability": "dao_owner",
+      "composition_notes": "updateMaximumOperatorFee high + updateOperatorFeeIncreaseLimit high + operator ethFee near overflow boundary → declareOperatorFee always reverts on mul"
+    },
+    {
+      "title": "Zero declare/execute fee periods allow same-block fee escalation to operatorMaxFee",
+      "mechanism": "contracts/modules/SSVDAO.sol:87-97 updateDeclareOperatorFeePeriod / updateExecuteOperatorFeePeriod accept 0 with no minimum. declareOperatorFee L138-139 sets approvalBeginTime=now and approvalEndTime=now when both periods are 0, so executeOperatorFee L160-164 succeeds in the same transaction/block. operatorMaxFeeIncrease may be 100% (BPS_DENOMINATOR). Loop: declare → execute → declare → execute can double fee each step until operatorMaxFee (execute L167).",
+      "worst_case": "If DAO sets periods to 0 (misconfig or malicious), operators remove the economic notice window and can jump fees to cap within one block, stranding clusters at unexpected burn rates before owners can withdraw/migrate. Not exploitable while periods remain sane defaults; parameter-boundary hazard. Capability: dao_owner configures periods; operator_owner escalates.",
+      "severity": "medium",
+      "attacker_capability": "dao_owner",
+      "composition_notes": "DAO sets declarePeriod=0, executePeriod=0, high operatorMaxFeeIncrease → operator loops declareOperatorFee/executeOperatorFee to operatorMaxFee same block → cluster burn spikes"
+    }
+  ],
+  "dead_paths_considered": [
+    "Whitelist isWhitelisted reentrancy to restore operator balance after withdraw: interface is view → STATICCALL; state-changing reenter reverts — not exploitable for theft",
+    "ERC165 supportsInterface on whitelisting contract: view-only; gas grief only",
+    "withdraw* nonReentrant + CoreLib.transferBalance reentrancy: guard blocks cross-function reenter into remove/withdraw",
+    "Fee increase from ethFee=0: FeeIncreaseNotAllowed and/or maxAllowedFee=0 permanently free — intentional per FeeIncreaseNotAllowed / free private operators",
+    "reduceOperatorFee deleting pending declare: correct cancellation; no execute-after-reduce race",
+    "Removed operator (both snapshot.block=0): checkOwner/ensureOperatorExist block fee/register; frozen index + fee=0 stops further charges",
+    "removeOperator zeroing ethValidatorCount without DAO update: intentional while validators remain on clusters; liquidation/remove paths skip removed ops",
+    "operator owner contract rejecting ETH: self-grief freezes withdraw/remove; no third-party theft",
+    "Index/balance uint64 overflow at realistic fees and validatorsPerOperatorLimit: impractical under default-scale params",
+    "Per-operator floor vs multi-op cluster floor: operators tend to under-earn dust vs clusters; not an extraction path"
+  ]
+}

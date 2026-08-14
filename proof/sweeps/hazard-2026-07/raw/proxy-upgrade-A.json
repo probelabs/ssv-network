@@ -1,0 +1,89 @@
+{
+  "component": "proxy / routing / reentrancy / upgrade surface",
+  "worker_id": "proxy-upgrade-A",
+  "files_read": [
+    "contracts/SSVNetwork.sol",
+    "contracts/SSVNetworkViews.sol",
+    "contracts/SSVProxy.sol",
+    "contracts/abstract/SSVReentrancyGuard.sol",
+    "contracts/libraries/SSVReentrancyGuardLib.sol",
+    "contracts/libraries/storage/SSVStorageReentrancy.sol",
+    "contracts/libraries/CoreLib.sol",
+    "contracts/upgrades/mainnet/SSVNetworkSSVStakingUpgrade.sol",
+    "contracts/libraries/storage/SSVStorage.sol",
+    "contracts/libraries/storage/SSVStorageStaking.sol",
+    "contracts/libraries/storage/SSVStorageEB.sol",
+    "contracts/libraries/OperatorLib.sol",
+    "contracts/libraries/ClusterLib.sol",
+    "contracts/libraries/ValidatorLib.sol",
+    "contracts/libraries/ProtocolLib.sol",
+    "contracts/modules/SSVClusters.sol",
+    "contracts/modules/SSVStaking.sol",
+    "contracts/modules/SSVValidators.sol",
+    "contracts/modules/SSVOperators.sol",
+    "contracts/modules/SSVDAO.sol",
+    "contracts/modules/SSVViews.sol",
+    "contracts/token/CSSVToken.sol",
+    "contracts/interfaces/ISSVNetwork.sol"
+  ],
+  "findings": [
+    {
+      "title": "Partial reentrancy fence: unguarded registerValidator allows whitelist callback to double-pay operator ETH earnings",
+      "mechanism": "contracts/modules/SSVValidators.sol:_bulkRegisterValidator and contracts/libraries/OperatorLib.sol:updateClusterOperatorsOnRegistration (lines ~186-222) — registerValidator is not nonReentrant. For private operators, registration performs an external CALL to ISSVWhitelistingContract.isWhitelisted after copying Operator to memory but before writing the updated memory operator back to storage. contracts/modules/SSVOperators.sol:withdrawOperatorEarnings / removeOperator are nonReentrant but only block reentry into other nonReentrant functions; they do not observe a lock because registration never set SSVStorageReentrancy.status. A contract that is both operator.owner and the whitelisting contract can, inside isWhitelisted, call withdrawOperatorEarnings/removeOperator (pays out ethSnapshot.balance via CoreLib.transferBalance), return true, then registration continues with the stale in-memory Operator (still holding the pre-withdraw balance), runs updateSnapshot on that memory, and writes s.operators[id] = operator — restoring balance so it can be withdrawn again. Shared-pool ETH (operator earnings / cluster collateral) is drained.",
+      "worst_case": "Malicious operator_owner drains protocol ETH by repeatedly: accrue earnings → set self as whitelisting contract → trigger a registration path that hits isWhitelisted → withdraw inside callback → let registration restore balance → withdraw again. Loss is unpaid operator/cluster/staker ETH held by the proxy until insolvency.",
+      "severity": "critical",
+      "attacker_capability": "operator_owner",
+      "composition_notes": "Requires operator registered by a contract owner, private mode, setOperatorsWhitelistingContract(self), non-zero ethSnapshot.balance, and a registerValidator/bulkRegisterValidator that includes that operator. Reentrancy status lives at ssv.network.storage.reentrancy but is only checked by opt-in nonReentrant; deposit, migrateClusterToETH, removeValidator, onCSSVTransfer are also unguarded reentry sinks."
+    },
+    {
+      "title": "SSVProxy._delegate has no zero/empty-code check; unset modules make payable routes silent no-ops that trap ETH",
+      "mechanism": "contracts/SSVProxy.sol:_delegate (lines 7-30) always delegatecalls the supplied implementation and treats empty success as success (return returndata). EVM call/delegatecall to address(0) or an account with no code returns success with empty data. contracts/SSVNetwork.sol:initialize only wires SSV_OPERATORS, SSV_CLUSTERS, SSV_DAO, SSV_VIEWS — not SSV_VALIDATORS, SSV_STAKING, or SSV_OPERATORS_WHITELIST. contracts/upgrades/mainnet/SSVNetworkSSVStakingUpgrade.sol:initializeSSVStaking also does not set those module slots. Payable facades (registerValidator, bulkRegisterValidator, deposit, reactivate, migrateClusterToETH) then _delegate(ssvContracts[...]) which may still be address(0).",
+      "worst_case": "After upgrade/init, before updateModule wires SSV_VALIDATORS/SSV_STAKING, users send ETH on registerValidator/deposit/reactivate/migrateClusterToETH; the outer call succeeds (void return) but no cluster accounting credits msg.value. ETH is stranded in the proxy with no recovery path (rescueERC20 only; no ETH sweep).",
+      "severity": "high",
+      "attacker_capability": "anyone",
+      "composition_notes": "Window is operational (dao_owner forgets updateModule) but the contract permits permanent silent ETH loss without a module-configured check. Same silent-success pattern if updateModule points a module at a contract that is later empty or at an unrelated contract whose selector is unimplemented."
+    },
+    {
+      "title": "Upgrade reinitializer leaves oracle registry and modules unwired; EB/staking can be dead or unsafe-by-default",
+      "mechanism": "contracts/upgrades/mainnet/SSVNetworkSSVStakingUpgrade.sol:initializeSSVStaking (reinitializer(3)) only writes cooldownDuration, defaultOracleIds, quorumBps. It does not: (1) populate StorageStaking.oracles / oracleIdOf (commitRoot requires oracleIdOf[msg.sender] != 0 in SSVDAO.commitRoot); (2) set ssvContracts[SSV_STAKING]/SSV_VALIDATORS]/SSV_OPERATORS_WHITELIST]; (3) set StorageEB.minBlocksBetweenUpdates (defaults 0 → no per-cluster rate limit); (4) validate cooldownDuration != 0 (0 → instant unstake). defaultOracleIds alone never grants commit rights.",
+      "worst_case": "Post-upgrade: oracle commits always NotOracle until replaceOracle; validator/staking selectors no-op or trap value; if oracles later set with cooldownDuration=0 stakers bypass unstake delay; if minBlocksBetweenUpdates left 0, EB can be hammered every block once roots commit — fee/liquidation thrash.",
+      "severity": "high",
+      "attacker_capability": "dao_owner",
+      "composition_notes": "compose with unset-module silent delegatecall for value loss; compose with updateUnstakeCooldownDuration(0) later for permanent zero cooldown. No atomic multi-step upgrade barrier in-contract."
+    },
+    {
+      "title": "Per-module CSSV_ADDRESS immutables can diverge after partial updateModule, desynchronizing staking vs oracle weight",
+      "mechanism": "contracts/modules/SSVStaking.sol, SSVDAO.sol, and SSVViews.sol each bake CSSV_ADDRESS as constructor immutables read under delegatecall. contracts/SSVNetwork.sol:updateModule → CoreLib.setModuleContract only checks isContract(moduleAddress); there is no cross-module consistency check that SSV_STAKING, SSV_DAO, and SSV_VIEWS share the same cSSV. stake/mint/burn/onCSSVTransfer use staking module immutable; commitRoot weights use ICSSVToken(CSSV_ADDRESS).totalSupply() from the DAO module immutable.",
+      "worst_case": "dao_owner (or rushed ops) replaces only SSV_STAKING with a module bound to a new cSSV while DAO/Views still read the old token (or vice versa). Staking rewards and supply move on token A while oracle quorum freezes supply on token B — wrong quorum weights, stuck ZeroCSSVSupply, or root commits under phantom supply while real stakers are on another token.",
+      "severity": "medium",
+      "attacker_capability": "dao_owner",
+      "composition_notes": "Trust inversion of 'module swap is local'. No on-chain invariant that all CSSV immutables match or that CSSV.ssvStaking points at the proxy."
+    },
+    {
+      "title": "Fallback is a mutating CALL gateway into SSV_VIEWS; module AC is facade-only so a Views swap bypasses onlyOwner wrappers",
+      "mechanism": "contracts/SSVNetwork.sol:fallback (lines 103-106) always _delegate(SSV_VIEWS) for any unmatched selector via ordinary CALL (not staticcall). Owner-gated operations (updateNetworkFee, rescueERC20, withdrawNetworkSSVEarnings, replaceOracle, …) rely solely on onlyOwner on the SSVNetwork facade before _delegate; module implementations themselves do not re-check owner. CoreLib.setModuleContract allows any contract address. If SSV_VIEWS is pointed at SSV_STAKING/SSV_DAO/SSV_CLUSTERS (or a malicious module), unmatched selectors invoke that code without the facade onlyOwner checks — e.g. rescueERC20 or fee updates become publicly reachable via fallback when the target module exposes them.",
+      "worst_case": "Mis-set or malicious SSV_VIEWS module turns the open fallback into an unauthenticated control plane over whatever code was installed: drain rescued ERC20s, change network fees, replace oracles, or arbitrary storage writes in diamond slots — full protocol takeover without a UUPS upgrade.",
+      "severity": "high",
+      "attacker_capability": "dao_owner",
+      "composition_notes": "updateModule is immediate, no timelock, no two-step. Combined with UUPS _authorizeUpgrade onlyOwner, owner has two independent full-takeover paths (implementation upgrade vs module swap). Views proxy (SSVNetworkViews) is a separate Ownable2Step UUPS that can independently lie to off-chain liquidators if its owner is compromised."
+    },
+    {
+      "title": "Shared reentrancy status is not a global mutex; ETH/token exit callbacks can reenter unguarded mutators mid-liquidation/migration",
+      "mechanism": "contracts/libraries/SSVReentrancyGuardLib.sol sets status ENTERED only around nonReentrant functions. contracts/modules/SSVClusters.sol:liquidate / withdraw / updateClusterBalance use nonReentrant then CoreLib.transferBalance (full-gas ETH call). Unguarded mutators still runnable under ENTERED: deposit, migrateClusterToETH, registerValidator/bulkRegister/removeValidator, onCSSVTransfer, declare/executeOperatorFee, commitRoot. migrateClusterToETH itself is unguarded and ends with transferTokenBalance. SSVNetwork routes all of these as separate external entrypoints on the same proxy storage.",
+      "worst_case": "During liquidation ETH callback, attacker mutates parallel cluster/operator/DAO indexes (register/remove validators, deposit, migrate) while operator counts and daoTotalEthVUnits were mid-update for the liquidated cluster — leaving dual-book / vUnit deviation skew that undercharges fees or blocks later liquidations. Complements the whitelist double-pay path where the outer function never sets ENTERED at all.",
+      "severity": "medium",
+      "attacker_capability": "anyone",
+      "composition_notes": "Attacker capability is liquidator or any contract receiving CoreLib.transferBalance. Cross-function only; same-function reentry into liquidate/withdraw/claim is blocked. Status defaults to 0 (not ENTERED) which is fine for first entry but never becomes a true process-wide lock."
+    }
+  ],
+  "dead_paths_considered": [
+    "Direct calls to module contracts: diamond storage is on caller, so direct module calls do not mutate proxy state (not a confused-deputy to real funds).",
+    "Implementation initialize / reinitializer after _disableInitializers: version maxed; cannot re-init implementation.",
+    "fallback/receive ETH: fallback is non-payable; plain ETH transfers revert (force-sent ETH via selfdestruct still stuck but not routeable through fallback).",
+    "Reentrancy status starting at 0: treated as not ENTERED; first nonReentrant call works (OZ-compatible pattern).",
+    "onCSSVTransfer auth: msg.sender must be CSSV_ADDRESS immutable; unprivileged callers cannot forge settlements when CSSV is correctly wired.",
+    "liquidate/claim/withdraw reentering other nonReentrant sinks: shared status correctly blocks those pairs.",
+    "SSVNetworkViews.ssvNetwork fixed at initialize: cannot silently repoint without UUPS upgrade of the views proxy (availability/ops issue only).",
+    "UUPS _authorizeUpgrade onlyOwner + Ownable2Step: no unprivileged upgrade path found."
+  ]
+}

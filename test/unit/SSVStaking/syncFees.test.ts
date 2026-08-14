@@ -44,6 +44,7 @@ describe("SSVStaking function `syncFees()`", async () => {
     expect(poolBalance).to.equal(newFees);
   });
 
+  // SYS-REQ-260709-STK:reward_schedule_liveness_reviewed:nominal
   it("Updates accEthPerShare when new fees are available and total staked is non-zero", async function () {
     const { staking, ssvToken } =
       await networkHelpers.loadFixture(deployStakingFixture);
@@ -162,6 +163,8 @@ describe("SSVStaking function `syncFees()`", async () => {
     expect(poolBalance).to.equal(lowBalance);
   });
 
+  // SYS-REQ-260709-STK:empty_liquidity_reward_time_reviewed:nominal
+  // SYS-REQ-260709-STK:empty_liquidity_reward_time_reviewed:negative
   it("Does not change accEthPerShare but updates pool balance when total staked is zero", async function () {
     const { staking } =
       await networkHelpers.loadFixture(deployStakingFixture);

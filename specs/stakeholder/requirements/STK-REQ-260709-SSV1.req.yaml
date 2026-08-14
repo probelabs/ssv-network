@@ -1,31 +1,424 @@
 id: STK-REQ-260709-SSV1
 version: 1
-status: review
+status: approved
 priority: shall
 category: functional
 req_type: guarantee
+fretish: ""
+description: |-
+    As a cluster owner / DVT staker / operator, I need SSV Network on-chain accounting for fees, cluster balances, operator earnings, and cSSV staking to conserve SSV and ETH value and resist unprivileged theft, freezes, and griefing that would qualify under the Immunefi SSV Network program (Medium+ smart-contract impacts).
+formalization_strategy: ""
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
 component: ssv_network
-description: >
-  As a cluster owner / DVT staker / operator, I need SSV Network on-chain
-  accounting for fees, cluster balances, operator earnings, and cSSV staking
-  to conserve value and resist unprivileged theft, freezes, and griefing that
-  would qualify under the Immunefi SSV Network program (Medium+ smart-contract
-  impacts).
-rationale: >
-  External adversarial audit ledger for SSV Network Immunefi-scope smart contracts.
-tags: [ssv, defi, staking, immunefi]
-acceptance_criteria:
-  - id: AC-001
-    text: Unprivileged callers cannot steal or permanently freeze user/operator SSV balances without corresponding authorized state transitions.
-    testable: true
-  - id: AC-002
-    text: Fee, burn, and protocol revenue paths do not create or destroy SSV outside documented fee math.
-    testable: true
-  - id: AC-003
-    text: Staking/cSSV mint/burn and EB oracle paths preserve share accounting under empty and partial deposit states.
-    testable: true
+rationale: |
+    External adversarial audit ledger for SSV Network Immunefi-scope smart contracts.
+tags:
+    - ssv
+    - defi
+    - staking
+    - immunefi
+variables: []
+traces:
+    verified_by:
+        - test/integration/SSVNetwork/clusters.test.ts
+        - test/integration/SSVNetwork/operators.test.ts
+        - test/integration/SSVNetwork/staking.test.ts
+        - test/integration/audit/sec-ssv-05-sticky-eb-phantom-vunits.test.ts
+        - test/unit/SSVClusters/deposit.test.ts
+        - test/unit/SSVStaking/solvencyInvariant.test.ts
+        - test/unit/SSVStaking/stake.test.ts
+    documented_by:
+        - docs/SPEC.md
+        - docs/audit/onboard-corpus-plan.md
+        - docs/audit/role-spec-review.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:24.572221154Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:7066df57d2cfce6c22c63e66b1f98637c15e0ec9e0859ce3be021639370fe1a9
+verification:
+    assurance_level: B
+    formalization_status: ""
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: 'Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.'
+        fingerprint: sha256:5d1d319484e83c758a8910f0a8da984e2e6f6838696ba72387997961ffbf9a18
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: 'Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.'
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval under dual-role assurance-B policy (system_owner + lead_engineer) for Immunefi overlay; authored FRETish and traces unchanged from prior orchestrator in_review stamp after grounded review.
+              superseded_at: "2026-07-21T19:24:09Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: 'Spec-review hygiene only: obligation checklist declaration and dual-asset AC prose clarification; no change to derived SYS family, assurance level, or verification methods.'
+              superseded_at: "2026-07-21T19:24:09Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Co-approval for dual-role B policy after STK-only authoring edits; system obligations already carried by SYS-REQ children covering each checklist class.
+              superseded_at: "2026-07-21T20:02:26Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: 'Hazard-analysis catalog pass on STK-REQ-260709-SSV1: graded existing Immunefi obligations, accepted shared_pool/attacker_capability/derivative_mint specializations already covered by SYS children and SEC-SSV KIs, suppressed non-applicable AMM/CLMM/cert/freeze classes, stamped hazard_review against catalog 1.7.0. Acceptance criteria, derived_reqs, and assurance level B unchanged.'
+              superseded_at: "2026-07-21T20:07:09Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: 'Hazard-analysis catalog pass on STK-REQ-260709-SSV1 against effective catalog 1.6.0: graded Immunefi obligations, accepted shared_pool/attacker_capability/derivative_mint, suppressed AMM/CLMM/N/A classes, stamped full hazard_review; AC decomposition and assurance B unchanged.'
+              superseded_at: "2026-07-21T20:13:28Z"
+              superseded_by: human:dev
+            - kind: unchanged
+              rationale: Catalog pin 1.6.0 to 1.7.0 added no classes; restamp STK stakeholder hazard_review to effective pin without changing applied/suppressed decisions or ACs.
+              superseded_at: "2026-07-21T20:13:28Z"
+              superseded_by: human:dev
+            - kind: unchanged
+              rationale: System owner co-approval after pin-align restamp of STK-REQ-260709-SSV1 hazard_review to catalog 1.7.0; no obligation checklist or severity changes.
+              superseded_at: "2026-07-22T07:20:31Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
 history:
-  created_by: human:audit-session
-  created_at: "2026-07-09T23:20:00Z"
-  last_modified_by: human:audit-session
-  last_modified_at: "2026-07-09T23:20:00Z"
+    created_by: human:audit-session
+    created_at: "2026-07-09T23:20:00Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:04Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - attacker_capability_composition_reviewed
+    - derivative_mint_requires_backing
+    - empty_liquidity_reward_time_reviewed
+    - erc20_value_conserved
+    - eth_value_handled
+    - fixed_point_rounding_reviewed
+    - overflow_safety
+    - protocol_accounting_invariants_preserved
+    - reentrancy_protected
+    - shared_pool_liability_fully_backed
+obligation_suppressions:
+    - id: amm_reserve_orientation_reviewed
+      reason: 'No AMM reserves or token-pair orientation; dual SSV/ETH cluster ledgers are fee denominations, not pool reserves.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:40Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: bridge_settlement_liveness_reviewed
+      reason: 'No bridge message/settlement queue in SSV Network modules; L1-only cluster/operator/staking flows.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:43Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cert_chain_validated
+      reason: 'On-chain Solidity protocol with no TLS/JWT/x509 certificate verification surface; cert-chain class is not applicable.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:41Z"
+      framework_refs:
+        - CWE CWE-295,CWE-296,CWE-297
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-23,SC-17
+        - OWASP-ASVS-v4 V9.2.1,V9.2.4
+    - id: epoch_vesting_jit_resistant
+      reason: 'cSSV is a non-ERC4626 receipt for staked SSV with accumulator rewards, not an epoch-vesting vault totalAssets path.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:41Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: erc4626_rounding_inflation_reviewed
+      reason: 'Staking uses explicit cSSV mint/burn 1:1 with SSV plus separate ETH reward accumulator, not ERC4626 share/asset vault inflation math.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:43Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: fill_charge_net_consistent
+      reason: 'No book-match or fill-charge path: fees accrue per-block operator/network indices on cluster vUnits, not post-fill output charges.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:39Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: flash_loan_callback_atomic
+      reason: 'No flash-loan lender/callback surface in SSV Network modules; value moves via deposit/withdraw/stake/claim only.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:41Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: iv_uniqueness
+      reason: 'No encryption IV/nonce construction in the smart-contract surface; pure EVM accounting without app-layer crypto seal.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:42Z"
+      framework_refs:
+        - CWE CWE-329,CWE-323
+        - FIPS-140-3 §7.4 IV Uniqueness
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.1,V6.2.2
+    - id: limit_order_match_in_out_consistent
+      reason: 'SSV Network is DVT staking/operator fee accounting with no limit-order book, CLMM, or AMM match engine; no LO fill surface exists on-chain.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:39Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: manual_memory_ownership_clear
+      reason: 'Solidity/EVM managed memory only; no malloc/free ownership surface for C/C++/unsafe Rust in this requirement.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:42Z"
+      framework_refs:
+        - CWE CWE-401,CWE-415,CWE-416,CWE-672
+        - MISRA-C Rule 22.1,Rule 22.2
+    - id: privileged_failure_observable
+      reason: 'All owner/oracle/auth failures revert with distinct custom errors; silent unit-success privileged paths are not present on this Solidity surface.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:43Z"
+      framework_refs:
+        - CWE CWE-703,CWE-390,CWE-392
+        - NIST-800-53 AU-5,SI-11
+        - OWASP-ASVS-v4 V7.4.1,V7.1.1
+    - id: sanctions_list_coverage_complete
+      reason: 'No protocol-level sanctions/blocklist on SSV Network value movers; not a regulated stablecoin or OFT bridge surface.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:42Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: slippage_covers_gross_transfer
+      reason: 'No slippage min-received checks apply: protocol has no AMM/router transfer legs that quote vs executed amount.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:40Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: slippage_protection_reviewed
+      reason: 'No swap/vault-share price path against a pool quote; cluster deposit/withdraw and stake amounts are exact caller amounts, not AMM outcomes.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:40Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-840
+    - id: swap_slippage_bounds_reviewed
+      reason: 'SSV contracts expose no swap/reinvest AMM entrypoints; suppressing swap slippage bounds as no AMM surface.'
+      suppressed_by: human:hazard-analysis
+      suppressed_at: "2026-07-21T20:00:40Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Unprivileged caller mutates cluster/operator/staking ownership or withdraw paths and steals or freezes user SSV/ETH without an authorized transition (Immunefi Med+ theft/freeze).
+      severity: high
+    - class: attacker_capability_composition_reviewed
+      worst_case: Permissionless self-owned operators plus cluster ownership and migration compose into an unprivileged path that extracts shared-pool ETH beyond the attacker's deposited entitlement.
+      severity: high
+    - class: derivative_mint_requires_backing
+      worst_case: cSSV mint or claim authorization succeeds with zero or underfunded SSV principal, creating redeemable receipt claims that later extract real SSV from the staking pool.
+      severity: high
+    - class: empty_liquidity_reward_time_reviewed
+      worst_case: While cSSV supply is zero, network fee ETH advances pool watermarks without share index growth, permanently orphaning staker rewards (SEC-SSV-02 class).
+      severity: medium
+    - class: erc20_value_conserved
+      worst_case: SSV or cSSV balances/supply desynchronize so an attacker mints free claims or drains another user's SSV principal via stake/transfer/withdraw paths.
+      severity: high
+    - class: eth_value_handled
+      worst_case: Native ETH deposit/withdraw/claim/liquidation paths mis-account msg.value or payouts, enabling theft of cluster collateral, operator earnings, or staking rewards.
+      severity: high
+    - class: fixed_point_rounding_reviewed
+      worst_case: PackedSSV vs PackedETH scale or rounding dust on fee/share math activates wrong denomination fees or free mint/burn of economic value (SEC-SSV-01 class).
+      severity: high
+    - class: overflow_safety
+      worst_case: Packed fee/index/vUnit arithmetic wraps or truncates and under- or over-charges clusters, corrupting balances into stealable residual or frozen insolvency.
+      severity: medium
+    - class: protocol_accounting_invariants_preserved
+      worst_case: Fee, EB, operator vUnits, or staking accumulator partitions diverge so phantom earnings or unbacked claims extract other users' deposited ETH/SSV (e.g. sticky-EB class).
+      severity: high
+    - class: reentrancy_protected
+      worst_case: ETH/token external call reenters liquidate/withdraw/claim before state settles and drains shared pool balances belonging to other users.
+      severity: high
+    - class: shared_pool_liability_fully_backed
+      worst_case: Phantom operator/cluster/staking liabilities claim more ETH/SSV than physical shared custody holds, draining other users' deposits (SEC-SSV-05 insolvency class).
+      severity: critical
+hazard_review:
+    reviewed_at: "2026-07-21T20:13:08Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - erc20_value_conserved
+            - eth_value_handled
+            - reentrancy_protected
+            - protocol_accounting_invariants_preserved
+            - empty_liquidity_reward_time_reviewed
+            - fixed_point_rounding_reviewed
+            - shared_pool_liability_fully_backed
+            - attacker_capability_composition_reviewed
+            - derivative_mint_requires_backing
+          not_applicable:
+            - oracle_bound_manipulation_reviewed
+            - accounting_delta_safe
+            - accounting_input_verified
+            - callback_sandboxed
+            - reward_attribution_fair
+          suppressed:
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - slippage_protection_reviewed
+            - slippage_covers_gross_transfer
+            - swap_slippage_bounds_reviewed
+            - amm_reserve_orientation_reviewed
+            - flash_loan_callback_atomic
+            - epoch_vesting_jit_resistant
+            - cert_chain_validated
+            - sanctions_list_coverage_complete
+            - iv_uniqueness
+            - privileged_failure_observable
+            - erc4626_rounding_inflation_reviewed
+            - bridge_settlement_liveness_reviewed
+        - category: scenario
+          disposition: not_applicable
+          rationale: Stakeholder Immunefi conservation story is a dual-asset value invariant; scenario partitions (nominal/error/boundary/concurrent) are owned by derived SYS-REQ children and their unit/integration suites, not re-partitioned at STK.
+        - category: property
+          disposition: not_applicable
+          rationale: Cross-cutting property classes (determinism/atomicity/invariant_preservation lemmas) are not the STK evidence surface; conservation invariants are captured as domain classes (protocol_accounting, shared_pool, erc20/eth) discharged on SYS children.
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+          suppressed:
+            - manual_memory_ownership_clear
+verification_state: failing
+stakeholder:
+    persona: Cluster owner, DVT staker, or operator on SSV Network
+    story: |-
+        As a cluster owner / DVT staker / operator, I need on-chain fee, balance, earnings, and cSSV accounting to conserve SSV and ETH value and resist unprivileged theft, freezes, and griefing that qualify under Immunefi Medium+ smart-contract impacts.
+    acceptance_criteria:
+        - id: AC-001
+          text: |
+            Unprivileged callers cannot steal or permanently freeze user/operator SSV or ETH balances (cluster balances, operator earnings, or staking rewards) without corresponding authorized state transitions.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-260709-C7S1
+            - SYS-REQ-260709-0PS1
+            - SYS-REQ-260709-VA01
+            - SYS-REQ-260722-DEP1
+            - SYS-REQ-260722-WDW1
+            - SYS-REQ-260722-QDT1
+            - SYS-REQ-260722-REA1
+            - SYS-REQ-260722-MGT1
+            - SYS-REQ-260722-VREG
+            - SYS-REQ-260722-VRMV
+            - SYS-REQ-260722-VEXT
+        - id: AC-002
+          text: |
+            Fee, burn, and protocol revenue paths do not create or destroy SSV or ETH value outside documented fee math.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-260709-C7S1
+            - SYS-REQ-260709-0PS1
+            - SYS-REQ-260709-DA01
+            - SYS-REQ-260722-DEP1
+            - SYS-REQ-260722-WDW1
+            - SYS-REQ-260722-MGT1
+            - SYS-REQ-260722-QDT1
+        - id: AC-003
+          text: |
+            Staking/cSSV mint/burn and EB oracle paths preserve share and reward accounting under empty and partial deposit/stake states.
+          verification_method: test
+          derived_reqs:
+            - SYS-REQ-260709-STK
+            - SYS-REQ-260709-VA01
+            - SYS-REQ-260722-VREG
+            - SYS-REQ-260722-VRMV
+            - SYS-REQ-260722-VEXT
+            - SYS-REQ-260722-REA1
+lifecycle:
+    change_history:
+        - date: "2026-07-21T18:39:13Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:39:13Z comment="Immunefi overlay audit baselining: reviewed description, FRETish/guarantee statements, implemented_by modules, verified_by unit/integration suites, and obligation checklists (including known-issue residuals SEC-SSV-01..05 where listed). Content is structurally complete at status review with assurance B; approving as system_owner to fingerprint-lock the v2.0 SSV staking/ETH-payment accounting surface for external bounty-facing governance.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T18:44:01Z"
+          from: verification=not_started
+          to: verification=failing
+          reason: auto-derived [not_started→failing] signals=4; known_issue:SEC-SSV-01=failing | known_issue:SEC-SSV-02=none | known_issue:SEC-SSV-03=failing | known_issue:SEC-SSV-05=failing
+          changed_by: agent:auto-derive
+        - date: "2026-07-21T19:24:09Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:39:13Z comment="Lead engineer co-approval after code-grounded review of CoreLib transfer helpers, reentrancy diamond guard, packing MaxValue/MaxPrecision gates, cluster/operator fee settlement paths, staking accumulator, DAO fee bounds, and validator lifecycle binding. Traces and witnesses align with production contracts/** for Immunefi overlay; residual SEC-SSV known issues remain tracked and do not invalidate the authored requirement fingerprints.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T19:24:09Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T19:24:09Z comment="Spec-review: populated STK obligation_checklist with Immunefi-facing domain classes (access control, SSV/ETH value conservation, reentrancy, protocol accounting, empty-liquidity rewards, overflow, fixed-point rounding) covered by existing SYS children; clarified SSV+ETH in description/story/ACs without changing decomposition.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T20:02:26Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T19:24:09Z comment="Lead engineer co-approval after STK obligation checklist and AC dual-asset wording pass; derived_reqs and acceptance witnesses remain aligned.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T20:02:27Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T20:02:26Z comment="Dual-role re-approval after hazard-analysis obligation grading, suppressions, hazard_review 1.7.0, and P0 vector exits for Immunefi STK conservation story.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T20:07:09Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T20:02:27Z comment="Dual-role re-approval after hazard-analysis obligation grading, suppressions, hazard_review 1.7.0, and P0 vector exits for Immunefi STK conservation story.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T20:07:09Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T20:07:09Z comment="Dual-role re-approval after hazard-analysis grading, suppressions, hazard_review 1.6.0, evidence annotations, and P0 vector exits.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T20:13:28Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T20:07:09Z comment="Dual-role re-approval after hazard-analysis grading, suppressions, hazard_review 1.6.0, evidence annotations, and P0 vector exits.")'
+          changed_by: human:dev
+        - date: "2026-07-21T20:13:28Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:dev" at=2026-07-21T20:13:28Z comment="Lead engineer: STK-REQ-260709-SSV1 hazard_review restamped to catalog 1.7.0 (no decision change; pin align after SYS-REQ-260709-STK re-pass).")'
+          changed_by: human:dev
+        - date: "2026-07-22T07:20:31Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:dev" at=2026-07-21T20:13:28Z comment="System owner: accept STK parent hazard_review 1.7.0 pin-align restamp; conservation story and SEC-SSV-02 residual unchanged.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

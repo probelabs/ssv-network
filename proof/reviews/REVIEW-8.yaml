@@ -1,0 +1,16 @@
+id: REVIEW-8
+kind: spec_conformance
+reviewer: agent:reqproof
+reviewed_at: "2026-07-21T19:25:14Z"
+subject: SYS-REQ-260709-VA01
+decision: approved
+comment: 'FRETish validator_lifecycle_bound matches SSVValidators gates: register requires non-empty keys matching shares, validateOperatorsLength 4..13 with n%3==1, registerPublicKey enforces 48-byte PK and rejects ValidatorAlreadyRegistered; validateClusterOnRegistration binds owner+operators and rejects liquidated; updateClusterOnRegistration settles fees, increments validatorCount, and reverts InsufficientBalance if projected vUnits make cluster liquidatable; remove deletes validatorPKs after ownership/operator-hash check, settles ETH or SSV fee indexes, decrements validatorCount and EB/DAO companions. No nonReentrant on these paths (CEI, no external transfer before state writes) so reentrancy_protected correctly removed/suppressed. Negative witnesses cover invalid PK length, liquidated-cluster register, and missing-key remove.'
+citations:
+    - contracts/modules/SSVValidators.sol:105@_bulkRegisterValidator
+    - contracts/modules/SSVValidators.sol:153@_bulkRemoveValidator
+    - contracts/libraries/ValidatorLib.sol:22@validateOperatorsLength
+    - contracts/libraries/ValidatorLib.sol:41@registerPublicKey
+    - contracts/libraries/ClusterLib.sol:195@validateClusterOnRegistration
+    - contracts/libraries/ClusterLib.sol:236@updateClusterOnRegistration
+    - test/unit/SSVValidator/registerValidator.test.ts:441
+    - test/unit/SSVValidator/removeValidator.test.ts:169

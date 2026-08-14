@@ -1,170 +1,197 @@
 project:
-  name: ssv-network
-  version: 0.1.0
-  description: Strict ReqProof governance/traceability/audit overlay for the SSV Network Solidity protocol (clusters, operators, validators, staking/cSSV, DAO, oracle EB).
-  purpose: Exercise Proof as a strict external source-fork audit ledger over ssv-network on-chain contracts. Proof's formal-verification layer is Go-only, so Proof here acts as the governance, traceability, and audit ledger (not a Solidity solver); Hardhat/Foundry test evidence feeds the overlay.
-  scope: Covers production Solidity under contracts/** excluding contracts/test/** and mocks. scripts/, test/, deployments/, and abis/ are evidence-only and excluded from production completeness.
-  trace_policy:
-    mode: overlay_audit
-  specs:
-    - path: specs/stakeholder
-      prefix: STK-REQ
-      type: stakeholder
-    - path: specs/system
-      prefix: SYS-REQ
-      type: system
-      parent_spec: specs/stakeholder
-    - path: specs/software
-      prefix: SW-REQ
-      type: subsystem
-      parent_spec: specs/system
-    - path: specs/integration
-      prefix: INT-REQ
-      type: integration
-      parent_spec: specs/system
-      cross_component: true
-  id_format:
-    pattern: '{prefix}-{date:YYMMDD}-{rand:4}'
-    auto_increment: false
-  default_assurance_level: B
-  obligation_classes:
-    - nominal
-    - error_handling
-    - malformed_input
-    - boundary
-    - empty_input
-    - edge_case
-    - concurrent
-    - access_denied
-    - determinism
-    - idempotency
-    - commutativity
-    - monotonicity
-    - totality
-    - atomicity
-    - invariant_preservation
-    - nil_safety
-    - overflow_safety
-    - encoding_safety
-    # Ethereum / DeFi accounting surface (catalog ≥1.4.0)
-    - erc20_value_conserved
-    - access_control_state_mutation
-    - reentrancy_protected
-    - fixed_point_rounding_reviewed
-    - protocol_accounting_invariants_preserved
-    - reward_schedule_liveness_reviewed
-    - accrual_snapshot_before_state_update_reviewed
-    - empty_liquidity_reward_time_reviewed
-    - delegated_spend_authorization_lifecycle
-    - eth_value_handled
-    - address_zero_checked
-    - governance_parameter_bounds_reviewed
-    - upgrade_version_state_managed
-    - flash_loan_callback_atomic
-    - external_receiver_custody_reviewed
-    - state_transition_preconditions_reviewed
-    - operation_outcome_recorded_faithfully
-    - emergency_stop_effectiveness_reviewed
-    - permissionless_state_collection_liveness_reviewed
-  catalog:
-    version: "1.4.0"
-  signals:
-    defaults: auto
-    output_dir: proof/signals
-    refresh_on_audit: true
-    providers:
-      opengrep:
+    name: ssv-network
+    version: 0.1.0
+    description: Strict ReqProof governance/traceability/audit overlay for the SSV Network Solidity protocol (clusters, operators, validators, staking/cSSV, DAO, oracle EB).
+    purpose: Exercise Proof as a strict external source-fork audit ledger over ssv-network on-chain contracts. Proof's formal-verification layer is Go-only, so Proof here acts as the governance, traceability, and audit ledger (not a Solidity solver); Hardhat/Foundry test evidence feeds the overlay.
+    scope: Covers production Solidity under contracts/** excluding contracts/test/** and mocks. scripts/, test/, deployments/, and abis/ are evidence-only and excluded from production completeness.
+    trace_policy:
+        mode: overlay_audit
+    specs:
+        - path: specs/stakeholder
+          prefix: STK-REQ
+          type: stakeholder
+        - path: specs/system
+          prefix: SYS-REQ
+          type: system
+          parent_spec: specs/stakeholder
+        - path: specs/software
+          prefix: SW-REQ
+          type: subsystem
+          parent_spec: specs/system
+        - path: specs/integration
+          prefix: INT-REQ
+          type: integration
+          parent_spec: specs/system
+          cross_component: true
+    id_format:
+        pattern: '{prefix}-{date:YYMMDD}-{rand:4}'
+        auto_increment: false
+    default_assurance_level: B
+    obligation_classes:
+        - nominal
+        - error_handling
+        - malformed_input
+        - boundary
+        - empty_input
+        - edge_case
+        - concurrent
+        - access_denied
+        - determinism
+        - idempotency
+        - commutativity
+        - monotonicity
+        - totality
+        - atomicity
+        - invariant_preservation
+        - nil_safety
+        - overflow_safety
+        - encoding_safety
+        # Ethereum / DeFi accounting surface (catalog ≥1.4.0)
+        - erc20_value_conserved
+        - access_control_state_mutation
+        - reentrancy_protected
+        - fixed_point_rounding_reviewed
+        - protocol_accounting_invariants_preserved
+        - reward_schedule_liveness_reviewed
+        - accrual_snapshot_before_state_update_reviewed
+        - empty_liquidity_reward_time_reviewed
+        - delegated_spend_authorization_lifecycle
+        - eth_value_handled
+        - address_zero_checked
+        - governance_parameter_bounds_reviewed
+        - upgrade_version_state_managed
+        - flash_loan_callback_atomic
+        - external_receiver_custody_reviewed
+        - state_transition_preconditions_reviewed
+        - operation_outcome_recorded_faithfully
+        - emergency_stop_effectiveness_reviewed
+        - permissionless_state_collection_liveness_reviewed
+    catalog:
+        # 1.9.0 ships confused_deputy_prevented + enforcement_identity_consistent
+        # (probelabs/reqproof@main, 2026-07-24). Pin is advisory until the local
+        # proof binary is rebuilt from that commit; project overlay under
+        # proof/catalog/domain/ remains until then.
+        version: "1.9.0"
+    signals:
+        defaults: auto
+        output_dir: proof/signals
+        refresh_on_audit: false
+        providers:
+            slither:
+                enabled: false
+            opengrep:
+                enabled: true
+                mode: run
+                managed: true
+                command:
+                    - opengrep
+                    - scan
+                    - "{configs}"
+                    - --sarif
+                    - --quiet
+                    - --no-rewrite-rule-ids
+                    - "{include_paths}"
+                format: sarif
+                include_paths:
+                    - contracts
+                exclude_paths:
+                    - contracts/test/**
+                    - "**/mocks/**"
+                    - node_modules/**
+                fail_if_missing: false
+                timeout_seconds: 300
+    evidence_classes:
+        - example
+        - boundary
+        - malformed
+        - property
+        - fuzz
+        - differential
+        - review
+        - formal
+    commands:
+        build: just build
+        test: just test-unit
+        lint: npx solhint 'contracts/**/*.sol'
+    verification_scope:
+        include:
+            - contracts/**
+            - docs/**
+            - test/**
+        completeness:
+            production_include:
+                - contracts/**
+            production_exclude:
+                - contracts/test/**
+                - contracts/**/mocks/**
+                - node_modules/**
+                - out/**
+                - cache/**
+                - coverage/**
+                - deployments/**
+                - scripts/**
+                - test/**
+                - abis/**
+                - types/**
+                - artifacts/**
+            rationale: Production audit target is on-chain production Solidity under contracts/** (modules, libraries, token, upgrades, whitelisting). Test harnesses, mocks, scripts, deployments, Hardhat artifacts/, and TypeChain types/ are evidence-only or generated and out of production completeness.
+    lint:
+        exclude:
+            - .git/**
+            - node_modules/**
+            - out/**
+            - cache/**
+            - coverage/**
+            - .proof/**
+            - deployments/**
+            - abis/**
+            - contracts/test/**
+    checks:
+        code_signal_obligations_reviewed:
+            enabled: true
+        coverage_threshold:
+            threshold: 50
+        slow_tests:
+            enabled: true
+            threshold_seconds: 300
+            max_allowed: 20
+        hazard_consequence:
+            # Worst-case-first coverage gate (hazard sweep 2026-07): every in-scope
+            # obligation class must carry an enumerated worst_case, so missing
+            # worst-cases surface as findings instead of silent gaps.
+            # Scope "all" (not only security-grade) so the gate is maximally visible.
+            require_worst_case_scope: all
+
+
+    under_modeled_requirements:
         enabled: true
-        mode: run
-        managed: true
-        command:
-          - opengrep
-          - scan
-          - "{configs}"
-          - --sarif
-          - --quiet
-          - --no-rewrite-rule-ids
-          - "{include_paths}"
-        format: sarif
-        include_paths:
-          - contracts
-        exclude_paths:
-          - contracts/test/**
-          - "**/mocks/**"
-          - node_modules/**
-        fail_if_missing: false
-        timeout_seconds: 300
-  evidence_classes:
-    - example
-    - boundary
-    - malformed
-    - property
-    - fuzz
-    - differential
-    - review
-    - formal
-  commands:
-    build: just build
-    test: just test-unit
-    lint: npx solhint 'contracts/**/*.sol'
-  verification_scope:
-    include:
-      - contracts/**
-      - docs/**
-      - test/**
-    completeness:
-      production_include:
-        - contracts/**
-      production_exclude:
-        - contracts/test/**
-        - contracts/**/mocks/**
-        - node_modules/**
-        - out/**
-        - cache/**
-        - coverage/**
-        - deployments/**
-        - scripts/**
-        - test/**
-        - abis/**
-      rationale: Production audit target is on-chain production Solidity under contracts/** (modules, libraries, token, upgrades, whitelisting). Test harnesses, mocks, scripts, and deployments are evidence-only.
-  lint:
-    exclude:
-      - .git/**
-      - node_modules/**
-      - out/**
-      - cache/**
-      - coverage/**
-      - .proof/**
-      - deployments/**
-      - abis/**
-      - contracts/test/**
-  checks:
-    code_signal_obligations_reviewed:
-      enabled: true
-    coverage_threshold:
-      threshold: 50
-    slow_tests:
-      enabled: true
-      threshold_seconds: 300
-      max_allowed: 20
-  approval:
-    required_for:
-      assurance_levels:
-        - A
-        - B
-    roles:
-      - system_owner
-      - lead_engineer
-    comment_required: true
-  audit:
-    fail_level: warn
-    scope: full
-    evidence_strict: false
-    invocation_log:
-      enabled: true
-      path: .proof/invocations.jsonl
-  documentation:
-    sources:
-      - path: docs/
-        type: auto
-    threshold: 50
+        # Single-atom FRETish guarantees are intentional for overlay audit; allow denser test witnesses.
+        max_witness_bearing_tests_per_var: 20
+        max_mcdc_lines_per_var: 20
+    mcdc_coverage:
+            max_no_verifying_tests: 0
+            max_stale_witness_lines: 0
+            max_missing_row_witnesses: 0
+            max_partial_row_coverage: 0
+            max_budget_skips: 0
+    approval:
+        required_for:
+            assurance_levels:
+                - A
+                - B
+        roles:
+            - system_owner
+            - lead_engineer
+        comment_required: true
+    audit:
+        fail_level: warn
+        scope: full
+        evidence_strict: true
+        invocation_log:
+            enabled: true
+            path: .proof/invocations.jsonl
+    documentation:
+        sources:
+            - path: docs/
+              type: auto
+        threshold: 50

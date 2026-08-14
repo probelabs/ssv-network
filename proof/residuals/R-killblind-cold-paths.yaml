@@ -1,0 +1,44 @@
+id: R-killblind-cold-paths
+title: Kill-blind cold paths (removeOperator/whitelist/bulk/oracle) — EXHAUSTED_NULL
+description: >
+  Kill-blind 2026-07-22: removeOperator abandon=SSV-5 design; BUG-4 fixed; bulk
+  shares length-only; dual book unreachable; oracle replace AlreadyVoted;
+  liquidated withdraw intentional. See docs/audit/HUNT-CONTINUATION-ALL-IDEAS.md
+status: closed
+refuse_code: EXHAUSTED_NULL
+severity: medium
+kill_number: "0 novel Med+; SSV-5 removeOperator design residual only"
+kill_domain: cold surfaces outside sticky-EB and fee-upgrade KI cookbooks
+kill_method: source+unit-regression+killblind-tests
+related_ki:
+  - SEC-SSV-01
+  - SEC-SSV-05
+related_known_issues:
+  - SEC-SSV-01
+  - SEC-SSV-05
+sample_table:
+  - pair: removeOperator_live_validators
+    mid_f: "0"
+    notes: "SSV-5 intentional abandon"
+  - pair: bulk_shares_length
+    mid_f: "0"
+    notes: "length match only; bytes off-chain"
+  - pair: commitRoot_mid_replace
+    mid_f: "0"
+    notes: "AlreadyVoted on same commitment"
+  - pair: dual_book_view
+    mid_f: "0"
+    notes: "write path never dual-active"
+reopen_if:
+  - assumption: untrusted_double_count_after_removeOperator
+    note: Reopen if removeOperator enables fee double-count or unbacked claim without owner action
+  - assumption: dual_book_both_maps_writable
+    note: Reopen if both s.clusters and s.ethClusters can be non-zero for same hash
+do_not_refile_as:
+  - "novel High removeOperator abandon"
+  - "SEC-SSV-05 rename"
+evidence:
+  - docs/audit/HUNT-CONTINUATION-ALL-IDEAS.md
+  - test/pentest/hunt/cold-path-killblind.test.ts
+  - test/unit/SSVValidator/bug4-double-deviation-liquidated.test.ts
+  - test/unit/SSVOperators/removeOperator.test.ts

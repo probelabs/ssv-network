@@ -1,0 +1,334 @@
+id: INT-REQ-260722-PRX1
+version: 1
+status: approved
+priority: shall
+category: interface
+req_type: guarantee
+fretish: the ssv_network_proxy shall always satisfy proxy_module_context_preserved
+description: SSVNetwork proxy shall route external calls by delegatecall into registered module implementations so caller context and diamond storage are shared and only configured module addresses receive module selectors.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-C7S1
+component: ssv_network_proxy
+rationale: 'Integration boundary: proxy entrypoints to module implementations.'
+tags:
+    - ssv
+    - integration
+    - proxy
+variables:
+    - proxy_module_context_preserved
+traces:
+    satisfies:
+        - SYS-REQ-260709-C7S1
+    verified_by:
+        - test/integration/SSVNetwork.test.ts
+        - test/integration/SSVNetwork/clusters.test.ts
+        - test/integration/SSVNetwork/operators.test.ts
+    implemented_by:
+        - contracts/SSVNetwork.sol
+        - contracts/SSVProxy.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:23.661470652Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:66a552021b78b04d088381f3f6bad723ed9ef3ac7f781bd4ed1d77043f88bbf6
+    components:
+        - ssv_network_proxy
+        - ssv_clusters_module
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:3dfa348ad867634d75a2b8980521f6540439d2db5c3e4d694d4ae79574451287
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:26:34Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:04Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - cross_module_pattern_consistent
+    - low_level_call_checked
+    - overflow_safety
+obligation_suppressions:
+    - id: accounting_delta_safe
+      reason: No balance-delta math at the routing interface; accounting deltas owned by modules/libraries.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:47Z"
+      framework_refs:
+        - CWE CWE-191,CWE-682
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserves; dual ledgers are fee denominations.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:42Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: bridge_settlement_liveness_reviewed
+      reason: No bridge settlement queue at this interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:43Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cross_chain_rate_limit_symmetry
+      reason: Single-chain interface; no cross-chain rate limits.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:44Z"
+      framework_refs:
+        - CWE CWE-770,CWE-400
+    - id: delegatecall_only_enforced
+      reason: SSVNetwork host performs delegatecall into modules; onlyDelegateCall applies to connector/impl contracts that must reject direct calls, not the proxy host itself.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:47Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: empty_liquidity_reward_time_reviewed
+      reason: EB/proxy interface is not a CLMM empty-liquidity reward schedule.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:43Z"
+      framework_refs:
+        - CWE CWE-682,CWE-400
+    - id: epoch_vesting_jit_resistant
+      reason: Not an ERC4626 epoch-vesting vault interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:43Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: erc20_value_conserved
+      reason: Proxy routing does not transfer ERC20; token conservation is owned by module transfer paths.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:45Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: eth_value_handled
+      reason: Interface preserves msg.value for payable module entry; ETH balance accounting is owned by module implementations, not the routing contract boundary.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:45Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: fill_charge_net_consistent
+      reason: No fee-on-output fill engine at this interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:42Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: flash_loan_callback_atomic
+      reason: No flash-loan callback across this interface boundary.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:42Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: freeze_check_all_exit_paths
+      reason: Not a regulated freeze/OFAC-gated token interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:44Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: limit_order_match_in_out_consistent
+      reason: No limit-order book at this interface boundary.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:41Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: oracle_bound_manipulation_reviewed
+      reason: Proxy routing is not an EB oracle consumption surface; EBR1 owns oracle-bound EB updates.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:46Z"
+      framework_refs:
+        - CWE CWE-345,CWE-682
+    - id: protocol_accounting_invariants_preserved
+      reason: Proxy does not update economic partitions; cluster/operator/staking invariants are owned by modules.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:46Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670,CWE-841
+    - id: reentrancy_protected
+      reason: Reentrancy protection is enforced in module value-exit functions via diamond guard; routing itself does not open an unprotected payout.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:45Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: sanctions_list_coverage_complete
+      reason: No sanctions oracle on this interface boundary.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:44Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: slippage_covers_gross_transfer
+      reason: Interface does not perform AMM principal+fee gross transfers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:41Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: slippage_protection_reviewed
+      reason: No pool-priced swap on this integration boundary; EB/proxy routing is not market-priced trade execution.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:40Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-840
+    - id: sticky_state_cleared_on_empty_transition
+      reason: Proxy has no cluster empty-transition state machine.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:46Z"
+      framework_refs:
+        - CWE CWE-841,CWE-665,CWE-682
+    - id: swap_slippage_bounds_reviewed
+      reason: No AMM/DEX swap interface; no minOut/deadline sandwich surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:49:41Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Proxy allows unregistered module selectors or non-owner upgrade to route privileged mutations into diamond storage outside configured module set.
+      severity: critical
+    - class: cross_module_pattern_consistent
+      worst_case: Proxy routing invokes modules with inconsistent context or error handling so one module sees different storage or auth than another for the same caller.
+      severity: high
+    - class: low_level_call_checked
+      worst_case: Delegatecall into module implementations fails to preserve success/msg.value/msg.sender context so module accounting runs against wrong host state.
+      severity: high
+    - class: overflow_safety
+      worst_case: Module routing metadata cast/index errors mis-bind selectors to unintended implementations.
+      severity: medium
+hazard_review:
+    reviewed_at: "2026-07-22T06:49:47Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - cross_module_pattern_consistent
+            - access_control_state_mutation
+            - low_level_call_checked
+            - overflow_safety
+          not_applicable:
+            - callback_sandboxed
+            - path_traversal_prevented
+            - iv_uniqueness
+            - csrf_protection
+            - xss_prevention
+            - auth_required
+          suppressed:
+            - slippage_protection_reviewed
+            - slippage_covers_gross_transfer
+            - swap_slippage_bounds_reviewed
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - amm_reserve_orientation_reviewed
+            - flash_loan_callback_atomic
+            - epoch_vesting_jit_resistant
+            - empty_liquidity_reward_time_reviewed
+            - bridge_settlement_liveness_reviewed
+            - cross_chain_rate_limit_symmetry
+            - freeze_check_all_exit_paths
+            - sanctions_list_coverage_complete
+            - eth_value_handled
+            - erc20_value_conserved
+            - reentrancy_protected
+            - protocol_accounting_invariants_preserved
+            - oracle_bound_manipulation_reviewed
+            - sticky_state_cleared_on_empty_transition
+            - accounting_delta_safe
+            - delegatecall_only_enforced
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+          not_applicable:
+            - malformed_input
+            - empty_input
+            - error_handling
+            - concurrent
+            - access_denied
+            - edge_case
+            - boundary
+            - nominal
+        - category: property
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - determinism
+            - idempotency
+            - commutativity
+            - monotonicity
+            - totality
+            - atomicity
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - manual_memory_ownership_clear
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+interface:
+    caller: ssv_network_proxy
+    callee: ssv_clusters_module
+    producer: ssv_network_proxy
+    consumer:
+        - ssv_clusters_module
+        - ssv_operators_module
+        - ssv_validators_module
+        - ssv_dao_module
+        - ssv_staking_module
+        - ssv_whitelist_module
+    owner: protocol
+    version: 2.0.0
+    compatibility_policy: breaking_requires_major
+    risk_tier: 2
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:28:15Z"
+          from: draft
+          to: review
+          reason: 'ONBOARD SW/INT breadth: authored for subsystem and interface coverage; ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

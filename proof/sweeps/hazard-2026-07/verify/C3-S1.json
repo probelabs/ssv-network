@@ -1,0 +1,20 @@
+{
+  "candidate": "C3",
+  "skeptic": "S1",
+  "classification": "intended_design",
+  "severity": null,
+  "confidence": 0.93,
+  "evidence": [
+    "contracts/libraries/OperatorLib.sol:186-211 — private-op gate: bitmap first; else operatorsWhitelist[id]; if whitelistedAddress==msg.sender allow; else require isWhitelistingContract && isWhitelisted(msg.sender, id)",
+    "contracts/modules/SSVViews.sol:184-188 — same dual-mode semantics: whitelistedAddress==addressToCheck OR (isWhitelistingContract && isWhitelisted)",
+    "test/echidna/SSVWhitelistValidatorsEchidna.sol:664-669 — _isCurrentlyAuthorizedForOperator mirrors equality short-circuit then contract ACL",
+    "contracts/modules/SSVOperatorsWhitelist.sol:37-67 — setOperatorsWhitelistingContract only: operator.checkOwner() + ERC165; writes operatorsWhitelist[id]=contract",
+    "contracts/libraries/OperatorLib.sol:437-470 — setOperatorsWhitelists uses bitmap only; rejects addresses that are whitelisting contracts (AddressIsWhitelistingContract)",
+    "contracts/modules/SSVOperators.sol:96 — removeOperator deletes operatorsWhitelist[id]; no unprivileged writer of the mapping",
+    "docs/operators.md:29-32 — documented: address-based whitelist OR external ISSVWhitelistingContract",
+    "docs/audit/role-auditor.md:64,128 — register-only whitelist; contract chosen by operator is operator-trusted; no unprivileged ACL bypass",
+    "docs/audit/KILL-BLIND-ROUND-2026-07-22.md — private whitelist dual-path closed-null for unprivileged register without grant"
+  ],
+  "refutation_or_confirm": "REFUTE as vulnerability. The equality branch is intentional dual-mode storage on operatorsWhitelist[id]: (1) legacy single principal — stored EOA/generic address may register by identity match without isWhitelisted; (2) ACL contract — when stored address is an ISSVWhitelistingContract, callers other than that address must pass isWhitelisted; equality only lets the contract address itself register, which is the same principal-grant model as legacy, not a bypass for arbitrary msg.sender. Claim that registration skips ACL for third parties is false: third parties with msg.sender!=operatorsWhitelist[op] still hit the contract check or revert. Not a novel ACL hole.",
+  "realistic_reachability": "Attacker cannot set operatorsWhitelist — only operator owner via setOperatorsWhitelistingContract (or historical legacy writes / removeOperator clear). Unprivileged path requires bitmap grant or isWhitelisted(true). Short-circuit as contract address requires msg.sender==that contract (contract must call registerValidator itself); still operator-chosen principal, not third-party unauthorized registration. No realistic unprivileged whitelist bypass."
+}

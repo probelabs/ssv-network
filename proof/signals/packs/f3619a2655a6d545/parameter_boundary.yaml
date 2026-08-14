@@ -1,0 +1,39 @@
+# SIG-08 parameter-boundary-degenerate — Solidity INFO-severity review-prompt rule.
+#
+# What it detects: a configurable parameter setter (any `function set*(...)`)
+# where a boundary value (0, type-max, a named sentinel, or a value that
+# truncates on a downstream narrowing cast) could produce degenerate behavior.
+# This is a REVIEW-PROMPT signal — it surfaces setters so the auditor can
+# exercise them at boundary values; it is NOT a defect finding.
+#
+# Relationship to solidity.governance_parameter_bounds (data/solidity/security.yaml):
+# that rule is a high-confidence WARNING scoped to MakerDAO-style `file(bytes32,
+# ...)` patterns. This pack generalizes the surface so SIG-08 review can find
+# every configurable knob without depending on a specific contract vocabulary.
+# The deliberately low confidence + INFO severity reflect that the rule emits a
+# worklist, not a finding.
+#
+# Carries the existing catalog obligation parameter_boundary_safe (defi); no
+# new catalog entry.
+# Fixtures: data/solidity/fixtures/<signal_id>/{positive,negative}/ — validated
+# by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.parameter-boundary.degenerate
+    message: Configurable parameter setter — reviewer tests boundary values (0, type-max, sentinel, narrowing-cast boundary)
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.parameter_boundary_degenerate
+        provider: opengrep
+        tags: [governance, parameter_bounds]
+        obligations: [parameter_boundary_safe]
+        confidence: low
+        notes: |
+          INFO-severity review-prompt worklist (SIG-08). Fires on every
+          `function set*(...)` to enumerate the configurable parameter surface
+          for boundary-value testing. Low confidence by design — this is a
+          worklist, not a finding. The reviewer exercises each setter at 0,
+          type-max, each named sentinel, and any value that truncates on a
+          downstream narrowing cast.
+    pattern-regex: \bfunction\s+set\w*\s*\(

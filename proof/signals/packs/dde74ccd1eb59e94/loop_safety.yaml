@@ -1,0 +1,79 @@
+# SIG-04 unguarded-external-call-in-loop -- Solidity OpenGrep signal rules.
+#
+# Detects external method calls inside a for/while loop that are NOT
+# wrapped in try/catch. If any iteration reverts, the entire loop unwinds
+# -- a single reverting callee can stall default detection or settlement
+# system-wide. The catalog obligation that owns this signal is
+# `loop_external_call_guarded`
+# (pkg/catalog/data/domain/defi/loop_external_call_guarded.yaml).
+#
+# What it detects:
+#   Any `$RECEIVER.$METHOD(...)` call site that lives inside a `for` or
+#   `while` body and is NOT inside a `try ... catch` block. The safe
+#   pattern (try/catch with documented fallback) is suppressed via a
+#   `pattern-not-inside` clause.
+#
+# Heuristic, not a proof:
+#   OpenGrep cannot statically resolve whether the loop bound is a
+#   literal / immutable / constant (the second leg of the obligation's
+#   "either-or"). Reviewers are expected to confirm either the call is
+#   wrapped in try/catch OR the loop bound is provably constant.
+#
+# Why two pattern-inside clauses joined by pattern-either:
+#   In OpenGrep 1.22 a top-level `pattern-inside:` appears at most once
+#   per rule; chaining two as YAML keys silently drops one. Composing
+#   both shapes inside a single `patterns: [pattern-either: [...]]` list
+#   is the documented shape for OR-over-contexts and verified at
+#   authoring time: it fires on for-loop bodies (line 11), while-loop
+#   bodies (line 18), and is suppressed by try/catch (line 27).
+#
+# Fixtures: data/solidity/fixtures/solidity.unguarded_external_call_in_loop/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.loop.unguarded-external-call
+    message: External call inside a for/while loop without try/catch; a single reverting iteration unwinds the whole loop.
+    languages: [solidity]
+    severity: WARNING
+    metadata:
+      proof:
+        signal_id: solidity.unguarded_external_call_in_loop
+        provider: opengrep
+        tags: [external_call, liveness]
+        obligations: [loop_external_call_guarded]
+        confidence: medium
+        notes: |
+          Two-leg obligation check (try/catch OR provably-constant bound):
+            (1) LEG ONE -- try/catch: covered structurally by the
+                pattern-not-inside suppression. The safe pattern
+                (try { $R.$M(...) } catch { ... }) clears the rule.
+            (2) LEG TWO -- provably-constant bound: OpenGrep cannot
+                resolve whether the loop bound is a literal / immutable /
+                constant, so the reviewer must confirm this on every
+                positive hit. A bounded-immutable-array positive (e.g.
+                iterating over a fixed-size `IERC20[5] memory`) should
+                be marked as a known false positive in the audit notes.
+
+          Out of scope (deliberate):
+          - Low-level `.call()/.delegatecall()/.staticcall()` inside loops
+            are covered by the sibling `solidity.low_level_call` rule
+            and would double-count; they are intentionally NOT
+            additionally flagged here.
+          - Calls to internal functions inside loops are not external
+            calls and do not match `$RECEIVER.$METHOD(...)`.
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              for (...) {
+                ...
+              }
+          - pattern-inside: |
+              while (...) {
+                ...
+              }
+      - pattern: $RECEIVER.$METHOD(...)
+      - pattern-not-inside: |
+          try $R.$M(...) {
+            ...
+          } catch {
+            ...
+          }

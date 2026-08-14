@@ -1,0 +1,410 @@
+id: INT-REQ-260709-M7B2
+version: 1
+status: approved
+priority: shall
+category: interface
+req_type: guarantee
+fretish: the ssv_network shall always satisfy value_transfer_checked
+description: Modules invoke CoreLib and packing helpers so SSV ETH transfers and packed fee math conserve value and reject precision overflow.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SW-REQ-260709-CRX1
+component: libraries
+rationale: Library boundary used by modules for token movement and packed types.
+tags:
+    - ssv
+    - integration
+    - libraries
+variables:
+    - value_transfer_checked
+traces:
+    satisfies:
+        - SW-REQ-260709-CRX1
+        - SYS-REQ-260709-C7S1
+    verified_by:
+        - test/integration/SSVNetwork/operators.test.ts
+        - test/unit/SSVOperators/reentrancy.test.ts
+        - test/unit/packedLib.test.ts
+    implemented_by:
+        - contracts/abstract/SSVReentrancyGuard.sol
+        - contracts/libraries/CoreLib.sol
+        - contracts/libraries/CoreLib.sol:transferBalance
+        - contracts/libraries/CoreLib.sol:transferTokenBalance
+        - contracts/libraries/SSVPackedLib.sol
+        - contracts/libraries/SSVPackedLib.sol:_pack
+        - contracts/modules/SSVClusters.sol
+        - contracts/modules/SSVClusters.sol:liquidate
+        - contracts/modules/SSVClusters.sol:withdraw
+        - contracts/modules/SSVOperators.sol
+        - contracts/modules/SSVOperators.sol:withdrawOperatorEarnings
+    documented_by:
+        - docs/SPEC.md
+        - docs/architecture.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:23.339025356Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:d4543a43523fb116c0ff64e6de8e2b43d1bb6443fd9e4db3d7f2088d7e57ab97
+    components:
+        - clusters
+        - libraries
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: 'Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.'
+        fingerprint: sha256:cb47a602ba61f8de5e6731d850f5f9253942a50143664f5dd8feaf79dbdca8e7
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval under dual-role assurance-B policy (system_owner + lead_engineer) for Immunefi overlay; authored FRETish and traces unchanged from prior orchestrator in_review stamp after grounded review.
+              superseded_at: "2026-07-21T18:53:29Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval required solely because authored fingerprint drifted after gap_review/suppression bookkeeping edits after the 2026-07-21T18:39:13Z dual-role stamp; normative FRETish statements, obligation checklists, and implemented_by surfaces are unchanged in intent and still match contracts/**.
+              superseded_at: "2026-07-21T20:01:04Z"
+              superseded_by: human:hazard-analysis-session
+            - kind: chg
+              ref: CHG-260721-HZRD
+              superseded_at: "2026-07-22T07:20:31Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-21T18:22:40Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:04Z"
+obligation_checklist:
+    - cross_contract_token_compatibility_reviewed
+    - cross_module_pattern_consistent
+obligation_suppressions:
+    - id: accounting_delta_safe
+      reason: accounting.unsafe-balance-delta sensors on intentional cluster/staking balance adjustments after fee settlement; delta safety covered by solvent/liquidation invariants not this class (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:08Z"
+      framework_refs:
+        - CWE CWE-191,CWE-682
+    - id: accumulation_bounded
+      reason: 'accumulation.missing-cap sensors on fee index/vUnit growth are bounded by protocol fee max, validator limits, and liquidation; not uncapped mint accumulation (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:07Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-400
+    - id: assembly_audited
+      reason: 'assembly hits are diamond storage load() slot computation or proxy delegatecall/mstore patterns, not arbitrary memory corruption; assembly_audited does not add a distinct contract gap (docs/audit/signal-manual-checklist.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:07Z"
+      framework_refs:
+        - CWE CWE-682,CWE-704
+    - id: block_dependence_audited
+      reason: 'block-dependence hits intentional fee-index/snapshot/cooldown block.number|timestamp use, not randomness; upgrade fee-window residual owned via SEC-SSV-01 on operators (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:12Z"
+      framework_refs:
+        - CWE CWE-829,CWE-330
+    - id: boundary
+      reason: 'Boundary obligation from cast sensors is already encoded in packing MaxValue/MaxPrecision and protocol caps (MAX_EB, fee max); not a separate unowned cast-boundary gap on this surface (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:06Z"
+    - id: callback_sandboxed
+      reason: 'Library transfer and packing helpers do not invoke caller-supplied callbacks; no flash-loan or hook sandbox obligation on the modules↔libraries integration.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:50Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: delegatecall_only_enforced
+      reason: 'CoreLib/ClusterLib/OperatorLib/SSVPackedLib are Solidity libraries with internal functions inlined into the host module storage context; they are not external connector implementations needing onlyDelegateCall against independent token balances.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:50Z"
+      framework_refs:
+        - CWE CWE-285,CWE-749
+    - id: deployment_init_sanity_complete
+      reason: 'Libraries have no deployment initializer; proxy initialize paths are owned by SSVNetwork/CSSV deploy requirements, not the modules↔libraries transfer interface.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:51Z"
+      framework_refs:
+        - CWE CWE-665,CWE-696
+    - id: derived_state_consistency
+      reason: 'state.stale_derived_state sensors flag intentional snapshot/index reads before recompute; cluster/operator fee indices are CEI-settled, not stale cache bugs (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:07Z"
+      framework_refs:
+        - CWE CWE-385,CWE-664
+    - id: external_call_recovery
+      reason: 'bare-external-call / external_call_recovery: module routing, library, and trusted ERC20/ETH helpers intentionally bubble reverts; not non-whitelisted async dependency stall surfaces needing try/catch recovery (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:06Z"
+      framework_refs:
+        - CWE CWE-754,CWE-703
+    - id: fixed_point_rounding_reviewed
+      reason: BPS/PRECISION dust and share-conversion rounding are not owned at the modules↔libraries transfer helper boundary; packing uses explicit scale factors with MaxPrecision revert, not reward-share rounding modes.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:51Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: invariant_preservation
+      reason: init-sanity invariant_preservation on views/interfaces is not a runtime invariant mutation path for this requirement contract (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:08Z"
+    - id: loop_external_call_guarded
+      reason: loop.unguarded-external-call hits operator/validator iteration without external asset refresh settlement loops; no multi-asset recovery stall pattern (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:07Z"
+      framework_refs:
+        - CWE CWE-400,CWE-754
+    - id: oracle_source_trustworthy
+      reason: CoreLib packing/transfer helpers do not read external price oracles; no oracle trust classification applies to this library boundary.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:51Z"
+      framework_refs:
+        - CWE CWE-345,CWE-346
+    - id: parameter_boundary_safe
+      reason: parameter-boundary.degenerate hits constructor/interface defaults under owner deploy trust model; not unprivileged parameter attack surface for this requirement (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:08Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-733
+    - id: permit_nonce_domain_checked
+      reason: signature-replay-domain hits are keccak cluster/validator/merkle identity keys, not EIP-712/permit nonces; permit_nonce_domain_checked does not apply (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:06Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: role_transition_complete
+      reason: No role handoff on modules↔libraries; libraries are pure/internal helpers without role-set transition surfaces.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:51Z"
+      framework_refs:
+        - CWE CWE-269,CWE-285
+    - id: rounding_direction_correct
+      reason: Packing scale and MaxPrecision overflow rejection are overflow_safety/pack gates owned via SW-REQ-260709-CRX1; not a separate fixed-point rounding-mode interface hazard on M7B2.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:51Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1339
+    - id: signature_replay_domain_reviewed
+      reason: signature-replay-domain-reviewed fires on domain separators for merkle/cluster IDs without off-chain signed permits; no signature replay surface on this artifact (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:06Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: solc_version_pinned
+      reason: Floating pragma ^0.8.20 on interfaces is build-pinned to 0.8.24 via hardhat.config.ts multi-compiler; solc_version_pinned is satisfied at project build not interface file text (docs/audit/role-signals-manual-review.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:07Z"
+      framework_refs:
+        - CWE CWE-1104
+    - id: storage_pointer_initialized
+      reason: storage-pointer-initialized hits are assign-before-use storage references in operator/whitelist loops; Solidity storage refs initialized before write (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:08Z"
+      framework_refs:
+        - CWE CWE-665,CWE-824
+    - id: unsafe_narrow_cast_reviewed
+      reason: OpenGrep unsafe-narrow-cast hits are intentional PackedETH/PackedSSV/uint32 snapshot packing with _safeUint64/PackingLib guards and Solidity 0.8 checked arithmetic; no silent truncate-to-theft path (docs/audit/signal-manual-checklist.md).
+      suppressed_by: human:dev
+      suppressed_at: "2026-07-21T18:27:05Z"
+      framework_refs:
+        - CWE CWE-681,CWE-197
+    - id: view_execution_consistency
+      reason: CoreLib and SSVPackedLib expose internal pure/internal helpers without public canX/quote/preview predicates paired to mutating execution; no view/exec desync surface exists on the modules↔libraries boundary.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-21T19:59:50Z"
+      framework_refs:
+        - CWE CWE-1023,CWE-1041
+obligation_delegations:
+    - class: erc20_value_conserved
+      delegated_to: SW-REQ-260709-CRX1
+      reason: Module→library erc20_value_conserved ownership lives on SW-REQ-260709-CRX1 CoreLib/packing transfer surface checklist; INT-REQ-260709-M7B2 stays lean to consistent helper invocation and token-identity conservation at the modules↔libraries boundary.
+      delegated_by: agent:hazard-analysis
+      delegated_at: "2026-07-21T19:59:48Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - class: overflow_safety
+      delegated_to: SW-REQ-260709-CRX1
+      reason: Module→library overflow_safety ownership lives on SW-REQ-260709-CRX1 CoreLib/packing transfer surface checklist; INT-REQ-260709-M7B2 stays lean to consistent helper invocation and token-identity conservation at the modules↔libraries boundary.
+      delegated_by: agent:hazard-analysis
+      delegated_at: "2026-07-21T19:59:48Z"
+    - class: reentrancy_protected
+      delegated_to: SW-REQ-260709-CRX1
+      reason: Module→library reentrancy_protected ownership lives on SW-REQ-260709-CRX1 CoreLib/packing transfer surface checklist; INT-REQ-260709-M7B2 stays lean to consistent helper invocation and token-identity conservation at the modules↔libraries boundary.
+      delegated_by: agent:hazard-analysis
+      delegated_at: "2026-07-21T19:59:49Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+obligation_hazards:
+    - class: cross_contract_token_compatibility_reviewed
+      worst_case: A module bypasses CoreLib and transfers a different ERC20 or wrong storage token address while packing helpers account SSV/ETH, leaving stuck funds or inflated internal balances versus actual token holdings.
+      severity: high
+    - class: cross_module_pattern_consistent
+      worst_case: One module uses CoreLib.transferBalance/transferTokenBalance and packing MaxPrecision gates while a sibling path uses raw call or unchecked cast, so a defensive fix on one caller leaves another path able to lose ETH/SSV or accept precision overflow.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-21T20:13:03Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - cross_module_pattern_consistent
+            - cross_contract_token_compatibility_reviewed
+          not_applicable:
+            - flash_loan_callback_atomic
+            - semi_trusted_bound_enforced
+            - extension_hook_selector_valid
+            - timelock_delay_matches_config
+            - csrf_protection
+            - xss_prevention
+            - auth_required
+            - path_traversal_prevented
+            - low_level_call_checked
+          suppressed:
+            - accounting_delta_safe
+            - accumulation_bounded
+            - assembly_audited
+            - block_dependence_audited
+            - callback_sandboxed
+            - delegatecall_only_enforced
+            - deployment_init_sanity_complete
+            - derived_state_consistency
+            - external_call_recovery
+            - fixed_point_rounding_reviewed
+            - loop_external_call_guarded
+            - oracle_source_trustworthy
+            - parameter_boundary_safe
+            - permit_nonce_domain_checked
+            - role_transition_complete
+            - rounding_direction_correct
+            - signature_replay_domain_reviewed
+            - solc_version_pinned
+            - storage_pointer_initialized
+            - unsafe_narrow_cast_reviewed
+            - view_execution_consistency
+        - category: scenario
+          disposition: reviewed
+          not_applicable:
+            - nominal
+            - error_handling
+            - malformed_input
+            - empty_input
+            - edge_case
+            - concurrent
+            - access_denied
+          suppressed:
+            - boundary
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - idempotency
+            - commutativity
+            - monotonicity
+            - totality
+            - atomicity
+          suppressed:
+            - invariant_preservation
+        - category: structural
+          disposition: reviewed
+          not_applicable:
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+            - manual_memory_ownership_clear
+interface:
+    caller: clusters
+    callee: libraries
+    producer: libraries
+    consumer:
+        - clusters
+    owner: protocol
+    version: 2.0.0
+    compatibility_policy: breaking_requires_major
+    risk_tier: 2
+lifecycle:
+    change_history:
+        - date: "2026-07-21T18:22:51Z"
+          from: draft
+          to: review
+          reason: ""
+          changed_by: human:cli
+        - date: "2026-07-21T18:39:13Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:39:13Z comment="Immunefi overlay audit baselining: reviewed description, FRETish/guarantee statements, implemented_by modules, verified_by unit/integration suites, and obligation checklists (including known-issue residuals SEC-SSV-01..05 where listed). Content is structurally complete at status review with assurance B; approving as system_owner to fingerprint-lock the v2.0 SSV staking/ETH-payment accounting surface for external bounty-facing governance.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T18:53:29Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:39:13Z comment="Lead engineer co-approval after code-grounded review of CoreLib transfer helpers, reentrancy diamond guard, packing MaxValue/MaxPrecision gates, cluster/operator fee settlement paths, staking accumulator, DAO fee bounds, and validator lifecycle binding. Traces and witnesses align with production contracts/** for Immunefi overlay; residual SEC-SSV known issues remain tracked and do not invalidate the authored requirement fingerprints.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T18:53:29Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:53:29Z comment="System-owner re-approval after post-approval fingerprint invalidation. Re-reviewed authored guarantees for CoreLib packing/value conservation (M7B2), cross-module cluster↔operator fee settlement (XF01), operator earnings accrual/withdraw surface (0PS1), and cluster balance solvency/liquidation paths (C7S1). Obligation checklists, known-issue residuals (SEC-SSV-01/03/04/05 where listed), implemented_by/verified_by traces, and dual-role assurance-B policy remain satisfied; re-lock fingerprints for Immunefi overlay governance.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-21T20:01:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-21T18:53:29Z comment="Lead-engineer co-approval after code-grounded re-review of CoreLib transfer helpers and packing MaxValue/MaxPrecision gates (M7B2), cluster fee burn vs operator earnings index consistency (XF01), operator fee declaration/earnings/withdraw with reentrancy diamond guard (0PS1), and cluster deposit/withdraw/liquidate/reactivate balance solvency (C7S1). Traces and unit witnesses under test/unit still align with production contracts/**; residual SEC-SSV known issues remain tracked and do not invalidate the re-fingerprinted requirements.")'
+          changed_by: human:hazard-analysis-session
+        - date: "2026-07-21T20:01:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:hazard-analysis-session" at=2026-07-21T20:01:04Z comment="Catalog 1.7.0 full hazard_review for INT fee/library surfaces per CHG-260721-HZRD: lean checklists (XF01: protocol_accounting+cross_module+view_execution; M7B2: cross_module+token_compat), SYS/SW delegations, high/critical vectors closed-null, suppressions for delegatecall_only and non-interface H-DEFI classes. Dual-role assurance-B re-approval.")'
+          changed_by: human:hazard-analysis-session
+        - date: "2026-07-21T20:13:13Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:hazard-analysis-session" at=2026-07-21T20:01:04Z comment="Catalog 1.7.0 full hazard_review for INT fee/library surfaces per CHG-260721-HZRD: lean checklists (XF01: protocol_accounting+cross_module+view_execution; M7B2: cross_module+token_compat), SYS/SW delegations, high/critical vectors closed-null, suppressions for delegatecall_only and non-interface H-DEFI classes. Dual-role assurance-B re-approval.")'
+          changed_by: human:hazard-analysis-session
+        - date: "2026-07-21T20:13:14Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:hazard-analysis-session" at=2026-07-21T20:13:13Z comment="Catalog 1.7.0 hazard_review complete: fixed XF01 applied/NA access_control overlap; evidence annotations for cross_module/view_execution (XF01) and cross_module/token-compat (M7B2); V-XF01 links view_execution_consistency; vectors closed-null; dual-role re-approval.")'
+          changed_by: human:hazard-analysis-session
+        - date: "2026-07-22T07:20:31Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:hazard-analysis-session" at=2026-07-21T20:13:14Z comment="Catalog 1.7.0 hazard_review complete: fixed XF01 applied/NA access_control overlap; evidence annotations for cross_module/view_execution (XF01) and cross_module/token-compat (M7B2); V-XF01 links view_execution_consistency; vectors closed-null; dual-role re-approval.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

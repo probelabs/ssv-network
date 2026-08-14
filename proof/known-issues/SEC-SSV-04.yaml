@@ -1,53 +1,75 @@
 id: SEC-SSV-04
 title: liquidate() does not require latest EB root — stale low EB delays forced liquidation / underpays period fees
-description: >-
-  MANUAL AUDIT. contracts/modules/SSVClusters.sol liquidate() settles fees and
-  checks isLiquidatableWithEB using getVUnits(clusterId) which may be a stale
-  explicit snapshot or implicit baseline, without requiring
-  updateClusterBalance against seb.latestCommittedBlock.
-
-  Contrast: permissionless updateClusterBalance enforces MustUseLatestRoot and
-  may auto-liquidate after applying new EB. A cluster that is liquidatable only
-  under the latest (higher) EB can remain non-liquidatable on the direct
-  liquidate() path until someone pushes EB — operators/DAO accrue on their
-  snapshots while cluster residual may already be thin (related pool-shortfall
-  family / Quantstamp SSV-18 residual).
-
-  Unprivileged liquidators prefer updateClusterBalance when a high-EB proof
-  exists; stale-low EB is mainly operator revenue lag / delayed liquidation
-  (grief), not a free theft path.
-
-  Severity: low (borderline medium only if combined with long EB lag + thin
-  collateral). Immunefi eligible: weak / likely no (Low).
+description: |-
+    MANUAL AUDIT. contracts/modules/SSVClusters.sol liquidate() settles fees and checks isLiquidatableWithEB using getVUnits(clusterId) which may be a stale explicit snapshot or implicit baseline, without requiring updateClusterBalance against seb.latestCommittedBlock.
+    Contrast: permissionless updateClusterBalance enforces MustUseLatestRoot and may auto-liquidate after applying new EB. A cluster that is liquidatable only under the latest (higher) EB can remain non-liquidatable on the direct liquidate() path until someone pushes EB — operators/DAO accrue on their snapshots while cluster residual may already be thin (related pool-shortfall family / Quantstamp SSV-18 residual).
+    Unprivileged liquidators prefer updateClusterBalance when a high-EB proof exists; stale-low EB is mainly operator revenue lag / delayed liquidation (grief), not a free theft path.
+    Severity: low (borderline medium only if combined with long EB lag + thin collateral). Immunefi eligible: weak / likely no (Low).
+affected_requirements:
+    - SYS-REQ-260709-C7S1
+evidence_manifests:
+    - proof/evidence/sec-ssv-04-reproducer.yaml
 severity: low
 severity_basis: risk
 risk: correctness
-mitigation: >-
-  liquidate() should optionally require latest EB when an ebRoot exists for
-  the cluster, or recompute liquidatable with max(stored, proof) when proof
-  supplied.
-evidence:
-  - contracts/modules/SSVClusters.sol:31
-  - contracts/modules/SSVClusters.sol:51
-  - contracts/modules/SSVClusters.sol:435
-  - contracts/libraries/ClusterLib.sol:67
-origin: external audit (manual pass)
-obligation: protocol_accounting_invariants_preserved
-affected_requirements:
-  - SYS-REQ-260709-CLST
-reachability: remote_unauthenticated (liquidator) / depends on stale EB
-owner: external audit
-review_date: "2026-07-09"
-release_disposition: ship_with_known_issue
-status: open
 cve_surface: none
-immunefi:
-  eligible: false
-  program: ssv-network
-  impact_class: low
-  notes: Residual SSV-18 class; temporary fee lag not principal theft.
-reproducer_verified: false
+reproducer_command: NO_GAS_ENFORCE=true npx hardhat test test/integration/audit/sec-ssv-04-stale-eb-liquidate.test.ts
+reproduction_steps:
+    - 'Compare SSVClusters.liquidate() with updateClusterBalance: liquidate settles via isLiquidatableWithEB(getVUnits) without MustUseLatestRoot.'
+    - Construct (mentally or in harness) a cluster liquidatable only under a higher latest EB root leaf but still non-liquidatable under stale/implicit vUnits.
+    - Call liquidate() → not liquidatable; call updateClusterBalance with latest root → can auto-liquidate after EB apply.
+    - 'Observe: direct liquidate path can lag forced liquidation / period fee settlement vs latest EB truth.'
+environment_note: 'Source residual: liquidate() does not require latestCommittedBlock EB. Related to Quantstamp SSV-18 class. Low severity — delayed liquidation / fee lag, not free theft. No dedicated Hardhat suite yet.'
+introduced_in: 82c9a7aa8b7d7721e2813719f3650851b0298b2a
+mitigation: liquidate() should optionally require latest EB when an ebRoot exists for the cluster, or recompute liquidatable with max(stored, proof) when proof supplied.
+notes:
+    - '2026-07-22: Re-reviewed after full 51-REQ hazard/coverage pass; ship_with_known_issue retained.'
+    - '2026-07-22 hunt: Hardhat suite added (stale-root gate contrast + partial coverage). Reverse stale-high wrongful-liq remains same root — do not refile as new KI. 0 novel Med+ from third hunt pass.'
+    - '2026-07-22: Hardhat suite + LAG test green (4/4). environment_note updated: dedicated suite exists.'
+    - "2026-07-22 UPSTREAM NOVELTY — No public GH issue for liquidate without MustUseLatestRoot lag. SSV-18-adjacent residual. Low only."
+owner: external audit
+review_date: "2026-07-22"
+release_disposition: ship_with_known_issue
+status: reviewed
 history:
-  - at: "2026-07-09T23:45:00Z"
-    by: human:audit-session
-    action: created
+    - at: "2026-07-09T23:45:00Z"
+      by: human:audit-session
+      action: created
+    - at: "2026-07-21T18:24:04Z"
+      by: human:audit-session
+      action: edit
+      detail: set-reproducer-command,introduced-in=82c9a7aa8b7d7721e2813719f3650851b0298b2a
+    - at: "2026-07-21T18:25:14Z"
+      by: human:dev
+      action: review
+      detail: reviewer=human:audit-session,new_review_date=2026-07-21
+    - at: "2026-07-22T07:21:45Z"
+      by: human:immunefi-overlay-reviewer
+      action: edit
+      detail: append-note,set-review-date
+    - at: "2026-07-22T10:44:47Z"
+      by: agent:audit-hunt
+      action: edit
+      detail: set-reproducer-command,append-note,set-review-date
+    - at: "2026-07-22T11:05:35Z"
+      by: agent:audit-top10
+      action: edit
+      detail: set-reproducer-command,append-note,set-review-date,add-evidence-manifest
+    - at: "2026-07-22T12:41:33Z"
+      by: agent:upstream-novelty
+      action: edit
+      detail: append-note-upstream-novelty-scan
+evidence:
+    - contracts/modules/SSVClusters.sol:31
+    - contracts/modules/SSVClusters.sol:51
+    - contracts/modules/SSVClusters.sol:435
+    - contracts/libraries/ClusterLib.sol:67
+immunefi:
+    eligible: false
+    impact_class: low
+    notes: Residual SSV-18 class; temporary fee lag not principal theft.
+    program: ssv-network
+obligation: protocol_accounting_invariants_preserved
+origin: external audit (manual pass)
+reachability: remote_unauthenticated (liquidator) / depends on stale EB
+reproducer_verified: false

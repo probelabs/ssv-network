@@ -1,0 +1,91 @@
+{
+  "fetched_at": "2026-07-22T12:40:00Z",
+  "upstream_repo": "ssvlabs/ssv-network",
+  "main_tip": "9bb7b21d4432f34f623bed3e0bb3fa77f1e5d2b9",
+  "main_pushed_at": "2026-07-16T08:15:18Z",
+  "live_proxy": "0xDD9BC35aE942eF0cFa76930954a156B3fF30a4E1",
+  "live_modules": {
+    "SSV_OPERATORS": "0x38DaA3fC4B1E5c02742b67F241B27Dceb8BFFA45",
+    "SSV_CLUSTERS": "0x3611D36A7C052211D6f3B1a39326ad38A02832B4",
+    "SSV_DAO": "0x94ef691dAa32cC2d31897aE8767e02988f1add4F",
+    "SSV_VIEWS": "0xf73954Ad8C96647c2238e6B7A435557Def23c19F",
+    "SSV_OPERATORS_WHITELIST": "0xE8CEac3f59EF0214c957Fd72F003bc9671a7196B",
+    "SSV_STAKING": "0x238C9C4f6026924c7B51400fa63452FAFF8e959A",
+    "SSV_VALIDATORS": "0x9122Fded65Ed6b562243efDC9E55ff0bEF5E7499"
+  },
+  "hotfix": {
+    "pr": 614,
+    "branch": "deploy/hotfix",
+    "deployed_block": 25037749,
+    "deployed_at": "2026-05-06T18:21:59Z",
+    "clusters_matches_attestation": true,
+    "empty_sticky_path_live_fixed": true
+  },
+  "matrix": [
+    {
+      "id": "SEC-SSV-01",
+      "gh_public_duplicate": false,
+      "team_known_public": false,
+      "live_code_present": true,
+      "live_window_open": false,
+      "novelty": "NOVEL_PUBLIC_GH",
+      "notes": "No issue/PR with incomplete UPGRADE_TIMESTAMP + missing increase-limit on execute"
+    },
+    {
+      "id": "SEC-SSV-02",
+      "gh_public_duplicate": true,
+      "duplicate_of": "https://github.com/ssvlabs/ssv-network/issues/630",
+      "team_response": "known accepted; cSSV supply guaranteed non-zero; 2026-07-01 yurii-ssv",
+      "novelty": "NOT_NOVEL",
+      "notes": "Exact _syncFees empty totalSupply orphan"
+    },
+    {
+      "id": "SEC-SSV-03",
+      "gh_public_duplicate": false,
+      "quantstamp_class": "SSV-4",
+      "novelty": "NOVEL_VS_GH_CHECK_KNOWN_LIST",
+      "notes": "ETH empty zeros EB undercharge; no public issue found"
+    },
+    {
+      "id": "SEC-SSV-04",
+      "gh_public_duplicate": false,
+      "quantstamp_class": "SSV-18-adjacent",
+      "novelty": "NOVEL_VS_GH_LOW_RESIDUAL",
+      "notes": "liquidate without MustUseLatestRoot"
+    },
+    {
+      "id": "SEC-SSV-05",
+      "gh_public_issue": false,
+      "team_known_public": true,
+      "evidence": ["PR #614", "live ModuleUpgraded block 25037749", "migrate-cluster-eb-guard tests"],
+      "empty_path_live": "PATCHED",
+      "partial_path_live": "POSSIBLY_OPEN",
+      "novelty_empty_live": "NOT_NOVEL_LIVE_PATCHED",
+      "novelty_public_issue": "NO_PUBLIC_ISSUE_BUT_TEAM_HOTFIX",
+      "notes": "CAT-1-13 phantom is different (removed-op frozen index)"
+    }
+  ],
+  "recent_upstream_comments": [
+    {"issue": 630, "at": "2026-07-01T10:35:00Z", "user": "yurii-ssv", "summary": "known accepted empty-cSSV"},
+    {"issue": 633, "at": "2026-07-08T15:31:21Z", "user": "yurii-ssv", "summary": "Immunefi redirect"},
+    {"issue": 638, "at": "2026-07-16T18:54:20Z", "user": "ahmedguebli", "summary": "status ping Immunefi #81781; 0 team comments"},
+    {"pr": 636, "at": "2026-07-15T06:23:54Z", "user": "KrickmanC", "summary": "fractional reward remainder fix PR open"}
+  ],
+  "hunt_this_pass": [
+    {
+      "id": "H-live-empty-ssv-05",
+      "result": "EXHAUSTED_PATCHED",
+      "detail": "Empty sticky migrate fixed on live clusters/validators since 2026-05-06"
+    },
+    {
+      "id": "H-partial-sticky-after-hotfix",
+      "result": "RESIDUAL_SAME_FAMILY",
+      "detail": "Hotfix clears only vc==0; partial SSV remove still sticky; not new KI id"
+    },
+    {
+      "id": "H-pr636-fractional",
+      "result": "EXTERNAL_SIGNAL_NOT_OUR_KI",
+      "detail": "Upstream open PR for forced-settlement remainder; distinct from SEC-SSV-02"
+    }
+  ]
+}

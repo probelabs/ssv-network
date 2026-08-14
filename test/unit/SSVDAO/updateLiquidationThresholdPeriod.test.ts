@@ -21,6 +21,10 @@ describe("SSVDAO function `updateLiquidationThresholdPeriod()`", async () => {
 
   const deployDAOFixture = async () => defaultDAOFixture(connection);
 
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:nominal
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:review
+  // SYS-REQ-260709-DA01:silent_false_safety_reviewed:nominal
+  // SYS-REQ-260709-DA01:silent_false_safety_reviewed:review
   it("Updates the liquidation threshold period and emits event", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -46,6 +50,28 @@ describe("SSVDAO function `updateLiquidationThresholdPeriod()`", async () => {
     expect(storedPeriod).to.equal(newPeriod);
   });
 
+// Verifies: SYS-REQ-260722-PRM1
+// MCDC SYS-REQ-260722-PRM1: liquidation_param_bounds=T => TRUE
+// SYS-REQ-260722-PRM1:access_control_state_mutation:nominal
+// SYS-REQ-260722-PRM1:access_denied:nominal
+// SYS-REQ-260722-PRM1:boundary:nominal
+// SYS-REQ-260722-PRM1:error_handling:nominal
+// SYS-REQ-260722-PRM1:governance_parameter_bounds_reviewed:nominal
+// SYS-REQ-260722-PRM1:nominal:nominal
+// SYS-REQ-260722-PRM1:operation_outcome_recorded_faithfully:nominal
+// SYS-REQ-260722-PRM1:overflow_safety:nominal
+// SYS-REQ-260722-PRM1:parameter_boundary_safe:nominal
+// SYS-REQ-260722-PRM1:parameter_boundary_safe:review
+// SYS-REQ-260722-PRM1:state_transition_preconditions_reviewed:nominal
+// Verifies: SW-REQ-260722-PR71
+// MCDC SW-REQ-260722-PR71: protocol_fee_index_sound=F => FALSE
+// SW-REQ-260722-PR71:accounting_input_verified:negative
+// SW-REQ-260722-PR71:derived_state_consistency:negative
+// SW-REQ-260722-PR71:fixed_point_rounding_reviewed:negative
+  // Verifies: SYS-REQ-260709-DA01
+  // SYS-REQ-260709-DA01:governance_parameter_bounds_reviewed:negative
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:negative
+  // SYS-REQ-260709-DA01:silent_false_safety_reviewed:negative
   it("Is reverted with 'NewBlockPeriodIsBelowMinimum' when period is below minimum", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 
@@ -55,6 +81,7 @@ describe("SSVDAO function `updateLiquidationThresholdPeriod()`", async () => {
       .to.be.revertedWithCustomError(dao, Errors.NEW_BLOCK_PERIOD_IS_BELOW_MINIMUM);
   });
 
+  // SYS-REQ-260709-DA01:parameter_boundary_safe:nominal
   it("Accepts exactly the minimum threshold", async function () {
     const { dao } = await networkHelpers.loadFixture(deployDAOFixture);
 

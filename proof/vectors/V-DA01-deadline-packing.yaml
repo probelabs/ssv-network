@@ -1,0 +1,39 @@
+id: V-DA01-deadline-packing
+title: Deadline / delay packing sweep
+description: |
+    Hunt narrow casts of timestamp+delay and timelock ready-times that can silently wrap or shorten documented delays (control-plane packing).
+priority: P0
+status: closed-null
+threat_model:
+    - U
+    - T
+related_roles:
+    - trust-collapse-audit
+    - security
+related_signals:
+    - unsafe_narrow_cast_reviewed
+axes:
+    - control-plane
+    - packing
+    - deadline
+    - timelock
+related_obligation_classes:
+    - deadline_arithmetic_faithful
+    - silent_false_safety_reviewed
+stacks:
+    - solidity
+    - evm
+program_kinds:
+    - periphery
+    - factory
+    - extension-plugin
+    - governance
+related_known_issues:
+    - SEC-SSV-01
+template_id: builtin:deadline-packing
+close_note: Hunted declareOperatorFeePeriod/executeOperatorFeePeriod/cooldownDuration storage as uint64 and consumption as uint64(block.timestamp)+period in SSVOperators.declareOperatorFee. No narrowing below uint64; Solidity 0.8 checked add reverts on overflow near type max. Zero period is policy (instant window) under trusted owner — not modular wrap. SEC-SSV-01 covers legacy pre-upgrade declaration windows.
+campaign_log:
+    - at: "2026-07-21T20:03:55Z"
+      status: closed-null
+      note: Hunted declareOperatorFeePeriod/executeOperatorFeePeriod/cooldownDuration storage as uint64 and consumption as uint64(block.timestamp)+period in SSVOperators.declareOperatorFee. No narrowing below uint64; Solidity 0.8 checked add reverts on overflow near type max. Zero period is policy (instant window) under trusted owner — not modular wrap. SEC-SSV-01 covers legacy pre-upgrade declaration windows.
+      actor: agent

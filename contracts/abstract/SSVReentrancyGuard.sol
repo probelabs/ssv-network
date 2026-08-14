@@ -12,6 +12,7 @@ abstract contract SSVReentrancyGuard {
     /**
      * @dev Prevents a contract from re-calling itself, directly or indirectly
      */
+    // Implements: SW-REQ-260709-CRX1
     modifier nonReentrant() {
         SSVReentrancyGuardLib._nonReentrantBefore();
         _;

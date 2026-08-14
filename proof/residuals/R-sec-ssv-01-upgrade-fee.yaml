@@ -1,0 +1,50 @@
+id: R-sec-ssv-01-upgrade-fee
+title: Pre-upgrade OperatorFeeChangeRequest can execute as ETH fee
+description: >
+  Incomplete UPGRADE_TIMESTAMP guard on executeOperatorFee lets in-flight fee
+  declarations with approvalBeginTime > UPGRADE_TIMESTAMP activate a raw fee
+  word under ETH packing rules without FeeExceedsIncreaseLimit. Absolute
+  min/max ETH fee bounds still clamp impact. Live residual is conditional on
+  pending fee requests spanning the upgrade window (UPGRADE_HORIZON).
+  Ship disposition: ship_with_known_issue (Medium griefing / liquidation
+  pressure — not Critical free mint).
+status: closed
+refuse_code: KNOWN_ISSUE
+refuse_code_secondary: UPGRADE_HORIZON
+severity: medium
+related_ki:
+  - SEC-SSV-01
+kill_number: "4/4 Hardhat PoC tests; guard miss when beginTime > UPGRADE_TIMESTAMP"
+kill_domain: "SSVOperators.executeOperatorFee + OperatorFeeChangeRequest + UPGRADE_TIMESTAMP"
+kill_method: hardhat-integration-audit
+sample_table:
+  - pair: beginTime-lte-upgrade-rejects
+    mid_f: "0"
+    notes: "LegacyOperatorFeeDeclarationInvalid when beginTime <= UPGRADE_TIMESTAMP"
+  - pair: beginTime-gt-upgrade-executes
+    mid_f: "1"
+    notes: "Injected pre-upgrade fee raw sets ethFee; increase-limit bypassed"
+  - pair: min-to-max-band-jump
+    mid_f: "1"
+    notes: "~43k× min→max within governance band; not unbounded"
+reopen_if:
+  - assumption: unbounded_fee_outside_eth_min_max
+    note: Reopen as Critical if execute can set ethFee outside absolute min/max or mint principal without liquidation economics
+  - assumption: pending_map_empty_but_new_generation_stamp_bypass
+    note: Reopen if a future upgrade reuses the same guard without clearing requests / generation stamp and a new window opens
+  - assumption: unprivileged_execute_without_operator_owner
+    note: Reopen if non-owner can execute another operator's fee request
+do_not_refile_as:
+  - "Critical free mint via operator fee"
+  - "unbounded ethFee activation"
+  - "admin-only upgrade bug (operator owner is semi-trusted unprivileged surface)"
+  - "novel High under different name for same executeOperatorFee guard miss"
+related_known_issues:
+  - SEC-SSV-01
+evidence:
+  - proof/known-issues/SEC-SSV-01.yaml
+  - proof/evidence/sec-ssv-01-reproducer.yaml
+  - test/integration/audit/sec-ssv-01-upgrade-fee-guard.test.ts
+  - test/pentest/campaigns/06-ki-regression.campaign.test.ts
+  - contracts/modules/SSVOperators.sol
+source_vector: V-0PS1-semi-trusted-fee-bounds

@@ -1,0 +1,77 @@
+# SIG-11 untrusted-accounting-input -- Solidity INFO-severity review-prompt rule.
+#
+# What it detects: a function whose signature carries a numeric parameter
+# named (or suffixed/prefixed) like an accounting input (amount, fee,
+# remaining, eligible, gross, reward, total, principal, deposited,
+# credited) and whose body uses that parameter directly in a fee/reward/
+# balance computation without clamping against an on-chain bound.
+#
+# This is the structural shape behind the prior-audit findings:
+#   - protocolFee/lenderPremium overinflated (gross amount parameter)
+#   - zeroBalanceFee uses remaining instead of totalRewards
+#   - _calculateFeeEligibleAmount not capped to loan balance
+#   - _processFees ignores feeEligibleAmount (param-order bug surfacing
+#     the same anti-pattern: caller-supplied accounting value)
+#
+# The catalog obligation that owns this signal is `accounting_input_verified`
+# (pkg/catalog/data/domain/defi/accounting_input_verified.yaml).
+#
+# Heuristic, not a proof (flag-then-review):
+#   OpenGrep has no interprocedural taint, so the rule anchors on a numeric
+#   function parameter whose name matches the accounting-input vocabulary
+#   and a same-scope arithmetic assignment or return. The reviewer resolves
+#   the obligation by tracing the parameter to either an on-chain bound
+#   (balanceOf delta, accumulator read) or an explicit clamp.
+#
+# Fixtures: data/solidity/fixtures/solidity.accounting.untrusted_accounting_input/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.accounting.untrusted-accounting-input
+    message: >-
+      Fee/reward/amount computed from a caller-supplied parameter -- reviewer
+      confirms the parameter is clamped to an on-chain bound (balanceOf delta,
+      accumulator read) before use, not used as the source of truth.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.accounting.untrusted_accounting_input
+        provider: opengrep
+        tags: [token_accounting, fee_math, parameter_bounds]
+        obligations: [accounting_input_verified]
+        confidence: low
+        notes: |
+          INFO-severity review-prompt worklist (SIG-11). Anchors on a
+          function parameter named like an accounting input
+          (amount/fee/remaining/eligible/gross/reward/total/principal/
+          deposited/credited) and a same-scope arithmetic assignment or
+          return that uses the parameter directly. The reviewer resolves
+          the obligation by tracing the parameter to either:
+          (a) an on-chain bound (balanceOf delta, stored accumulator) on
+              the same path, or
+          (b) an explicit clamp (e.g. `param = param > balanceOf ? balanceOf : param`)
+          before the arithmetic use.
+
+          Out of scope (deliberate):
+          - Parameters that don't match the accounting-input vocabulary
+            (plain `uint256 x`) -- those have no accounting signal value and
+            are pinned as the near-miss FP trap.
+          - Arithmetic on already-stored values (storage reads) -- those
+            are accounted for by the sibling accounting_delta_safe
+            obligation.
+    patterns:
+      - pattern-inside: |
+          function $F(..., uint256 $AMT, ...) {
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $AMT
+          regex: '(?i).*(amount|fee|remaining|eligible|gross|reward|total|principal|deposited|credited).*'
+      - pattern-either:
+          - pattern: '$D = $AMT / $DIV'
+          - pattern: '$D = $AMT * $MUL'
+          - pattern: '$D = $AMT - $SUB'
+          - pattern: '$MAP[$KEY] += $AMT'
+          - pattern: '$MAP[$KEY] = $AMT'
+          - pattern: 'return $AMT / $DIV;'
+          - pattern: 'return $AMT * $MUL;'

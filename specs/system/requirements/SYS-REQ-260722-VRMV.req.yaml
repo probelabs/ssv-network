@@ -1,0 +1,371 @@
+id: SYS-REQ-260722-VRMV
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the ssv_network shall always satisfy validator_remove_bound
+description: Remove and bulkRemove validator must clear registered keys and decrease cluster and operator counts so removed validators no longer accrue fees.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+component: validators
+rationale: 'Product surface: validator remove/bulk remove.'
+tags:
+    - ssv
+    - validator
+    - remove
+variables:
+    - validator_remove_bound
+traces:
+    satisfies:
+        - STK-REQ-260709-SSV1
+    verified_by:
+        - test/unit/SSVValidator/registerValidator.test.ts
+    implemented_by:
+        - contracts/libraries/ValidatorLib.sol
+        - contracts/modules/SSVValidators.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:25.669265333Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:a4fbad2eba7116c2669fbc059675e7b2e8185ccbb597b633b1fc4bab8965d76c
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:a863e0e8863aa8c47d2005fd973d277371a938e49c6cc855e852667acf74b129
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:26:06Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:06Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - attacker_capability_composition_reviewed
+    - overflow_safety
+    - protocol_accounting_invariants_preserved
+    - state_transition_preconditions_reviewed
+    - sticky_state_cleared_on_empty_transition
+obligation_suppressions:
+    - id: accounting_delta_safe
+      reason: accounting.unsafe-balance-delta sensors on intentional cluster balance reductions after fee settlement on remove; delta safety covered by solvent/liquidation invariants not this class (docs/audit/role-signals-manual-review.md).
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:05Z"
+      framework_refs:
+        - CWE CWE-191,CWE-682
+    - id: accumulation_bounded
+      reason: 'accumulation.missing-cap sensors on fee index/vUnit growth are bounded by protocol fee max, validator limits, and liquidation; not uncapped mint accumulation (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:05Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-400
+    - id: algorithm_chosen_deliberately
+      reason: 'Public-key and cluster-id hashes use keccak for identity addressing only, not collision-resistant security-sensitive signatures or content-addressed integrity schemes requiring algorithm choice review.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:05Z"
+      framework_refs:
+        - CWE CWE-327,CWE-328
+        - FIPS-140-3 §7.4 Approved Hashes
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.5
+    - id: assembly_audited
+      reason: 'assembly hits are diamond storage load() slot computation or proxy delegatecall/mstore patterns, not arbitrary memory corruption; assembly_audited does not add a distinct contract gap (docs/audit/signal-manual-checklist.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:06Z"
+      framework_refs:
+        - CWE CWE-682,CWE-704
+    - id: block_dependence_audited
+      reason: 'block-dependence hits intentional fee-index/snapshot block.number use during remove settlement, not randomness; upgrade fee-window residual owned via SEC-SSV-01 on operators (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:06Z"
+      framework_refs:
+        - CWE CWE-829,CWE-330
+    - id: boundary
+      reason: 'Operator-set and packing bounds are enforced via state_transition_preconditions and packed types; boundary is not a separate unowned cast-boundary gap on remove (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:06Z"
+    - id: caller_supplied_control_field_honored
+      reason: 'Remove does not accept caller TTL/expiration/authority-scope fields; ownership and operator set come from validatorPK hash binding and cluster hash checks.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:06Z"
+      framework_refs:
+        - CWE CWE-665,CWE-807,CWE-1284
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V5.1.1,V13.1.3
+    - id: contract_state_lifetime_matches_semantics
+      reason: 'EVM persistent storage has no rent/TTL tiers; validator records remain until explicit remove/liquidate, matching indefinite on-chain lifecycle semantics.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:07Z"
+      framework_refs:
+        - CWE CWE-664,CWE-772
+    - id: cross_contract_token_compatibility_reviewed
+      reason: 'Remove path does not transfer ERC20/SSV tokens; compatibility obligation does not apply beyond conserved accounting already owned on cluster/staking surfaces.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:07Z"
+      framework_refs:
+        - CWE CWE-696,CWE-682
+    - id: derived_state_consistency
+      reason: 'state.stale_derived_state sensors flag intentional snapshot/index reads before recompute on remove; cluster/operator fee indices are CEI-settled, not stale cache bugs (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:07Z"
+      framework_refs:
+        - CWE CWE-385,CWE-664
+    - id: eth_value_handled
+      reason: 'Remove/bulkRemove are non-payable and transfer no ETH; they only settle fee indices and decrement counts. ETH custody hazards are owned by withdraw/liquidate/register payable paths.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:04Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: external_call_recovery
+      reason: 'bare-external-call / external_call_recovery: module routing and library helpers intentionally bubble reverts; not non-whitelisted async dependency stall surfaces needing try/catch recovery (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:08Z"
+      framework_refs:
+        - CWE CWE-754,CWE-703
+    - id: fixed_point_rounding_reviewed
+      reason: 'fixed-point-split-rounding hits intentional BPS/PRECISION floor dust on fee settlement; not an unowned rounding exploit on the remove surface (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:08Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: governance_parameter_bounds_reviewed
+      reason: 'Validator remove does not write governance fee/liquidation parameters; those bounds are owned by SYS-REQ-260709-DA01 DAO configuration surface.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:08Z"
+      framework_refs:
+        - CWE CWE-20,CWE-681
+    - id: invariant_preservation
+      reason: 'init-sanity invariant_preservation on views/interfaces is not a runtime invariant mutation path for the remove requirement contract (docs/audit/signal-manual-checklist.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:09Z"
+    - id: loop_external_call_guarded
+      reason: 'Remove bulk loops iterate public keys/operators without external asset refresh settlement; no multi-asset recovery stall pattern (docs/audit/signal-manual-checklist.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:09Z"
+      framework_refs:
+        - CWE CWE-400,CWE-754
+    - id: manual_memory_ownership_clear
+      reason: 'Solidity managed memory model; no malloc/free ownership paths in SSVValidators or ValidatorLib remove implementation.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:09Z"
+      framework_refs:
+        - CWE CWE-401,CWE-415,CWE-416,CWE-672
+        - MISRA-C Rule 22.1,Rule 22.2
+    - id: parameter_boundary_safe
+      reason: 'parameter-boundary.degenerate hits constructor/interface defaults under owner deploy trust model; not unprivileged parameter attack surface for remove (docs/audit/role-signals-manual-review.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:10Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-733
+    - id: path_traversal_prevented
+      reason: 'Validator remove module has no filesystem path construction from user input; purely on-chain Solidity state transitions with no OS path surface.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:10Z"
+      framework_refs:
+        - CWE CWE-22,CWE-23,CWE-36,CWE-59
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V12.3.1,V12.3.2
+    - id: permissionless_state_collection_liveness_reviewed
+      reason: 'Validator presence is mapping-keyed O(1) by public key; operator sets are hard-capped 4..13 so bulk remove loops are fixed-bound, not unbounded permissionless collection scans.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:10Z"
+      framework_refs:
+        - CWE CWE-400,CWE-407
+    - id: permit_nonce_domain_checked
+      reason: 'signature-replay-domain hits are keccak cluster/validator identity keys, not EIP-712/permit nonces; permit_nonce_domain_checked does not apply to remove (docs/audit/signal-manual-checklist.md).'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:11Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: public_namespace_claim_bound
+      reason: 'Validator public keys are owner-bound byte keys deleted on remove; not a first-writer shared human-readable namespace claim race on vanity identifiers.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:11Z"
+      framework_refs:
+        - CWE CWE-362,CWE-367,CWE-400
+    - id: reentrancy_protected
+      reason: 'Remove/bulkRemove intentionally omit nonReentrant: they perform no external asset transfer before state writes (CEI), so reentrancy_protected does not apply; reentrancy is owned by clusters/operators/staking ETH transfer paths.'
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:04Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: signature_replay_domain_reviewed
+      reason: signature-replay-domain-reviewed fires on domain separators for merkle/cluster IDs without off-chain signed permits; no signature replay surface on remove (docs/audit/role-signals-manual-review.md).
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:11Z"
+      framework_refs:
+        - CWE CWE-347,CWE-294
+    - id: solc_version_pinned
+      reason: Floating pragma on interfaces is build-pinned to 0.8.24 via hardhat.config.ts multi-compiler; solc_version_pinned is satisfied at project build not interface file text (docs/audit/role-signals-manual-review.md).
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:12Z"
+      framework_refs:
+        - CWE CWE-1104
+    - id: storage_pointer_initialized
+      reason: storage-pointer-initialized hits are assign-before-use storage references in operator loops; Solidity storage refs initialized before write (docs/audit/signal-manual-checklist.md).
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:12Z"
+      framework_refs:
+        - CWE CWE-665,CWE-824
+    - id: unsafe_narrow_cast_reviewed
+      reason: OpenGrep unsafe-narrow-cast hits are intentional PackedETH/PackedSSV/uint32 snapshot packing with _safeUint64/PackingLib guards and Solidity 0.8 checked arithmetic; no silent truncate-to-theft path on remove.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:46:12Z"
+      framework_refs:
+        - CWE CWE-681,CWE-197
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Non-owner remove or operator-set spoof lets an attacker delete another cluster's validators and corrupt that cluster's validatorCount/EB and fee-index settlement.
+      severity: high
+    - class: attacker_capability_composition_reviewed
+      worst_case: Empty remove composed with self-owned operators and migrate/withdraw paths enables shared-pool extraction via sticky or reset EB (V-SSV-SHARED-POOL-COMPOSITION / SEC-SSV-03/05).
+      severity: high
+    - class: overflow_safety
+      worst_case: Bulk remove validatorCount/vUnit/fee-index arithmetic underflows packed fields when validatorsRemoved exceeds live counts and corrupts cluster/operator balances.
+      severity: medium
+    - class: protocol_accounting_invariants_preserved
+      worst_case: Remove fails to settle operator/network fee indices or update validatorCount, operator counts, DAO counts, or EB companions so removed validators keep accruing fees or under-debit operators.
+      severity: high
+    - class: state_transition_preconditions_reviewed
+      worst_case: Remove without active registered keys, mismatched operator set, or unsettled fee indices allows unpaid fee debt or double-remove that desyncs cluster and operator counts.
+      severity: high
+    - class: sticky_state_cleared_on_empty_transition
+      worst_case: ETH empty-remove zeros EB enabling fee undercharge until oracle re-report (SEC-SSV-03); SSV empty-remove leaves sticky EB so migrateClusterToETH injects phantom operator/DAO vUnits (SEC-SSV-05).
+      severity: critical
+hazard_review:
+    reviewed_at: "2026-07-22T06:46:12Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+            - protocol_accounting_invariants_preserved
+            - sticky_state_cleared_on_empty_transition
+            - attacker_capability_composition_reviewed
+          not_applicable:
+            - unsafe_block_documented
+            - bridge_migration_supply_conserved
+            - vss_polynomial_bound_to_threshold
+            - epoch_vesting_jit_resistant
+            - slippage_protection_reviewed
+          suppressed:
+            - eth_value_handled
+            - permissionless_state_collection_liveness_reviewed
+            - algorithm_chosen_deliberately
+            - path_traversal_prevented
+            - contract_state_lifetime_matches_semantics
+            - caller_supplied_control_field_honored
+            - public_namespace_claim_bound
+            - governance_parameter_bounds_reviewed
+            - accounting_delta_safe
+            - accumulation_bounded
+            - derived_state_consistency
+            - reentrancy_protected
+            - assembly_audited
+            - block_dependence_audited
+            - boundary
+            - cross_contract_token_compatibility_reviewed
+            - external_call_recovery
+            - fixed_point_rounding_reviewed
+            - loop_external_call_guarded
+            - parameter_boundary_safe
+            - permit_nonce_domain_checked
+            - signature_replay_domain_reviewed
+            - solc_version_pinned
+            - storage_pointer_initialized
+            - unsafe_narrow_cast_reviewed
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - nil_safety
+            - encoding_safety
+          suppressed:
+            - invariant_preservation
+            - assembly_audited
+            - solc_version_pinned
+            - storage_pointer_initialized
+            - unsafe_narrow_cast_reviewed
+            - manual_memory_ownership_clear
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+          not_applicable:
+            - malformed_input
+            - empty_input
+            - error_handling
+            - concurrent
+            - access_denied
+            - edge_case
+            - boundary
+        - category: property
+          disposition: reviewed
+          applied:
+            - protocol_accounting_invariants_preserved
+            - sticky_state_cleared_on_empty_transition
+          not_applicable:
+            - determinism
+            - idempotency
+            - commutativity
+            - monotonicity
+            - totality
+            - atomicity
+          suppressed:
+            - invariant_preservation
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:26:34Z"
+          from: draft
+          to: review
+          reason: '[ONBOARD-260722] ONBOARD breadth: product-surface SYS requirements ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

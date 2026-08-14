@@ -1,0 +1,21 @@
+{
+  "candidate": "C5",
+  "skeptic": "S3",
+  "classification": "false_positive",
+  "severity": null,
+  "confidence": 0.93,
+  "evidence": [
+    "contracts/modules/SSVDAO.sol:178-181,214-216 — recovery path is the normal commit path: any later blockNum > latestCommittedBlock with non-zero merkleRoot and quorum weight reassigns ebRoots[newBlock] and latestCommittedBlock",
+    "contracts/modules/SSVClusters.sol:424-442 — after recovery, _verifyEBRoots passes for non-zero latest root; MustUseLatestRoot accepts the new blockNum; no sticky 'poisoned' flag or reinitializer required",
+    "contracts/modules/SSVDAO.sol:229-249 replaceOracle — owner can rotate compromised oracle keys without upgrade if committee is stuck or hostile",
+    "contracts/modules/SSVDAO.sol:257-262 updateQuorumBps — owner can adjust threshold as ops recovery (documented governance)",
+    "CLAUDE.md / ClusterLib implicit EB: vUnits = validatorCount * 10_000 when no explicit snapshot — cluster fee, deposit, withdraw, liquidateSSV/ETH (balance-based), register/remove continue without updateClusterBalance",
+    "contracts/modules/SSVClusters.sol:392-419 — updateClusterBalance is the only consumer of ebRoots for fee re-base / EB auto-liq; it is not on the critical path for stake principal custody or ordinary cluster ETH withdrawal",
+    "docs/audit/role-trust-collapse-audit.md:35-36 — EB update DoS via quorum block / refuse-to-commit already listed as T liveness residual with OracleReplaced / RootCommitted monitoring",
+    "docs/audit/agent-staking-eb.md:117 — analogous empty-cSSV commit stall: 'Temporary operational DoS of oracle commits, not permanent freeze of user cluster/stake balances'",
+    "proof/sweeps/hazard-2026-07/raw/dao-oracle-A.json:65-70 — original finding itself admits 'until a later non-zero root is committed' and labels impact temporary freeze of EB accounting — contradicts 'pipeline bricked' as permanent",
+    "SEC-SSV-03 / SEC-SSV-04 family already models oracle lag / stale EB as accepted ops residual (fee under/overcharge window), not protocol death"
+  ],
+  "refutation_or_confirm": "REFUTE 'EB pipeline bricked' as operational outcome. Even if a zero root is finalized, recovery is one standard successful RootCommitted of a non-zero Merkle root at a strictly higher blockNum — same ops cadence as normal root rotation; no storage wipe, upgrade, or reinitializer needed. Owner-side recovery (replaceOracle, quorum adjust) mirrors any other oracle-committee failure mode already documented in trust-collapse. During the window: explicit updateClusterBalance and EB-triggered auto-liquidation are paused; implicit or last-known vUnits keep fee burn and ordinary liquidate/deposit/withdraw alive (same class as Lazy-oracle / refuse-to-commit soft residual, not fund freeze). The candidate's own raw worst_case already says 'until a later non-zero root' — that is temporary ops lag under oracle T, not a novel permanent brick. Severity null.",
+  "realistic_reachability": "If zero root lands (quorum malice or catastrophic client bug): monitoring sees RootCommitted(bytes32(0), blockNum); ops/oracles submit a correct root at blockNum+Δ; pipeline resumes immediately after quorum. If oracles are fully hostile and keep committing zero: indistinguishable from total oracle outage — owner replaceOracle restores committee; still not unprivileged. Cluster owners retain deposit/withdraw/reactivate/register paths; stakers retain stake/claim (subject to unrelated empty-supply edge). No permanent unrecoverable state from a single zero commit."
+}

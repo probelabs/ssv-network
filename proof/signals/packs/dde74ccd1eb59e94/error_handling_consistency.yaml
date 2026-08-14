@@ -1,0 +1,82 @@
+# Cross-module error-handling consistency - two-phase OpenGrep signal rules.
+#
+# Replaces the former Go-only `cross_module_pattern_consistency` workflow check
+# with a multi-language, signal-based design (issue: SEC-25 follow-up). Proof is
+# multi-language, and a Go regex check over `.sol/.rs/.ts` source does not scale.
+#
+# The check is split into two complementary signals:
+#   Phase 1 (wrapped_external_call) - records methods called inside try/catch.
+#     These establish the "safe pattern": the codebase knew the call could
+#     revert and chose to recover.
+#   Phase 2 (bare_external_call) - records methods called WITHOUT try/catch.
+#     These are candidate gaps.
+#
+# The reviewer cross-references both signal sets: if the same method name appears
+# in BOTH, one module wraps it and another doesn't - that asymmetry is almost
+# always an oversight and the bare site needs the same recovery.
+#
+# Both rules carry the existing `external_call_recovery` obligation class
+# (pkg/catalog/data/domain/defi/external_call_recovery.yaml); no new catalog
+# entry is required.
+# INVENTORY vs PRECISION.
+# `wrapped_external_call` records the established try/catch pattern.
+# `bare_external_call` is an INVENTORY rule: by design it records every
+# syntactic receiver.method call that is not the opener of a try/catch. Breadth
+# is the feature and a "false positive" count is meaningless in isolation. Its
+# value comes only from cross-referencing against the wrapped set. Both rules
+# ship fixture packs. The bare fixture
+# contract proves only the phase separation: unwrapped receiver.method calls
+# fire and try/catch-wrapped counterparts stay out of the bare set.
+#
+# `solidity.bare_external_call` is a syntactic inventory: OpenGrep cannot prove
+# whether a receiver crosses a contract boundary. The former negative fixture
+# `internal_function.sol` was deliberately omitted because "internal calls never
+# fire" is not a contract this rule can honestly meet. Receiver.method calls of
+# uncertain provenance remain in the low-confidence inventory for review.
+# The former `nearmiss_bare_in_try_block.sol` negative was also removed: its
+# inner emergencyClose() is not the try opener and therefore is an unwrapped
+# receiver.method call that this inventory must enumerate. The replacement
+# `nearmiss_wrapped_returns.sol` pins the alternate wrapped-call syntax instead.
+# Fixtures: data/solidity/fixtures/<signal_id>/{positive,negative}/ - validated
+# by `proof signals validate --signal <id>`.
+rules:
+  - id: solidity.error-handling.wrapped-external-call
+    message: External call wrapped in try/catch error recovery
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.wrapped_external_call
+        provider: opengrep
+        tags: [error_recovery_pattern, cross_module_consistency]
+        obligations: [external_call_recovery]
+        confidence: high
+        notes: |
+          Records methods that ARE wrapped in try/catch. Cross-reference with
+          bare_external_call signals to find modules calling the same method
+          without error recovery.
+    pattern-either:
+      - pattern: try $RECEIVER.$METHOD(...) { ... } catch { ... }
+      - pattern: try $RECEIVER.$METHOD(...) returns (...) { ... } catch { ... }
+
+  - id: solidity.error-handling.bare-external-call
+    message: External call without try/catch error recovery
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.bare_external_call
+        provider: opengrep
+        tags: [missing_error_recovery, cross_module_consistency]
+        obligations: [external_call_recovery]
+        confidence: low
+        notes: |
+          Records methods called WITHOUT try/catch. Cross-reference with
+          wrapped_external_call signals - if the same method appears in both
+          sets, one module wraps it and another doesn't.
+    patterns:
+      - pattern: $RECEIVER.$METHOD(...)
+      - pattern-not-inside: |
+          try $RECEIVER.$METHOD(...) { ... } catch { ... }
+      - pattern-not-inside: |
+          try $RECEIVER.$METHOD(...) returns (...) { ... } catch { ... }

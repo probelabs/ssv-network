@@ -1,0 +1,370 @@
+id: INT-REQ-260722-SCS1
+version: 1
+status: approved
+priority: shall
+category: interface
+req_type: guarantee
+fretish: the ssv_staking_module shall always satisfy cssv_staking_token_interface
+description: SSVStaking and CSSVToken shall coordinate mint/burn authority and onCSSVTransfer reward settlement so cSSV supply changes only via staking and transfers settle pending ETH rewards before balance updates.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-STK
+component: ssv_staking_module
+rationale: 'Integration boundary: staking module and cSSV token mint/burn/transfer hook.'
+tags:
+    - ssv
+    - integration
+    - staking
+    - cssv
+variables:
+    - cssv_staking_token_interface
+traces:
+    satisfies:
+        - SYS-REQ-260709-STK
+        - SW-REQ-260722-STK1
+        - SW-REQ-260722-CSV1
+    verified_by:
+        - test/integration/SSVNetwork/operators.test.ts
+        - test/integration/SSVNetwork/staking.test.ts
+        - test/unit/SSVStaking/reentrancy.test.ts
+        - test/unit/SSVStaking/stake.test.ts
+    implemented_by:
+        - contracts/modules/SSVStaking.sol
+        - contracts/token/CSSVToken.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:23.702689984Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:4d53e4332e8dd9b1c2125a29941866e3f21f2597f82ee83805f0d06255c052e9
+    components:
+        - ssv_staking_module
+        - cssv_token
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:626ec5dc6cae15ad357248b37c3a2c7c40d6cdb6a22d79899e356300d7d417c2
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:26:34Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:04Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - accrual_snapshot_before_state_update_reviewed
+    - boundary
+    - derivative_mint_requires_backing
+    - erc20_value_conserved
+    - error_handling
+    - eth_value_handled
+    - fixed_point_rounding_reviewed
+    - nominal
+    - overflow_safety
+    - protocol_accounting_invariants_preserved
+    - reentrancy_protected
+    - shared_pool_liability_fully_backed
+obligation_suppressions:
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserves on staking-cSSV interface coordination.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:24Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: bridge_settlement_liveness_reviewed
+      reason: No cross-chain bridge message on staking-cSSV interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:23Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cert_chain_validated
+      reason: No TLS certificate verification on staking-token Solidity interfaces.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:25Z"
+      framework_refs:
+        - CWE CWE-295,CWE-296,CWE-297
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-23,SC-17
+        - OWASP-ASVS-v4 V9.2.1,V9.2.4
+    - id: cross_chain_oracle_freshness_reviewed
+      reason: Staking-token interface does not consume cross-chain oracles.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:27Z"
+      framework_refs:
+        - CWE CWE-345,CWE-367
+    - id: cross_contract_token_compatibility_reviewed
+      reason: SSV and cSSV are standard ERC20 without fee-on-transfer; interface conservation is erc20_value_conserved not exotic hooks.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+      framework_refs:
+        - CWE CWE-696,CWE-682
+    - id: empty_liquidity_reward_time_reviewed
+      reason: Empty-supply orphan fees are SSVStaking _syncFees residual (SEC-SSV-02); not the mint/burn interface contract.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:21Z"
+      framework_refs:
+        - CWE CWE-682,CWE-400
+    - id: epoch_vesting_jit_resistant
+      reason: Interface is not ERC4626 epoch vesting; 1:1 mint/burn authority only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:24Z"
+      framework_refs:
+        - CWE CWE-682,CWE-1327
+    - id: erc4626_rounding_inflation_reviewed
+      reason: Interface mint is 1:1 authority not ERC4626 convertToShares inflation path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: errors_propagated
+      reason: Solidity reverts bubble across mint/hook calls; not a distinct interface gap beyond access and conservation.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:28Z"
+      framework_refs:
+        - CWE CWE-703,CWE-252,CWE-754
+        - NIST-800-53 SI-11
+        - OWASP-ASVS-v4 V7.4.1,V7.4.2,V7.4.3
+    - id: fill_charge_net_consistent
+      reason: No fill residual charges on mint/burn/transfer hook interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:23Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: flash_loan_callback_atomic
+      reason: No flash-loan callback across staking-token interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:24Z"
+      framework_refs:
+        - CWE CWE-841,CWE-691
+    - id: governance_parameter_bounds_reviewed
+      reason: Interface does not set governance fee params; DAO REQs own parameter bounds.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:27Z"
+      framework_refs:
+        - CWE CWE-20,CWE-681
+    - id: iv_uniqueness
+      reason: No encryption IV generation on staking-cSSV interface paths.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:25Z"
+      framework_refs:
+        - CWE CWE-329,CWE-323
+        - FIPS-140-3 §7.4 IV Uniqueness
+        - IEC-62443 CR-1.5
+        - NIST-800-53 SC-13
+        - OWASP-ASVS-v4 V6.2.1,V6.2.2
+    - id: limit_order_match_in_out_consistent
+      reason: No order-book fill matching on staking-token interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:23Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: operation_outcome_recorded_faithfully
+      reason: Event fidelity is secondary; interface hazard is authority and settle ordering owned by accepted classes.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:28Z"
+      framework_refs:
+        - CWE CWE-341,CWE-778,CWE-460
+        - NIST-800-53 AU-3,AU-10
+        - OWASP-ASVS-v4 V7.1.1,V7.2.1
+    - id: pause_lifecycle_safe
+      reason: Interface has no pause lifecycle; mint authority is fixed address binding.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:26Z"
+      framework_refs:
+        - CWE CWE-284,CWE-682
+    - id: privileged_authority_scoped_by_duty
+      reason: Mint authority is single staking module address check; broader duty-scoped role lattice is not this interface surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:27Z"
+      framework_refs:
+        - CWE CWE-250,CWE-266
+        - NIST-800-53 AC-5,AC-6
+    - id: sanctions_list_coverage_complete
+      reason: No sanctions freeze checks on mint/burn/transfer interface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:25Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: slippage_protection_reviewed
+      reason: Interface has no swap/minOut; only mint/burn/transfer authority between staking and token.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:22Z"
+      framework_refs:
+        - CWE CWE-1284,CWE-840
+    - id: state_transition_preconditions_reviewed
+      reason: Cooldown/pending-request state machine is staking lifecycle (STA1); interface owns mint authority and transfer hook only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:29Z"
+      framework_refs:
+        - CWE CWE-841,CWE-840,CWE-665
+    - id: sticky_state_cleared_on_empty_transition
+      reason: Interface does not own empty-transition field clearance; full-burn settle state is module-internal.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:22Z"
+      framework_refs:
+        - CWE CWE-841,CWE-665,CWE-682
+    - id: storage_growth_cost_charged
+      reason: Interface calls do not grow unbounded storage; pending-request caps live in staking module.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:28Z"
+      framework_refs:
+        - CWE CWE-770,CWE-400
+    - id: swap_slippage_bounds_reviewed
+      reason: No AMM swap across staking-token interface boundary.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:48:22Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Interface allows non-staking address to mint/burn cSSV or non-token to call onCSSVTransfer, breaking authorized staking-token coordination.
+      severity: high
+    - class: accrual_snapshot_before_state_update_reviewed
+      worst_case: Token calls staking settle after balance update instead of before, so transfer interface lets parties skip or double-count rewards.
+      severity: high
+    - class: boundary
+      worst_case: Zero-amount mint or edge transfer hook orders break interface conservation at limits.
+      severity: medium
+    - class: derivative_mint_requires_backing
+      worst_case: Mint interface callable without matching SSV deposit path creates unbacked cSSV across the staking-token boundary.
+      severity: high
+    - class: erc20_value_conserved
+      worst_case: Mint/burn interface between SSVStaking and CSSVToken desyncs so cSSV supply diverges from SSV principal moved across the boundary.
+      severity: high
+    - class: error_handling
+      worst_case: Failed mint or transfer hook across interface leaves half-applied staking and token state.
+      severity: medium
+    - class: eth_value_handled
+      worst_case: Cross-module claim path mishandles ETH payout ordering at staking-token boundary coordination.
+      severity: medium
+    - class: fixed_point_rounding_reviewed
+      worst_case: Interface-adjacent settle uses wrong reward packing scale across staking-token boundary.
+      severity: medium
+    - class: nominal
+      worst_case: Mint/burn interface happy path fails to keep cSSV supply aligned with SSV principal moves.
+      severity: medium
+    - class: overflow_safety
+      worst_case: Interface-passed amounts overflow pack/unpack at module boundary and mint wrong cSSV quantities against SSV principal.
+      severity: medium
+    - class: protocol_accounting_invariants_preserved
+      worst_case: onCSSVTransfer interface skip or wrong ordering leaves staking reward state lagging token balances across module boundary.
+      severity: high
+    - class: reentrancy_protected
+      worst_case: Cross-module transfer hook reenters mint/burn or claim mid-settlement and double-credits rewards or principal across the interface.
+      severity: high
+    - class: shared_pool_liability_fully_backed
+      worst_case: Boundary mint or claim allows liabilities to exceed shared SSV or ETH custody across modules.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:48:29Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - boundary
+            - error_handling
+            - nominal
+        - category: property
+          disposition: reviewed
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - accrual_snapshot_before_state_update_reviewed
+            - derivative_mint_requires_backing
+            - erc20_value_conserved
+            - eth_value_handled
+            - fixed_point_rounding_reviewed
+            - protocol_accounting_invariants_preserved
+            - reentrancy_protected
+            - shared_pool_liability_fully_backed
+          suppressed:
+            - amm_reserve_orientation_reviewed
+            - bridge_settlement_liveness_reviewed
+            - cert_chain_validated
+            - cross_chain_oracle_freshness_reviewed
+            - cross_contract_token_compatibility_reviewed
+            - empty_liquidity_reward_time_reviewed
+            - epoch_vesting_jit_resistant
+            - erc4626_rounding_inflation_reviewed
+            - errors_propagated
+            - fill_charge_net_consistent
+            - flash_loan_callback_atomic
+            - governance_parameter_bounds_reviewed
+            - iv_uniqueness
+            - limit_order_match_in_out_consistent
+            - operation_outcome_recorded_faithfully
+            - pause_lifecycle_safe
+            - privileged_authority_scoped_by_duty
+            - sanctions_list_coverage_complete
+            - slippage_protection_reviewed
+            - state_transition_preconditions_reviewed
+            - sticky_state_cleared_on_empty_transition
+            - storage_growth_cost_charged
+            - swap_slippage_bounds_reviewed
+interface:
+    caller: ssv_staking_module
+    callee: cssv_token
+    producer: ssv_staking_module
+    consumer:
+        - cssv_token
+    owner: protocol
+    version: 2.0.0
+    compatibility_policy: breaking_requires_major
+    risk_tier: 2
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:28:24Z"
+          from: draft
+          to: review
+          reason: 'ONBOARD SW/INT breadth: authored for subsystem and interface coverage; ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

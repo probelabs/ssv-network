@@ -41,6 +41,8 @@ describe("SSVNetwork Integration - DAO Oracle Quorum", () => {
   };
 
   describe("Oracle Quorum — 100% threshold (quorumBps = 10000)", async function () {
+    // Verifies: INT-REQ-260722-XRC1
+    // INT-REQ-260722-XRC1:integration:integration
     it("First three oracle votes emit WeightedRootProposed; fourth vote commits the root", async function () {
       const { network, views, ssvToken } = await networkHelpers.loadFixture(deployFullSSVNetworkFixture);
       const { weight } = await setupOraclesAndStake(network, ssvToken);

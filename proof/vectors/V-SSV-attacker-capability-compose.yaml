@@ -1,0 +1,22 @@
+id: V-SSV-attacker-capability-compose
+title: Self-operator + cluster-owner capability composition
+description: Composition of private operator registration, whitelist self, and cluster owner empty/migrate paths (feeds SEC-SSV-05 setup).
+priority: P1
+status: closed-null
+threat_model:
+    - U
+related_obligation_classes:
+    - attacker_capability_composition_reviewed
+stacks:
+    - solidity
+    - evm
+close_note: 'Re-affirmed: permissionless registerOperator + self-whitelist + cluster-owner empty/migrate is the public capability lattice for SEC-SSV-05 Scenario A. Combined with fee declare/execute (operator owner) for drain-rate control. Empty cSSV is independent public condition (SEC-SSV-02). No NEW composition beyond filed KIs.'
+campaign_log:
+    - at: "2026-07-21T20:14:34Z"
+      status: closed-null
+      note: Hunted self-operator + cluster-owner composition on empty/migrate/liquidate; residual sticky-EB phantom vUnits tracked as SEC-SSV-05 under V-SSV-SHARED-POOL-COMPOSITION/V-SSV-sticky-eb-empty closed-ki. No NEW independent Med+ composition beyond those KIs.
+      actor: agent
+    - at: "2026-07-21T20:31:01Z"
+      status: closed-null
+      note: 'Re-affirmed: permissionless registerOperator + self-whitelist + cluster-owner empty/migrate is the public capability lattice for SEC-SSV-05 Scenario A. Combined with fee declare/execute (operator owner) for drain-rate control. Empty cSSV is independent public condition (SEC-SSV-02). No NEW composition beyond filed KIs.'
+      actor: agent:attack-composition-audit

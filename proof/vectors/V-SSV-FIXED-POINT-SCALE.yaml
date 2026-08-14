@@ -1,0 +1,22 @@
+id: V-SSV-FIXED-POINT-SCALE
+title: PackedSSV/PackedETH fixed-point and fee scale migration
+description: Hunt packing precision, scale confusion across SSV→ETH migration, and fee index dust paths.
+priority: P0
+status: closed-ki
+threat_model:
+    - U
+related_obligation_classes:
+    - fixed_point_rounding_reviewed
+stacks:
+    - solidity
+    - evm
+program_kinds:
+    - staking
+related_known_issues:
+    - SEC-SSV-01
+close_note: Closed with SEC-SSV-01 (pre-upgrade OperatorFeeChangeRequest scale/guard). MaxPrecision/MaxValue packing gates and claimEthRewards rounding tests cover residual dust; no NEW Med+ beyond SEC-SSV-01.
+campaign_log:
+    - at: "2026-07-21T20:01:23Z"
+      status: closed-ki
+      note: Closed with SEC-SSV-01 (pre-upgrade OperatorFeeChangeRequest scale/guard). MaxPrecision/MaxValue packing gates and claimEthRewards rounding tests cover residual dust; no NEW Med+ beyond SEC-SSV-01.
+      actor: human:hazard-analysis

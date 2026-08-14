@@ -1,0 +1,44 @@
+id: V-DA01-silent-false-safety
+title: Silent false safety (config vs bytecode)
+description: |
+    Hunt surfaces where config, getters, events, or UI advertise a protection that an enforceable path can bypass or under-deliver.
+priority: P0
+status: closed-null
+threat_model:
+    - T
+    - U
+related_roles:
+    - security
+    - semi-trusted-bounds-audit
+    - trust-collapse-audit
+axes:
+    - false-safety
+    - config
+    - semi-trusted
+related_obligation_classes:
+    - silent_false_safety_reviewed
+    - semi_trusted_bound_enforced
+    - parameter_boundary_safe
+    - governance_parameter_bounds_reviewed
+    - access_control_state_mutation
+stacks:
+    - solidity
+    - evm
+    - solana
+    - anchor
+program_kinds:
+    - periphery
+    - extension-plugin
+    - amm
+    - clmm
+template_id: builtin:silent-false-safety
+close_note: 'False-safety table: liquidation threshold min 21480 enforced; operatorMaxFeeIncrease <= BPS enforced; min/max fee range consistency enforced; quorum (0,BPS] enforced; packing MaxPrecision. Gaps (documented trusted-owner, not false-safety of advertised caps): declare/execute periods and unstake cooldown accept 0 with no max; network fee has no max bound other than pack. Owner can set operatorMaxFeeIncrease=BPS (100%/step) which is coded max not silent bypass.'
+campaign_log:
+    - at: "2026-07-21T20:03:55Z"
+      status: closed-null
+      note: 'Hunted DAO setters vs enforcement: liquidation threshold min 21480, operatorMaxFeeIncrease<=BPS, min/max operator ETH fee range consistency, quorum (0,BPS], packing MaxPrecision on fees/collateral. Owner-gated at proxy. Tests: accessControl.test.ts, updateLiquidationThresholdPeriod.test.ts, updateNetworkFee.test.ts. Residual: updateDeclare/ExecuteOperatorFeePeriod and cooldown accept 0 without upper bound — documented trusted-owner governance risk under governance_parameter_bounds_reviewed, not silent false under coded bounds of this REQ.'
+      actor: agent
+    - at: "2026-07-21T20:31:01Z"
+      status: closed-null
+      note: 'False-safety table: liquidation threshold min 21480 enforced; operatorMaxFeeIncrease <= BPS enforced; min/max fee range consistency enforced; quorum (0,BPS] enforced; packing MaxPrecision. Gaps (documented trusted-owner, not false-safety of advertised caps): declare/execute periods and unstake cooldown accept 0 with no max; network fee has no max bound other than pack. Owner can set operatorMaxFeeIncrease=BPS (100%/step) which is coded max not silent bypass.'
+      actor: agent:semi-trusted-bounds-audit

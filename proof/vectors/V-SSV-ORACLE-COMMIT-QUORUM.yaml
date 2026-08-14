@@ -1,0 +1,33 @@
+id: V-SSV-ORACLE-COMMIT-QUORUM
+title: Oracle commitRoot quorum, mono block, and event fidelity
+description: Hunt commitRoot/replaceOracle/updateQuorumBps for unauthorized finalize, non-monotonic blockNum, weight/threshold math, and RootCommitted/WeightedRootProposed payload fidelity.
+priority: P0
+status: closed-null
+threat_model:
+    - U
+    - T
+related_roles:
+    - hazard-analysis
+    - security
+axes:
+    - control-plane
+    - oracle
+    - quorum
+related_obligation_classes:
+    - oracle_bound_manipulation_reviewed
+    - access_control_state_mutation
+    - state_transition_preconditions_reviewed
+    - operation_outcome_recorded_faithfully
+    - access_denied
+    - governance_parameter_bounds_reviewed
+stacks:
+    - solidity
+    - evm
+program_kinds:
+    - governance
+close_note: 'Code-reviewed SSVDAO.commitRoot: NotOracle gate; blockNum>latestCommittedBlock and blockNum<=block.number; hasVoted prevents double weight; equal cSSV split weight; threshold=totalStaked*quorumBps/BPS; RootCommitted only when accumulatedWeight>=threshold; replaceOracle clears oracleIdOf and rejects zero/duplicate; updateQuorumBps rejects 0 and >BPS_DENOMINATOR. Events emit merkleRoot,blockNum,weight,threshold,oracleId. No new Med+ unprivileged forge path under Solidity 0.8 arithmetic.'
+campaign_log:
+    - at: "2026-07-22T06:54:24Z"
+      status: closed-null
+      note: 'Code-reviewed SSVDAO.commitRoot: NotOracle gate; blockNum>latestCommittedBlock and blockNum<=block.number; hasVoted prevents double weight; equal cSSV split weight; threshold=totalStaked*quorumBps/BPS; RootCommitted only when accumulatedWeight>=threshold; replaceOracle clears oracleIdOf and rejects zero/duplicate; updateQuorumBps rejects 0 and >BPS_DENOMINATOR. Events emit merkleRoot,blockNum,weight,threshold,oracleId. No new Med+ unprivileged forge path under Solidity 0.8 arithmetic.'
+      actor: agent

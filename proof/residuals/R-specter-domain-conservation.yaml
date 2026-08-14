@@ -1,0 +1,68 @@
+id: R-specter-domain-conservation
+title: Specter domain campaign conservation — 0 novel High beyond SEC-SSV KIs
+description: >
+  Quantitative park of domain-shaped hunts under SSV Specter + pentest
+  campaigns (shadow ledger, sticky grammar, twin world, coupling bus,
+  composition matrix, contaminated, KI regression). Hard ghosts
+  (ETH/cSSV conservation, packing gates, sticky KI shapes) hold; sticky /
+  empty-cssv / upgrade-fee / EB-reset / phantom-migrate are classified as
+  known issues, not novel. Soft LazyOracle / LazyLiquidator divergence is
+  OOS_TRUST ops residual (see R-sec-ssv-04-stale-liq twin policy), not a new
+  High. Campaign exit: 0 novel High beyond KIs.
+status: closed
+refuse_code: EXHAUSTED_NULL
+severity: high
+related_ki:
+  - SEC-SSV-01
+  - SEC-SSV-02
+  - SEC-SSV-03
+  - SEC-SSV-04
+  - SEC-SSV-05
+kill_number: "0 novel High; hard conservation + KI regression + twin soft residual documented"
+kill_domain: "tools/ssv-specter/* + test/pentest campaigns 01–09 + sticky grammar"
+kill_method: specter-offline+hardhat-pentest
+sample_table:
+  - pair: shadow-ledger-selftest
+    mid_f: "0"
+    notes: "ebToVUnits / packing / empty-cssv accrual model"
+  - pair: twin-sec-ssv-05
+    mid_f: "KI"
+    notes: "PHANTOM_RISK classified SEC-SSV-05 not novel"
+  - pair: sticky-grammar-canonical
+    mid_f: "KI"
+    notes: "EMPTY→MIGRATE / EB reset paths map to SEC-SSV-03/05"
+  - pair: twin-policy-lazy-vs-honest
+    mid_f: "soft"
+    notes: "divergence on stale-EB liq = soft residual / OOS if only Lazy"
+  - pair: coupling-bus-cap5
+    mid_f: "0"
+    notes: "lattice×sticky×oracle cards conserve packing gates"
+reopen_if:
+  - assumption: hard_conservation_break_under_honest_policy
+    note: Reopen High if ETH/cSSV hard invariant fails under HonestOracle+HonestLiquidator with untrusted root
+  - assumption: novel_untrusted_high_outside_sec_ssv_set
+    note: Reopen if a new untrusted fund path is proven outside SEC-SSV-01…05 reopen gates
+  - assumption: false_green_zero_critical_hits
+    note: Reopen coverage claim if deep green run has succeeded(MIGRATE)==0 or succeeded(EMPTY)==0 (coverage false green)
+do_not_refile_as:
+  - "silent mint High from Specter campaign"
+  - "LazyOracle dilution as untrusted High"
+  - "generic Echidna null as novel finding"
+  - "duplicate SEC-SSV-0N under campaign name"
+related_known_issues:
+  - SEC-SSV-01
+  - SEC-SSV-02
+  - SEC-SSV-03
+  - SEC-SSV-04
+  - SEC-SSV-05
+evidence:
+  - test/pentest/specter-shadow.test.ts
+  - test/pentest/campaigns/01-cluster-value.campaign.test.ts
+  - test/pentest/campaigns/05-composition-matrix.campaign.test.ts
+  - test/pentest/campaigns/06-ki-regression.campaign.test.ts
+  - test/pentest/campaigns/08-coupling-bus.campaign.test.ts
+  - test/pentest/campaigns/09-twin-policy.campaign.test.ts
+  - tools/ssv-specter/twin-world/simulator.ts
+  - tools/ssv-specter/shadow-ledger/formulas.ts
+  - tools/ssv-specter/reports/master-plan.md
+source_vector: V-SSV-TOKEN-CONSERVATION

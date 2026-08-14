@@ -106,7 +106,8 @@ Secret gist: https://gist.github.com/buger/67fc128c123c270c823bec4fa6d690c8
 
 - `contracts/modules/SSVValidators.sol` — ETH empty remove + registration EB bump  
 - `contracts/libraries/ClusterLib.sol` — `getVUnits`, `updateBalanceWithEB`, `isLiquidatableWithEB`  
-- `test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts`  
+- `test/integration/audit/sec-ssv-03-eb-reset-fee-undercharge.test.ts` (**6 tests**, includes PRODUCTION E2E)  
 - Gist: https://gist.github.com/buger/67fc128c123c270c823bec4fa6d690c8  
+- Package quality bar: `docs/audit/immunefi/PACKAGE-QUALITY-BAR.md`  
 - Scope: https://immunefi.com/bug-bounty/ssvnetwork/scope/  
 - Asset: SSV Network `0xDD9BC35aE942eF0cFa76930954a156B3fF30a4E1`

@@ -1,0 +1,332 @@
+id: SW-REQ-260722-XPB1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the operator_lib shall always satisfy operator_snapshot_math_sound
+description: OperatorLib.sol shall implement operator owner checks, snapshot updates, and cluster-operator fee index accrual helpers for SSV and ETH denominations so operator earnings and cluster fee burns stay dual-side consistent.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+parent: SYS-REQ-260709-0PS1
+component: operator_lib
+rationale: Software-level ownership of OperatorLib operator snapshot and fee helpers.
+tags:
+    - ssv
+    - library
+    - operators
+variables:
+    - operator_snapshot_math_sound
+traces:
+    satisfies:
+        - SYS-REQ-260709-0PS1
+        - SYS-REQ-260722-FEE1
+        - SYS-REQ-260722-ERN1
+    verified_by:
+        - test/unit/SSVOperators/declareOperatorFee.test.ts
+        - test/unit/SSVOperators/withdrawOperatorEarnings.test.ts
+    implemented_by:
+        - contracts/libraries/OperatorLib.sol
+        - contracts/libraries/OperatorLib.sol:checkOwner
+        - contracts/libraries/OperatorLib.sol:updateSnapshotSt
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:24.497214364Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:60f2d1f030873b55410a4fc4be28f57f26d5ff96dc0d181a1b1a867fad54a186
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:74125b8679699c60479a69864beef9baa91a94d75242d4640e2a13ea71bd4251
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: agent:onboard-sw-int
+    created_at: "2026-07-22T06:26:00Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:05Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - accrual_snapshot_before_state_update_reviewed
+    - error_handling
+    - nominal
+    - overflow_safety
+    - state_transition_preconditions_reviewed
+obligation_suppressions:
+    - id: access_control_enforced
+      reason: Owner check graded as access_control_state_mutation on checkOwner.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:11Z"
+      framework_refs:
+        - CWE CWE-285,CWE-862
+    - id: amm_price_boundary_checked
+      reason: No AMM sqrt-price or tick math in OperatorLib dual SSV/ETH snapshot helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:49Z"
+      framework_refs:
+        - CWE CWE-20,CWE-682,CWE-1284
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserves or token-order orientation in OperatorLib; dual denominations only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:49Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: attacker_capability_composition_reviewed
+      reason: No permissionless registration surface in OperatorLib; composition is protocol-level STK concern.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:10Z"
+      framework_refs:
+        - CWE CWE-863,CWE-841,CWE-284
+    - id: binary_data_preserved
+      reason: No binary I/O; pure arithmetic on packed integers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:11Z"
+      framework_refs:
+        - CWE CWE-176,CWE-1007
+        - OWASP-ASVS-v4 V5.2.1,V5.2.3
+    - id: bridge_settlement_liveness_reviewed
+      reason: No cross-chain bridge settlement path in OperatorLib; pure L1 library helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:49Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: cross_runtime_validation_parity_reviewed
+      reason: Single Solidity runtime; no cross-runtime validation parity surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:11Z"
+      framework_refs:
+        - CWE CWE-840
+    - id: erc20_value_conserved
+      reason: OperatorLib has no ERC20 transfers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:13Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: eth_value_handled
+      reason: OperatorLib has no ETH transfers; only snapshot math.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:13Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: fill_charge_net_consistent
+      reason: No fill-charge residual accounting in OperatorLib; pure fee index snapshot helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:48Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: governance_parameter_bounds_reviewed
+      reason: No governance setters in OperatorLib.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:12Z"
+      framework_refs:
+        - CWE CWE-20,CWE-681
+    - id: limit_order_match_in_out_consistent
+      reason: No limit-order or CLMM match engine in OperatorLib; library only updates fee snapshots.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:47Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: manual_memory_ownership_clear
+      reason: Solidity library managed memory only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:15Z"
+      framework_refs:
+        - CWE CWE-401,CWE-415,CWE-416,CWE-672
+        - MISRA-C Rule 22.1,Rule 22.2
+    - id: path_traversal_prevented
+      reason: No filesystem path resolution in OperatorLib Solidity library; pure EVM math.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:50Z"
+      framework_refs:
+        - CWE CWE-22,CWE-23,CWE-36,CWE-59
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V12.3.1,V12.3.2
+    - id: privileged_authority_scoped_by_duty
+      reason: checkOwner is binary owner equality, not multi-duty privilege matrix.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:10Z"
+      framework_refs:
+        - CWE CWE-250,CWE-266
+        - NIST-800-53 AC-5,AC-6
+    - id: production_topology_verified
+      reason: Audit-process topology class; not OperatorLib runtime math hazard.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:12Z"
+      framework_refs:
+        - NIST-800-53 CA-3,CA-7
+    - id: reentrancy_protected
+      reason: OperatorLib has no external calls; pure library helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:13Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: sanctions_list_coverage_complete
+      reason: No OFAC/sanctions oracle integration in OperatorLib checkOwner or snapshot math.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:50Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: semi_trusted_bound_enforced
+      reason: Fee caps enforced in SSVOperators module (OPS1/FEE1), not OperatorLib pure helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:11Z"
+    - id: shared_pool_liability_fully_backed
+      reason: OperatorLib is pure snapshot/fee math helpers; shared-pool backing is STK/SYS custody, not library math.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:09Z"
+      framework_refs:
+        - CWE CWE-682,CWE-841
+    - id: storage_growth_cost_charged
+      reason: OperatorLib does not allocate unbounded storage; fixed operator struct field updates.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:10Z"
+      framework_refs:
+        - CWE CWE-770,CWE-400
+    - id: swap_slippage_bounds_reviewed
+      reason: No swap or slippage parameters in OperatorLib snapshot and owner-check helpers.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:48Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+    - id: upgrade_type_invariants_preserved
+      reason: Library has no storage layout of its own; upgrade layout is proxy/module concern.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:50:12Z"
+      framework_refs:
+        - CWE CWE-284
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: OperatorLib checkOwner fails to gate owner-only helpers so callers mutate another operator snapshot.
+      severity: high
+    - class: accrual_snapshot_before_state_update_reviewed
+      worst_case: OperatorLib updateSnapshotSt is skipped before fee mutation helpers, retroactively repricing elapsed periods.
+      severity: high
+    - class: error_handling
+      worst_case: OperatorLib reverts on bad inputs leave partial snapshot writes without clear error semantics.
+      severity: medium
+    - class: nominal
+      worst_case: OperatorLib happy-path snapshot update fails to keep SSV and ETH sides dual-consistent.
+      severity: medium
+    - class: overflow_safety
+      worst_case: OperatorLib packed fee index or vUnit arithmetic overflows corrupting dual SSV/ETH snapshots used by clusters and earnings.
+      severity: medium
+    - class: state_transition_preconditions_reviewed
+      worst_case: OperatorLib helpers accept inconsistent validatorCount/vUnit transitions leaving dual-side fee indices desynced.
+      severity: medium
+hazard_review:
+    reviewed_at: "2026-07-22T06:50:15Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - error_handling
+          not_applicable:
+            - empty_input
+            - malformed_input
+            - boundary
+            - concurrent
+            - access_denied
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - commutativity
+            - monotonicity
+            - totality
+            - idempotency
+            - atomicity
+            - invariant_preservation
+        - category: structural
+          disposition: reviewed
+          applied:
+            - overflow_safety
+          not_applicable:
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+          suppressed:
+            - manual_memory_ownership_clear
+        - category: domain
+          disposition: reviewed
+          applied:
+            - accrual_snapshot_before_state_update_reviewed
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+          suppressed:
+            - shared_pool_liability_fully_backed
+            - attacker_capability_composition_reviewed
+            - storage_growth_cost_charged
+            - privileged_authority_scoped_by_duty
+            - access_control_enforced
+            - binary_data_preserved
+            - cross_runtime_validation_parity_reviewed
+            - semi_trusted_bound_enforced
+            - upgrade_type_invariants_preserved
+            - production_topology_verified
+            - governance_parameter_bounds_reviewed
+            - eth_value_handled
+            - erc20_value_conserved
+            - reentrancy_protected
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - swap_slippage_bounds_reviewed
+            - amm_price_boundary_checked
+            - amm_reserve_orientation_reviewed
+            - bridge_settlement_liveness_reviewed
+            - sanctions_list_coverage_complete
+            - path_traversal_prevented
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:28:14Z"
+          from: draft
+          to: review
+          reason: 'ONBOARD SW/INT breadth: authored for subsystem and interface coverage; ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

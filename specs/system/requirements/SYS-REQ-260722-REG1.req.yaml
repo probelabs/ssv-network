@@ -1,0 +1,340 @@
+id: SYS-REQ-260722-REG1
+version: 1
+status: approved
+priority: shall
+category: functional
+req_type: guarantee
+fretish: the ssv_network shall always satisfy operator_register_remove_bound
+description: Registering or removing an operator must update the operator registry, ownership, and public visibility so only the registered owner controls that operator thereafter.
+formalization_strategy: fretish
+informal_verification:
+    method: ""
+    evidence: ""
+    verified: false
+component: operators
+rationale: 'Product surface: operator register/remove. (ID remapped from ORG1: O forbidden in hash alphabet.)'
+tags:
+    - ssv
+    - operator
+    - registry
+variables:
+    - operator_register_remove_bound
+traces:
+    satisfies:
+        - STK-REQ-260722-0PR1
+    verified_by:
+        - test/unit/SSVOperators/declareOperatorFee.test.ts
+        - test/unit/SSVOperators/registerOperator.test.ts
+    implemented_by:
+        - contracts/modules/SSVOperators.sol
+    documented_by:
+        - docs/SPEC.md
+        - docs/requirements.md
+    reviewed_at: "2026-07-22T07:31:25.544656502Z"
+    reviewed_by: human:immunefi-overlay-reviewer
+    reviewed_fingerprint: sha256:848a7aca5a19fa7e147df0f137e086d48773f94a3be322d7d36593f2b3c543b2
+verification:
+    assurance_level: B
+    formalization_status: valid
+    review:
+        status: approved
+        reviewer: human:immunefi-overlay-reviewer
+        role: lead_engineer
+        roles:
+            - system_owner
+            - lead_engineer
+        reviewed_at: "2026-07-22T07:31:04Z"
+        comment: Lead engineer re-stamp after residual audit warning cleanup on full 51-REQ corpus.
+        fingerprint: sha256:670e9094c1e327b37ce4f8c7fff626d1f63e7489c366a307d80b27b8df6b4114
+        ai_generated: false
+        motivation:
+            kind: unchanged
+            rationale: Lead engineer re-stamp after residual audit warning cleanup; FRETish and evidence triples retained.
+        motivation_history:
+            - kind: unchanged
+              rationale: Re-approval after full 51-REQ corpus hazard-analysis/coverage/Crockford renames; no intentional obligation weakening on any requirement checklist.
+              superseded_at: "2026-07-22T07:20:33Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Lead engineer dual-role re-stamp after evidence triples, MC/DC 90/90, and id renames; FRETish atoms and severity grades retained.
+              superseded_at: "2026-07-22T07:31:02Z"
+              superseded_by: human:immunefi-overlay-reviewer
+            - kind: unchanged
+              rationale: Re-approval after interface/AC/link and MGT1 domain enrichment; no obligation checklist weakenings.
+              superseded_at: "2026-07-22T07:31:04Z"
+              superseded_by: human:immunefi-overlay-reviewer
+history:
+    created_by: human:cli
+    created_at: "2026-07-22T06:25:50Z"
+    last_modified_by: human:immunefi-overlay-reviewer
+    last_modified_at: "2026-07-22T07:31:06Z"
+obligation_checklist:
+    - access_control_state_mutation
+    - access_denied
+    - address_zero_checked
+    - deployment_init_sanity_complete
+    - error_handling
+    - nominal
+    - state_transition_preconditions_reviewed
+obligation_suppressions:
+    - id: access_control_enforced
+      reason: Authorization graded as access_control_state_mutation and access_denied; redundant broader class not needed.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:32Z"
+      framework_refs:
+        - CWE CWE-285,CWE-862
+    - id: amm_price_boundary_checked
+      reason: No AMM price on register/remove.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:35Z"
+      framework_refs:
+        - CWE CWE-20,CWE-682,CWE-1284
+    - id: amm_reserve_orientation_reviewed
+      reason: No AMM reserves on register/remove.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:35Z"
+      framework_refs:
+        - CWE CWE-682
+    - id: attacker_capability_composition_reviewed
+      reason: Register is permissionless by design; composition with fee/earnings theft is gated by owner and graded on FEE1/ERN1/0PS1, not register/remove binding itself.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:32Z"
+      framework_refs:
+        - CWE CWE-863,CWE-841,CWE-284
+    - id: authorization_membership_graph_consistent
+      reason: Single owner address per operator, not a membership graph of roles.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:34Z"
+      framework_refs:
+        - CWE CWE-284,CWE-863
+    - id: bridge_settlement_liveness_reviewed
+      reason: No cross-chain bridge settlement queue on operator register/remove; L1-only registry surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:47Z"
+      framework_refs:
+        - CWE CWE-703,CWE-754
+    - id: contract_state_lifetime_matches_semantics
+      reason: Operator records are persistent registry entries with explicit remove, not temporary escrow whose lifetime must match external semantics.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:31Z"
+      framework_refs:
+        - CWE CWE-664,CWE-772
+    - id: erc721_ownership_consistent
+      reason: Operators are not ERC-721 NFTs; ownership is address field on operator struct.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:33Z"
+      framework_refs:
+        - CWE CWE-863,CWE-670
+    - id: eth_value_handled
+      reason: Register/remove do not transfer ETH; earnings are ERN1.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:36Z"
+      framework_refs:
+        - CWE CWE-703,CWE-841
+    - id: fill_charge_net_consistent
+      reason: No fill-charge on register/remove.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:34Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: interface_selectors_collision_free
+      reason: Module routing is proxy-level INT-REQ concern; register/remove surface does not define colliding selectors.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:32Z"
+      framework_refs:
+        - CWE CWE-436,CWE-843
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V5.1.4
+    - id: limit_order_match_in_out_consistent
+      reason: No limit-order or CLMM match engine on operator register/remove; registry only mutates ownership and visibility.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:47Z"
+      framework_refs:
+        - CWE CWE-682,CWE-670
+    - id: manual_memory_ownership_clear
+      reason: Solidity/EVM managed memory only on register/remove.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:36Z"
+      framework_refs:
+        - CWE CWE-401,CWE-415,CWE-416,CWE-672
+        - MISRA-C Rule 22.1,Rule 22.2
+    - id: monotonicity
+      reason: No monotonic accumulation property on register/remove; ids may increment but obligation is ownership binding.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:33Z"
+    - id: optional_state_absence_distinguished
+      reason: Absent operator is zeroed storage after remove; no optional-wrapper absence vs zero-value confusion beyond standard mapping semantics.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:31Z"
+      framework_refs:
+        - CWE CWE-670,CWE-704
+    - id: path_traversal_prevented
+      reason: No filesystem paths on register/remove.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:36Z"
+      framework_refs:
+        - CWE CWE-22,CWE-23,CWE-36,CWE-59
+        - NIST-800-53 SI-10
+        - OWASP-ASVS-v4 V12.3.1,V12.3.2
+    - id: pause_lifecycle_safe
+      reason: No pause toggle on register/remove path.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:34Z"
+      framework_refs:
+        - CWE CWE-284,CWE-682
+    - id: permissionless_state_collection_liveness_reviewed
+      reason: No permissionless collection loop on register/remove.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:32Z"
+      framework_refs:
+        - CWE CWE-400,CWE-407
+    - id: policy_rule_restricted_to_applicable_context
+      reason: No general policy engine on register/remove; checks are owner and validator-count preconditions only.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:31Z"
+      framework_refs:
+        - CWE CWE-863,CWE-841,CWE-840
+        - NIST-800-53 AC-3,AC-6
+        - OWASP-ASVS-v4 V4.1.3,V4.1.5
+    - id: public_namespace_claim_bound
+      reason: Operator ids are protocol-assigned counters not user-claimed public namespace strings.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:33Z"
+      framework_refs:
+        - CWE CWE-362,CWE-367,CWE-400
+    - id: reentrancy_protected
+      reason: Register/remove have no external value transfers requiring reentrancy guards on this surface.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:37Z"
+      framework_refs:
+        - CWE CWE-841,CWE-362
+    - id: role_transition_complete
+      reason: Operator register sets owner once; remove is owner-gated deletion — not a multi-step governance role grant/revoke handoff requiring intermediate emergency capability.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:30Z"
+      framework_refs:
+        - CWE CWE-269,CWE-285
+    - id: sanctions_list_coverage_complete
+      reason: No sanctions oracle on register/remove.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:36Z"
+      framework_refs:
+        - CWE CWE-285,CWE-863
+    - id: swap_slippage_bounds_reviewed
+      reason: No swap or slippage parameters on operator register/remove; pure registry ownership binding.
+      suppressed_by: agent:hazard-analysis
+      suppressed_at: "2026-07-22T06:47:47Z"
+      framework_refs:
+        - CWE CWE-682,CWE-345
+obligation_hazards:
+    - class: access_control_state_mutation
+      worst_case: Non-owner removes or mutates an operator they do not own, hijacking registry control or stranding validator sets.
+      severity: high
+    - class: access_denied
+      worst_case: Unauthorized removeOperator is not rejected, enabling sabotage of operator registry ownership.
+      severity: high
+    - class: address_zero_checked
+      worst_case: Register accepts address(0) as operator owner, permanently stranding fee/earnings control for that operator id.
+      severity: medium
+    - class: deployment_init_sanity_complete
+      worst_case: Operator module or upgrade init leaves registry counters/ownership mappings unset so register assigns wrong ids or owners.
+      severity: medium
+    - class: error_handling
+      worst_case: Failed register/remove leaves partial registry state or non-descriptive reverts blocking legitimate operator lifecycle.
+      severity: medium
+    - class: nominal
+      worst_case: Happy-path register then owner-only remove fails to update registry ownership or public visibility correctly.
+      severity: medium
+    - class: state_transition_preconditions_reviewed
+      worst_case: Register/remove accepts illegal transitions (remove with active validators, re-register same id, remove already-removed) leaving orphaned ownership or stale visibility.
+      severity: high
+hazard_review:
+    reviewed_at: "2026-07-22T06:47:37Z"
+    reviewed_by: agent:hazard-analysis
+    reviewed_against_catalog_version: 1.7.0
+    categories:
+        - category: scenario
+          disposition: reviewed
+          applied:
+            - nominal
+            - error_handling
+            - access_denied
+          not_applicable:
+            - empty_input
+            - malformed_input
+            - boundary
+            - concurrent
+        - category: property
+          disposition: reviewed
+          not_applicable:
+            - determinism
+            - commutativity
+            - monotonicity
+            - totality
+            - idempotency
+            - atomicity
+            - invariant_preservation
+        - category: structural
+          disposition: reviewed
+          not_applicable:
+            - overflow_safety
+            - nil_safety
+            - encoding_safety
+            - no_filesystem_in_trust_boundary
+            - pointer_arithmetic_bounded
+            - format_string_constant
+          suppressed:
+            - manual_memory_ownership_clear
+        - category: domain
+          disposition: reviewed
+          applied:
+            - access_control_state_mutation
+            - state_transition_preconditions_reviewed
+            - deployment_init_sanity_complete
+            - address_zero_checked
+          suppressed:
+            - role_transition_complete
+            - policy_rule_restricted_to_applicable_context
+            - contract_state_lifetime_matches_semantics
+            - optional_state_absence_distinguished
+            - attacker_capability_composition_reviewed
+            - access_control_enforced
+            - permissionless_state_collection_liveness_reviewed
+            - interface_selectors_collision_free
+            - erc721_ownership_consistent
+            - public_namespace_claim_bound
+            - pause_lifecycle_safe
+            - authorization_membership_graph_consistent
+            - limit_order_match_in_out_consistent
+            - fill_charge_net_consistent
+            - swap_slippage_bounds_reviewed
+            - amm_price_boundary_checked
+            - amm_reserve_orientation_reviewed
+            - bridge_settlement_liveness_reviewed
+            - sanctions_list_coverage_complete
+            - path_traversal_prevented
+            - eth_value_handled
+            - reentrancy_protected
+            - manual_memory_ownership_clear
+lifecycle:
+    change_history:
+        - date: "2026-07-22T06:26:33Z"
+          from: draft
+          to: review
+          reason: '[ONBOARD-260722] ONBOARD breadth: product-surface SYS requirements ready for review'
+          changed_by: human:cli
+        - date: "2026-07-22T07:20:33Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:31Z comment="System owner dual-role approval for full audit-ledger corpus under evidence_strict and catalog 1.7.0.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:02Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="lead_engineer" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:20:33Z comment="Lead engineer dual-role stamp confirming implementation links and obligation evidence for expanded surfaces.")'
+          changed_by: human:immunefi-overlay-reviewer
+        - date: "2026-07-22T07:31:04Z"
+          from: approved
+          to: approved
+          reason: 're-approve (prior: role="system_owner" reviewer="human:immunefi-overlay-reviewer" at=2026-07-22T07:31:02Z comment="System owner re-stamp after residual audit warning cleanup on full 51-REQ corpus.")'
+          changed_by: human:immunefi-overlay-reviewer

@@ -28,6 +28,7 @@ contract SSVOperators is ISSVOperators, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVOperators
      */
+    // Implements: SYS-REQ-260709-0PS1
     function registerOperator(
         bytes calldata publicKey,
         uint256 fee,
@@ -143,6 +144,7 @@ contract SSVOperators is ISSVOperators, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVOperators
      */
+    // Implements: SYS-REQ-260709-0PS1
     function executeOperatorFee(uint64 operatorId) external override {
         StorageData storage s = SSVStorage.load();
         s.operators[operatorId].checkOwner();
@@ -234,6 +236,9 @@ contract SSVOperators is ISSVOperators, SSVReentrancyGuard {
     /**
      * @inheritdoc ISSVOperators
      */
+    // Implements: SYS-REQ-260709-0PS1
+    // Implements: INT-REQ-260709-XF01
+    // Implements: INT-REQ-260709-M7B2
     function withdrawOperatorEarnings(uint64 operatorId, uint256 amount) external override nonReentrant {
         _withdrawOperatorEarnings(operatorId, amount, VERSION_ETH);
     }
@@ -291,6 +296,8 @@ contract SSVOperators is ISSVOperators, SSVReentrancyGuard {
     }
 
     // private functions
+    // Implements: INT-REQ-260709-XF01
+    // Implements: SYS-REQ-260709-0PS1
     function _withdrawOperatorEarnings(
         uint64 operatorId,
         uint256 amount,

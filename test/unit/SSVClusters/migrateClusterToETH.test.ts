@@ -26,6 +26,46 @@ describe("SSVClusters function `migrateClusterToETH()`", async () => {
   };
 
 
+// SYS-REQ-260722-MGT1:protocol_accounting_invariants_preserved:negative
+  
+
+  
+
+  // SYS-REQ-260722-MGT1:access_control_state_mutation:nominal
+
+
+  // SYS-REQ-260722-MGT1:erc20_value_conserved:nominal
+
+
+  // SYS-REQ-260722-MGT1:eth_value_handled:nominal
+
+
+  // SYS-REQ-260722-MGT1:overflow_safety:nominal
+
+
+  // SYS-REQ-260722-MGT1:protocol_accounting_invariants_preserved:nominal
+
+
+  // SYS-REQ-260722-MGT1:state_transition_preconditions_reviewed:nominal
+
+
+  // SYS-REQ-260722-MGT1:sticky_state_cleared_on_empty_transition:nominal
+
+
+  // Verifies: SYS-REQ-260722-MGT1
+// SYS-REQ-260722-MGT1:erc20_value_conserved:negative
+// SYS-REQ-260722-MGT1:erc20_value_conserved:nominal
+// SYS-REQ-260722-MGT1:eth_value_handled:nominal
+// SYS-REQ-260722-MGT1:protocol_accounting_invariants_preserved:nominal
+// SYS-REQ-260722-MGT1:protocol_accounting_invariants_preserved:negative
+
+
+  // MCDC SYS-REQ-260722-MGT1: migrate_cluster_to_eth_conserved=T => TRUE
+
+
+  // MCDC SYS-REQ-260722-MGT1: migrate_cluster_to_eth_conserved=F => FALSE
+
+
   it("Migrates an existing SSV cluster to ETH and emits the expected event", async function () {
     const { clusters, operatorIds } =
       await networkHelpers.loadFixture(deploySSVClustersAndPrepareOperatorsFixture);

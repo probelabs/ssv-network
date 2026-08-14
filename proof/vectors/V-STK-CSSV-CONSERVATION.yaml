@@ -1,0 +1,15 @@
+id: V-STK-CSSV-CONSERVATION
+title: cSSV mint/burn and SSV principal conservation
+priority: P0
+status: closed-null
+related_obligation_classes:
+    - derivative_mint_requires_backing
+    - erc20_value_conserved
+    - protocol_accounting_invariants_preserved
+    - reentrancy_protected
+close_note: 'Code-grounded hunt of stake/requestUnstake/withdrawUnlocked: transferFrom SSV before cSSV mint; burn cSSV before SSV withdraw; 1:1 amount; nonReentrant on all value paths; TokenTransferFailed on false ERC20 return. Witnesses test/unit/SSVStaking/stake.test.ts requestUnstake withdrawUnlocked reentrancy solvencyInvariant. No NEW Med+ product bug; closed-null.'
+campaign_log:
+    - at: "2026-07-21T20:06:35Z"
+      status: closed-null
+      note: 'Code-grounded hunt of stake/requestUnstake/withdrawUnlocked: transferFrom SSV before cSSV mint; burn cSSV before SSV withdraw; 1:1 amount; nonReentrant on all value paths; TokenTransferFailed on false ERC20 return. Witnesses test/unit/SSVStaking/stake.test.ts requestUnstake withdrawUnlocked reentrancy solvencyInvariant. No NEW Med+ product bug; closed-null.'
+      actor: agent

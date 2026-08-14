@@ -1,0 +1,79 @@
+{
+  "component": "packed types / precision lattice / dual scale",
+  "worker_id": "precision-A",
+  "files_read": [
+    "contracts/libraries/SSVPackedLib.sol",
+    "contracts/libraries/SSVCoreTypes.sol",
+    "contracts/libraries/ProtocolLib.sol",
+    "contracts/libraries/ClusterLib.sol",
+    "contracts/libraries/OperatorLib.sol",
+    "contracts/libraries/ValidatorLib.sol",
+    "contracts/libraries/storage/SSVStorageProtocol.sol",
+    "contracts/interfaces/ISSVNetworkCore.sol",
+    "contracts/modules/SSVClusters.sol",
+    "contracts/modules/SSVOperators.sol",
+    "contracts/modules/SSVStaking.sol",
+    "contracts/modules/SSVDAO.sol",
+    "contracts/modules/SSVViews.sol",
+    "contracts/modules/SSVValidators.sol",
+    "contracts/SSVNetwork.sol"
+  ],
+  "findings": [
+    {
+      "title": "Operator/DAO fee accrual is independent of cluster balance capacity — insolvent cluster fees drain foreign ETH",
+      "mechanism": "contracts/libraries/OperatorLib.sol:54-74 updateSnapshotSt credits operator.ethSnapshot.balance with floor(blockDiffFee * effectiveVUnits / BPS) packed units with no check that any cluster paid; contracts/libraries/ClusterLib.sol:309-323 updateBalanceWithEB only clamps cluster.balance to 0 when usage exceeds balance (does not reduce operator/DAO credits). Same split on network side: ProtocolLib.networkTotalEarnings (ProtocolLib.sol:85-91) accrues ethDaoBalance from daoTotalEthVUnits while cluster network fees may have been truncated to available balance. Operator withdraw (SSVOperators._withdrawOperatorEarnings) and staker claimEthRewards then CoreLib.transferBalance real ETH from the shared contract pool.",
+      "worst_case": "Cluster owner underfunds relative to burn; time passes; any settlement path credits operators/DAO full packed fees while only partial (or zero) ETH was reserved from that cluster. Operator owners and/or cSSV stakers withdraw real ETH that economically belonged to other clusters' deposits. Loss socialized across all prepaid balances; underfunded cluster can be left with 0 balance and operators already paid.",
+      "severity": "high",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": "cluster_owner underfund → wait → operator_owner withdrawEarnings and/or staker claimEthRewards; liquidator receives only residual after failed full fee extract. Dual books: cluster.balance is uint256 wei prepaid, operator/DAO balances are PackedETH accounting with independent growth."
+    },
+    {
+      "title": "Global DAO network-fee floor exceeds sum of per-cluster floors — systematic staking over-accrual",
+      "mechanism": "contracts/libraries/ProtocolLib.sol:85-91 networkTotalEarnings computes earningsUnits = (blockDelta * ethNetworkFee * daoTotalEthVUnits) / BPS_DENOMINATOR once (global floor). contracts/libraries/ClusterLib.sol:320-322 charges each cluster networkFeeUnits = (idxNet * clusterVUnits) / BPS_DENOMINATOR independently. For positive x_i, sum_i floor(x_i) <= floor(sum x_i) with gap up to (n-1) packed units per concurrent settlement window. SSVStaking._syncFees unpacks ethDaoBalance growth into accEthPerShare; claimEthRewards pays that accounting from contract ETH.",
+      "worst_case": "With many active ETH clusters whose (fee * vUnits) is not divisible by BPS_DENOMINATOR (common after ebToVUnits ceiling on non-32-multiples), DAO/staker accounting outruns aggregate network fees taken from clusters by up to (n-1)*ETH_DEDUCTED_DIGITS wei per settlement cadence. Stakers can claim phantom network revenue from the shared ETH pool (other clusters' collateral / unpaid operator dust). Magnitude scales with cluster count and settlement frequency.",
+      "severity": "medium",
+      "attacker_capability": "anyone",
+      "composition_notes": "Requires non-aligned vUnits (oracle EB updates via ebToVUnits ceiling) so fractional parts exist; compounds with finding on underfunded-cluster over-credit. Attacker path: stake cSSV, wait for syncFees, claimEthRewards."
+    },
+    {
+      "title": "getBurnRate view floors after unpacking; state charges floor in packed domain then scales — view/state mismatch",
+      "mechanism": "contracts/modules/SSVViews.sol:338 getBurnRate returns (PackedETHLib.unpack(networkFee+operatorsFee) * vUnits) / BPS_DENOMINATOR i.e. floor(rawFee * ETH_DEDUCTED_DIGITS * vUnits / BPS). State path ClusterLib.updateBalanceWithEB / isLiquidatableWithEB uses floor(rawFee * vUnits / BPS) * ETH_DEDUCTED_DIGITS. For non-aligned products these differ by up to ETH_DEDUCTED_DIGITS-1 wei per block (view can overstate burn).",
+      "worst_case": "Integrators/bots using getBurnRate for collateral top-ups or liquidation decisions see a higher per-block burn than the ledger applies (or mismatched liquidation timing vs isLiquidatable which uses packed-domain math). Not direct theft, but can cause avoidable liquidations or false 'safe' margins off-chain.",
+      "severity": "low",
+      "attacker_capability": "unprivileged",
+      "composition_notes": "view_execution_consistency; on-chain isLiquidatable uses packed path (ClusterLib.sol:79-84) so liquidation itself is consistent with state, only getBurnRate diverges."
+    },
+    {
+      "title": "Split floor of operator-index and network-index legs undercharges up to one packed unit per settlement",
+      "mechanism": "contracts/libraries/ClusterLib.sol:320-321 computes networkFeeUnits = (idxNet * units) / BPS and usageUnits = (idxOp * units) / BPS + networkFeeUnits (two independent floors). Algebraically floor(a)+floor(b) can be 1 less than floor(a+b) when fractional parts sum >= 1. SSVClusters._applyClusterFeeUpdates (SSVClusters.sol:483-485) uses the same split. Result multiplied by ETH_DEDUCTED_DIGITS.",
+      "worst_case": "Each cluster settlement can under-extract up to 1 packed unit (1e5 wei) versus a single combined floor of (idxOp+idxNet)*units/BPS. Dust remains in cluster.balance, delaying liquidation slightly and permanently underpaying the combined operator+network obligation by that dust per touch. Low value alone; compounds with global DAO floor gap.",
+      "severity": "low",
+      "attacker_capability": "cluster_owner",
+      "composition_notes": "cluster_owner can touch often (deposit/withdraw/register) to realize the 1-unit gap repeatedly; still tiny per tx."
+    },
+    {
+      "title": "ebToVUnits ceiling permanently bills non-multiples of 32 ETH at rounded-up vUnits",
+      "mechanism": "contracts/libraries/ClusterLib.sol:369-374 ebToVUnits returns ceil(effectiveBalance * BPS_DENOMINATOR / 32) via (vUnits-1)/32+1. vUnitsToEB floors the reverse. Oracle-reported whole-ETH EB that is not a multiple of 32 (e.g. 33) becomes vUnits=10313 rather than 10312.5, and all subsequent operator, network, DAO, and liquidation math uses the ceiled vUnits (OperatorLib effectiveVUnits deviation, ProtocolLib daoTotalEthVUnits, ClusterLib fee/liquidation).",
+      "worst_case": "Clusters with consensus EB not on the 32 ETH lattice pay up to just under 1/10000 of a 32-ETH unit extra fee rate forever until next EB update (systematic protocol-favoring rounding). Not theft by a third party; cluster_owner value leak to operators/DAO/stakers. Direction is intentional-looking but has no compensating undercharge on the same path.",
+      "severity": "low",
+      "attacker_capability": "oracle",
+      "composition_notes": "Oracle supplies whole-ETH effectiveBalance (uint32); ceiling is contract-side. Combined with multi-cluster DAO floor gap, non-aligned vUnits maximize fractional-part accounting errors."
+    },
+    {
+      "title": "PackedETH earnings path reverts on uint64 saturation — long-lived high-throughput operator/DAO freezes updates",
+      "mechanism": "contracts/libraries/SSVCoreTypes.sol:26-28 _safeUint64 reverts SafeCastOverflow when value > type(uint64).max. OperatorLib.updateSnapshotSt (line 71) and ProtocolLib.networkTotalEarnings (line 90) wrap earnings deltas with _safeUint64 before PackedETH.add. PackedETH is uint64 raw * ETH_DEDUCTED_DIGITS wei (~1.84e6 ETH max lifetime balance per operator/DAO packed accumulator). Any later cluster op that calls updateSnapshotSt on a saturated operator (register/remove/liquidate/EB update/fee exec) or syncFees/network fee update that settles DAO earnings reverts.",
+      "worst_case": "If DAO sets high ethNetworkFee / operatorMaxFee or an operator never withdraws while securing large effectiveVUnits, the next fee settlement can hard-revert. That freezes validator lifecycle and liquidation for clusters including that operator, and can freeze staking fee sync. Realistic only under extreme fee parameters or multi-year non-withdrawal at huge scale; still a missing accumulation bound/escape hatch on the packed lattice.",
+      "severity": "low",
+      "attacker_capability": "dao_owner",
+      "composition_notes": "dao_owner raises fees toward pack max; operator_owner refuses withdrawEarnings; cluster operations that must settle the operator DoS. No unprivileged forced path without elevated fees/vUnits."
+    }
+  ],
+  "dead_paths_considered": [
+    "MaxPrecisionExceeded bypass: external fee/collateral/network-fee setters all go through PackedETHLib.pack / PackedSSVLib.pack (modulo scale enforced); executeOperatorFee only wraps already-packed feeChangeRequest.fee — no unaligned injection found.",
+    "SSV DEDUCTED_DIGITS (1e7) used on ETH paths: production modules use ETH_DEDUCTED_DIGITS only for ETH usage/liquidation/staking claim lattice; no cross-scale pack/unpack mixup found.",
+    "Operator retroactive effectiveVUnits over multi-period windows: all operatorEthVUnits mutators (EB update, reactivate, migrate, liquidate, empty-cluster remove) settle updateSnapshotSt/updateClusterOperators before changing deviation; withdraw projects index without settling operator but multi-cluster totals still reconcile when other clusters settle.",
+    "Index/networkFeeIndex uint64 overflow under default-scale fees: requires pathological DAO fee near pack max or geological block spans; checked math reverts rather than wraps.",
+    "uint32(block.number) truncation desync of snapshot blocks: only after ~2^32 blocks; not a practical exploit window.",
+    "ebToVUnits uint64 cast truncation on absurd EB: effectiveBalance is uint32 and _verifyEBLimits caps at validatorCount*2048 whole ETH; result fits uint64."
+  ]
+}

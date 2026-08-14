@@ -1,0 +1,79 @@
+# SIG-16 unfair-reward-attribution -- Solidity INFO-severity review-prompt rule.
+#
+# What it detects: a vault / connector function whose name matches the
+# reward-claim / distribution vocabulary (claimAdditionalRewards, dispatchFees,
+# reinvest, accrueRewardFee, distributeRewards, harvest, claim) and whose body
+# accrues the amount to the vault at call-time rather than attributing it to
+# depositors on a deposit-time-weighted basis. The reviewer resolves the
+# obligation by confirming either (a) a parallel accounting / delayed streaming
+# system distributes the reward across depositor timelines, (b) performance
+# fees are scoped to actual performance (not bad-debt recovery), and (c) the
+# claim path validates recipients and swap targets.
+#
+# This is the structural shape behind the prior-Kiln-audit findings:
+#   - KLN2-04 (Medium): additional rewards from connector accrue at claim
+#     time, so a withdrawing depositor loses rewards and a front-runner
+#     captures them.
+#   - KLN2-06 (Info): bad-debt recovery charged performance fee.
+#   - KLN2-08 (Info): claim manager can route rewards to any address.
+#   - KLN2-09 (Info): Kinetic connector re-claimed wFLR every call.
+#   - vsuite I-03 (Info): vPool takes commissions while at net loss.
+#   - vsuite 5.5.18 (Info): sell-commission-pool-share leg skips vExitQueue
+#     risk that normal stakers bear.
+#
+# The catalog obligation that owns this signal is `reward_attribution_fair`
+# (pkg/catalog/data/domain/defi/reward_attribution_fair.yaml).
+#
+# Heuristic, not a proof (flag-then-review):
+#   OpenGrep cannot reason about whether reward attribution is deposit-time-
+#   weighted -- that requires interprocedural taint from claim to depositor
+#   credit. The rule therefore fires on every claim/distribution function
+#   and asks the reviewer to confirm attribution is fair across depositor
+#   timelines and that performance fees are scoped to actual performance.
+#
+# Fixtures: data/solidity/fixtures/solidity.reward.unattributed_to_stakers/{positive,negative}/
+# validated by `proof signals validate --signal <id> --strict`.
+rules:
+  - id: solidity.reward.unattributed-to-stakers
+    message: >-
+      Reward / additional-reward / fee-distribution function -- reviewer
+      confirms the amount is attributed to depositors on a deposit-time-
+      weighted basis (not accrual-at-claim-time), that performance fees
+      are scoped to actual performance (not bad-debt recovery), and that
+      the claim path validates recipients and swap targets.
+    languages: [solidity]
+    severity: INFO
+    metadata:
+      proof:
+        signal_id: solidity.reward.unattributed_to_stakers
+        provider: opengrep
+        tags: [rewards, token_accounting, fee_math, recipient]
+        obligations: [reward_attribution_fair]
+        confidence: low
+        notes: |
+          INFO-severity review-prompt worklist (SIG-16). Fires on every
+          function whose name matches the reward-claim / distribution
+          vocabulary (claimAdditionalRewards, dispatchFees, reinvest,
+          accrueRewardFee, distributeRewards, harvest, claim). The
+          reviewer resolves the obligation by:
+          (a) confirming attribution is on a deposit-time-weighted basis
+              (parallel accounting or delayed streaming), NOT accrual
+              at claim-time,
+          (b) confirming performance fees are scoped to actual performance
+              (not bad-debt recovery or partial slashing recovery),
+          (c) confirming the claim path validates recipients and swap
+              targets against an allowlist or documented policy,
+          (d) confirming there is no duplicate-claim / re-claim path
+              that re-enters a distribution merkle.
+
+          Out of scope (deliberate):
+          - Pure protocol-own commission on staking yield -- that is
+            fee_math (rounding_direction_correct + accounting_delta_safe).
+          - Staking reward distribution that is itself deposit-time-
+            weighted (e.g. ERC4626 share-price accrual without
+            additional-rewards path) -- that is the baseline-safe case.
+    patterns:
+      - pattern: function $F(...) { ... }
+      - metavariable-regex:
+          metavariable: $F
+          regex: '^(claimAdditionalRewards|dispatchFees|reinvest|accrueRewardFee|distributeRewards|harvest|claim|_distributeRewards)$'

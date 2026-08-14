@@ -1,0 +1,166 @@
+{
+  "fetchedAt": "2026-07-22T14:36:43.711Z",
+  "proxy": "0xDD9BC35aE942eF0cFa76930954a156B3fF30a4E1",
+  "views": "0xafE830B6Ee262ba11cce5F32fDCd760FFE6a66e4",
+  "fromBlock": 20000000,
+  "logs": {
+    "migrate": 335,
+    "migrateDecodeOk": 335,
+    "validatorAdded": 50000,
+    "validatorAddedDecodeOk": 50000,
+    "validatorRemoved": 50000,
+    "validatorRemovedDecodeOk": 50000
+  },
+  "migratedUniqueClusters": 335,
+  "latestClusterKeysFromEvents": 45,
+  "candidatesNotMigratedVcGte2": 11,
+  "checkedOnChain": 11,
+  "stillSsvWithEventVcGte2": 11,
+  "stillSsvSample": [
+    {
+      "owner": "0x8A3365afDaDBE5Fb31a0F33f2d61F7465fbD4639",
+      "operatorIds": [
+        "29",
+        "80",
+        "87",
+        "133"
+      ],
+      "lastEventVc": 5,
+      "lastBlock": 20001435,
+      "assetType": "SSV"
+    },
+    {
+      "owner": "0x25e3d9FBE9b4AfbF4220Ef750b80841089D9F94D",
+      "operatorIds": [
+        "7",
+        "11",
+        "13",
+        "14"
+      ],
+      "lastEventVc": 3,
+      "lastBlock": 20004099,
+      "assetType": "SSV"
+    },
+    {
+      "owner": "0x681645F7dE8Fc17692134D0758F0a56AFaa811c7",
+      "operatorIds": [
+        "8",
+        "13",
+        "239",
+        "282"
+      ],
+      "lastEventVc": 8,
+      "lastBlock": 20006193,
+      "assetType": "SSV"
+    },
+    {
+      "owner": "0x0881D24A07eF84851DCb513cbDcd2384DC9C5b7a",
+      "operatorIds": [
+        "145",
+        "146",
+        "506",
+        "512"
+      ],
+      "lastEventVc": 51,
+      "lastBlock": 20010091,
+      "assetType": "SSV"
+    },
+    {
+      "owner": "0xC6108744c9D5db8b30f8004053a16D5683cD3489",
+      "operatorIds": [
+        "264",
+        "268",
+        "279",
+        "288"
+      ],
+      "lastEventVc": 260,
+      "lastBlock": 20031310,
+      "assetType": "SSV"
+    },
+    {
+      "owner": "0xdfab93A33A19Ca9D60Ad4cA161a6A6A241f5C75e",
+      "operatorIds": [
+        "516",
+        "517",
+        "518",
+        "519"
+      ],
+      "lastEventVc": 500,
+      "lastBlock": 20041462,
+      "assetType": "SSV"
+    },
+    {
+      "owner": "0xdfab93A33A19Ca9D60Ad4cA161a6A6A241f5C75e",
+      "operatorIds": [
+        "558",
+        "559",
+        "560",
+        "561"
+      ],
+      "lastEventVc": 400,
+      "lastBlock": 20042328,
+      "assetType": "SSV"
+    },
+    {
+      "owner": "0xc0979AF67786f30dea9335665592D6813B21b819",
+      "operatorIds": [
+        "231",
+        "232",
+        "233",
+        "238"
+      ],
+      "lastEventVc": 250,
+      "lastBlock": 20158844,
+      "assetType": "SSV"
+    },
+    {
+      "owner": "0x34eDb2ee25751eE67F68A45813B22811687C0238",
+      "operatorIds": [
+        "342",
+        "343",
+        "344",
+        "345"
+      ],
+      "lastEventVc": 9,
+      "lastBlock": 20168112,
+      "assetType": "SSV"
+    },
+    {
+      "owner": "0xd1208cC82765aA4dc696117D26f37388B6Dcb6D5",
+      "operatorIds": [
+        "520",
+        "523",
+        "527",
+        "530",
+        "549",
+        "563",
+        "576"
+      ],
+      "lastEventVc": 240,
+      "lastBlock": 20168589,
+      "assetType": "SSV"
+    },
+    {
+      "owner": "0xd1208cC82765aA4dc696117D26f37388B6Dcb6D5",
+      "operatorIds": [
+        "521",
+        "524",
+        "528",
+        "531",
+        "551",
+        "564",
+        "577"
+      ],
+      "lastEventVc": 330,
+      "lastBlock": 20168603,
+      "assetType": "SSV"
+    }
+  ],
+  "ethWhenExpectedSsv": 0,
+  "callErrors": [],
+  "interpretation": {
+    "partial_precondition": "PARTIAL residual needs VERSION_SSV cluster with validatorCount>=2 (or sticky EB over remaining after partial remove).",
+    "if_stillSsvWithEventVcGte2_gt_0": "Live population supports operational residual realism.",
+    "if_zero": "No confirmed SSV multi-validator clusters in scanned post-upgrade event window — residual may be lab-only / pre-upgrade legacy not touched by post-upgrade events. Does not kill code path."
+  }
+}

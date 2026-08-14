@@ -1,0 +1,19 @@
+id: R-staking-fractional-remainder-pr636
+title: Forced cSSV transfer settlement can orphan sub-PRECISION reward numerator (upstream PR #636)
+status: closed
+refuse_code: EXHAUSTED_NULL
+severity_if_reopened: low
+close_note: |-
+  Real upstream open PR #636 (KrickmanC, 2026-07-15) documents that _settleWithBalance
+  floors pending to whole wei and advances userIndex, discarding (bal*(idx-userIdx))%PRECISION.
+  Third parties can force settle via onCSSVTransfer by sending dust cSSV.
+  Distinct from SEC-SSV-02 (empty totalSupply orphan of network fees).
+  This pass: recorded as external signal only; no new SEC-SSV KI opened (Low dust class
+  unless amplified PoC). Do not merge into SEC-SSV-02.
+reopen_if:
+  - assumption: e2e shows material multi-wei or principal-impact grief beyond dust
+  - assumption: program severity table elevates forced remainder loss to Medium+
+evidence:
+  - https://github.com/ssvlabs/ssv-network/pull/636
+  - contracts/modules/SSVStaking.sol (_settleWithBalance)
+review_date: "2026-07-22"

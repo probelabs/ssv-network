@@ -1,0 +1,679 @@
+[
+  {
+    "worker": "clusters-A",
+    "component": "clusters",
+    "title": "Whitelist-callback reentrancy resurrects removed operator and double-pays ETH earnings",
+    "severity": "critical",
+    "mechanism": "contracts/libraries/OperatorLib.sol:184-222 updateClusterOperatorsOnRegistration \u2014 loads Operator into memory, then may call ISSVWhitelistingContract.isWhitelisted (external) before mutating that oper",
+    "worst_case": "Malicious operator double-withdraws the same ETH earnings from the shared contract balance (second withdrawOperatorEarnings), draining other clusters' deposits ",
+    "attacker": "operator_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-hunt-round3-null.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-A",
+    "component": "clusters",
+    "title": "Whitelist reentrancy can liquidate then outer registration overwrites liquidated cluster (state resurrection + accounting desync)",
+    "severity": "high",
+    "mechanism": "contracts/libraries/OperatorLib.sol:196-208 external isWhitelisted during registration; ethClusters is only written at end of ClusterLib.updateClusterOnRegistration (ClusterLib.sol:278). Mid-loop, sto",
+    "worst_case": "When a liquidatable cluster owner tries to top up via payable registerValidator, malicious co-operator steals the pre-top-up balance via liquidate; registration",
+    "attacker": "operator_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-A",
+    "component": "clusters",
+    "title": "Unprivileged dust deposit breaks cluster hash and griefs all cluster operations",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVClusters.sol:188-203 deposit \u2014 anyone may add any msg.value to any ETH cluster; no min amount, no owner check, no nonReentrant. Storage hash is keccak of full Cluster including ba",
+    "worst_case": "Attacker front-runs with deposit(1 wei) to invalidate pending liquidate/withdraw/register/reactivate/updateClusterBalance txs (IncorrectClusterState), DoS-ing l",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        8
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-A",
+    "component": "clusters",
+    "title": "migrateClusterToETH transfers SSV without nonReentrant while sibling value sinks are guarded",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVClusters.sol:263-348 migrateClusterToETH is payable, mutates dual books (writes ethClusters, delete clusters, DAO/vUnits), then CoreLib.transferTokenBalance (340-342) with no nonR",
+    "worst_case": "If the configured ERC20 token ever exposes caller control on transfer (upgrade/malicious token swap), reentrancy could interleave dual-book migration with other",
+    "attacker": "cluster_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-live-hotfix-empty.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        5
+      ]
+    ]
+  },
+  {
+    "worker": "dao-oracle-A",
+    "component": "DAO / oracle / EB merkle / governance params",
+    "title": "Unbounded network fee can permanently freeze ETH/SSV fee paths (self-heal impossible)",
+    "severity": "high",
+    "mechanism": "contracts/modules/SSVDAO.sol:30 updateNetworkFee / contracts/libraries/ProtocolLib.sol:22-23 currentNetworkFeeIndex \u2014 updateNetworkFee(uint256) only packs the fee (max ~uint64.max * ETH_DEDUCTED_DIGIT",
+    "worst_case": "DAO owner mistake or malice sets a too-high network fee; within few blocks all fee-indexed cluster/operator/staking operations permanently revert until emergenc",
+    "attacker": "dao_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        6
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "proxy-upgrade-A",
+    "component": "proxy / routing / reentrancy / upgrade surface",
+    "title": "SSVProxy._delegate has no zero/empty-code check; unset modules make payable routes silent no-ops that trap ETH",
+    "severity": "high",
+    "mechanism": "contracts/SSVProxy.sol:_delegate (lines 7-30) always delegatecalls the supplied implementation and treats empty success as success (return returndata). EVM call/delegatecall to address(0) or an accoun",
+    "worst_case": "After upgrade/init, before updateModule wires SSV_VALIDATORS/SSV_STAKING, users send ETH on registerValidator/deposit/reactivate/migrateClusterToETH; the outer ",
+    "attacker": "anyone",
+    "families": [],
+    "ki_hits": []
+  },
+  {
+    "worker": "proxy-upgrade-A",
+    "component": "proxy / routing / reentrancy / upgrade surface",
+    "title": "Fallback is a mutating CALL gateway into SSV_VIEWS; module AC is facade-only so a Views swap bypasses onlyOwner wrappers",
+    "severity": "high",
+    "mechanism": "contracts/SSVNetwork.sol:fallback (lines 103-106) always _delegate(SSV_VIEWS) for any unmatched selector via ordinary CALL (not staticcall). Owner-gated operations (updateNetworkFee, rescueERC20, with",
+    "worst_case": "Mis-set or malicious SSV_VIEWS module turns the open fallback into an unauthenticated control plane over whatever code was installed: drain rescued ERC20s, chan",
+    "attacker": "dao_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "proxy-upgrade-A",
+    "component": "proxy / routing / reentrancy / upgrade surface",
+    "title": "Shared reentrancy status is not a global mutex; ETH/token exit callbacks can reenter unguarded mutators mid-liquidation/migration",
+    "severity": "medium",
+    "mechanism": "contracts/libraries/SSVReentrancyGuardLib.sol sets status ENTERED only around nonReentrant functions. contracts/modules/SSVClusters.sol:liquidate / withdraw / updateClusterBalance use nonReentrant the",
+    "worst_case": "During liquidation ETH callback, attacker mutates parallel cluster/operator/DAO indexes (register/remove validators, deposit, migrate) while operator counts and",
+    "attacker": "anyone",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "staking-A",
+    "component": "staking / cSSV rewards",
+    "title": "onCSSVTransfer mutates global fee/index state without nonReentrant while claim holds the guard",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVStaking.sol:176-184 onCSSVTransfer is external, only checks msg.sender==CSSV_ADDRESS, and calls _syncFees + _settle for both parties with no nonReentrant. CSSVToken.sol:26-30 invo",
+    "worst_case": "Same-block reentrant sync after dao/pool were already debited for the outer claim can force the current.lte(previous) pool clamp path and extra settles. No clea",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-02.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-02-empty-cssv.yaml",
+        4
+      ],
+      [
+        "R-staking-fractional-remainder-pr636.yaml",
+        5
+      ]
+    ]
+  },
+  {
+    "worker": "views-A",
+    "component": "views / dual-book read paths / liquidator bot surface",
+    "title": "SSV balance/liquidation math overflows uint64 \u2014 freezes liquidateSSV, migrate, and SSV views",
+    "severity": "high",
+    "mechanism": "contracts/libraries/ClusterLib.sol:22-29 updateBalanceSSV \u2014 `(newIndex - cluster.index) * cluster.validatorCount + networkFee` and `networkFeeIndexDelta * validatorCount` are uint64 products that reve",
+    "worst_case": "Legacy SSV cluster balance and validators permanently stuck: third-party liquidators revert, owner self-liquidate reverts, migrateClusterToETH reverts, and liqu",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "views-A",
+    "component": "views / dual-book read paths / liquidator bot surface",
+    "title": "getBurnRate (ETH) ignores cluster.active \u2014 reports ongoing burn for liquidated clusters",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVViews.sol:309-338 getBurnRate \u2014 after VERSION_ETH hash check, sums operator ethFees * vUnits with no `cluster.active` / validateClusterIsNotLiquidated gate. SSVClusters._executeLi",
+    "worst_case": "Liquidator bots using getBurnRate for risk dashboards or secondary ETA logic treat already-liquidated clusters as still burning at full operator+network rate (v",
+    "attacker": "anyone",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-05-partial-live-open.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        4
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "views-A",
+    "component": "views / dual-book read paths / liquidator bot surface",
+    "title": "getClusterAssetType dual-book read omits exclusivity check enforced by validateHashedCluster",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVViews.sol:460-471 getClusterAssetType returns VERSION_ETH if ethClusters[hash]!=0, else VERSION_SSV if clusters[hash]!=0, with no dual-presence check. contracts/libraries/ClusterL",
+    "worst_case": "If both books ever hold the same cluster hash (migration bug, storage corruption, or future write path), bots using getClusterAssetType route to ETH isLiquidata",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "Whitelisting-contract address short-circuits isWhitelisted ACL",
+    "severity": "medium",
+    "mechanism": "contracts/libraries/OperatorLib.sol:201-211 updateClusterOperatorsOnRegistration \u2014 when operator.whitelisted and msg.sender is not in addressWhitelistedForOperators, code loads operatorsWhitelist[oper",
+    "worst_case": "Registration gating bypass on private operators: unauthorized parties consume validatorsPerOperatorLimit capacity and attach validators to exclusive operators v",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "Whitelist paths are unioned; no atomic replace of access sources",
+    "severity": "medium",
+    "mechanism": "contracts/libraries/OperatorLib.sol:186-211 and contracts/modules/SSVOperatorsWhitelist.sol:15-31,37-69 \u2014 registration allows if bitmap bit OR operatorsWhitelist legacy equality OR (ERC165 whitelist c",
+    "worst_case": "Operator believes they moved to contract-only or a new address list while prior bitmap/legacy principals retain registration rights on a private operator. Resid",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-hunt-round3-null.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "External isWhitelisted callback is not gas-bounded (registration DoS)",
+    "severity": "medium",
+    "mechanism": "contracts/libraries/OperatorLib.sol:205-208 \u2014 after bitmap miss, registration does ISSVWhitelistingContract(whitelistedAddress).isWhitelisted(msg.sender, operatorId) via interface view (STATICCALL, fu",
+    "worst_case": "Availability freeze of new validator registration for all private operators pointing at a malicious or compromised whitelisting contract (clients not on bitmap ",
+    "attacker": "operator_owner",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "BasicWhitelisting ignores operatorId (shared instance cross-operator allow)",
+    "severity": "low",
+    "mechanism": "contracts/whitelisting/BasicWhitelisting.sol:24-26 isWhitelisted(address account, uint256) \u2014 second parameter discarded; mapping is global per account. Multiple operators that setOperatorsWhitelisting",
+    "worst_case": "Cross-operator privilege bleed when operators share a reference whitelist deployment expecting per-operator isolation. Account approved for operator A can regis",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        4
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "whitelist-A",
+    "component": "operators whitelist",
+    "title": "Privacy flag decoupled from whitelist writes enables silent open registration",
+    "severity": "low",
+    "mechanism": "contracts/modules/SSVOperatorsWhitelist.sol:15-21 setOperatorsWhitelists and :37-69 setOperatorsWhitelistingContract never set operator.whitelisted. Enforcement in OperatorLib.updateClusterOperatorsOn",
+    "worst_case": "Operator operational failure: believes gating is active after setOperatorsWhitelists/setOperatorsWhitelistingContract without setOperatorsPrivateUnchecked. Unpr",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        4
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-B",
+    "title": "SSV updateBalanceSSV uint64 overflow freezes migrateClusterToETH and liquidateSSV (including owner self-exit)",
+    "severity": "high",
+    "mechanism": "contracts/libraries/ClusterLib.sol:updateBalanceSSV lines 27\u201328 multiplies index deltas by validatorCount in uint64 under Solidity 0.8 (overflow reverts): `uint64 networkFee = uint64(currentNetworkFeeIndex - cluster.networkFeeIndex) * cluster.validatorCount` and `(newIndex - cluster.index) * cluster.validatorCount`. contracts/modules/SSVClusters.sol:liquidateSSV line 93 and migrateClusterToETH line 280 always call updateBalanceSSV before any owner bypass or ETH book write. isLiquidatable (lines 50\u201352) has a similar uint64 product for the runway threshold. Long-lived or high-validator SSV clusters, and especially liquidated clusters with index/networkFeeIndex reset to 0 (liquidateSSV lines 115\u2013116) while operator indexes remain large, can make every SSV exit path revert permanently. No withdrawSSV remains in the module surface.",
+    "worst_case": "SSV cluster balance and migration refund become permanently unrecoverable; third-party liquidation and owner self-liquidation both revert; stranded SSV stuck in the dual-book transition.",
+    "attacker": "unprivileged",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        3
+      ]
+    ]
+  },
+  {
+    "worker": "clusters-B",
+    "title": "Post-liquidation operator capacity fill can permanently block reactivate (and migration of liquidated SSV onto same operators)",
+    "severity": "medium",
+    "mechanism": "contracts/modules/SSVClusters.sol:liquidate \u2192 OperatorLib.updateClusterOperators(..., false, cluster.validatorCount) frees ethValidatorCount on each live operator while cluster.validatorCount and validatorPKs remain. reactivate \u2192 updateClusterOperatorsOnReactivation adds cluster.validatorCount back and reverts ExceedValidatorLimitWithData if any operator is at sp.validatorsPerOperatorLimit (OperatorLib.sol lines 325\u2013328). migrateClusterToETH similarly does ethValidatorCount += validatorCount with the same limit (OperatorLib.updateClusterOperatorsMigration lines 379\u2013381). After a liquidation (or on first ETH migration), any party who can register validators on those operators (public operators or whitelist) can fill remaining slots so the original owner\u2019s reactivate/migrate reverts indefinitely while their validators remain registered on-protocol.",
+    "worst_case": "Target cluster cannot rejoin the network on its operator set; operational freeze of DVT duties until owner removes validators and rebuilds a different operator set (grief, not direct theft).",
+    "attacker": "anyone",
+    "families": [],
+    "ki_hits": [
+      [
+        "SEC-SSV-05.yaml",
+        7
+      ],
+      [
+        "SEC-SSV-03.yaml",
+        5
+      ],
+      [
+        "SEC-SSV-04.yaml",
+        6
+      ],
+      [
+        "SEC-SSV-01.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-03-eb-reset.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-04-stale-liq.yaml",
+        5
+      ],
+      [
+        "R-sec-ssv-05-phantom-migrate.yaml",
+        3
+      ],
+      [
+        "R-sec-ssv-01-upgrade-fee.yaml",
+        4
+      ],
+      [
+        "R-killblind-cold-paths.yaml",
+        4
+      ]
+    ]
+  }
+]

@@ -19,6 +19,14 @@ describe("SSVOperators reentrancy guard", async () => {
 
   const deployOperatorsFixture = async () => defaultOperatorsFixture(connection);
 
+  // SYS-REQ-260709-0PS1:reentrancy_protected:nominal
+  // SYS-REQ-260709-0PS1:reentrancy_protected:negative
+  // SW-REQ-260709-CRX1:reentrancy_protected:nominal
+  // SW-REQ-260709-CRX1:reentrancy_protected:negative
+  // SW-REQ-260709-CRX1:reentrancy_protected:nominal
+  // SW-REQ-260709-CRX1:reentrancy_protected:negative
+  // Verifies: INT-REQ-260709-M7B2
+  // Verifies: SW-REQ-260709-CRX1
   it("Blocks reentrancy during ETH earnings withdrawal", async function () {
     const { operators } = await networkHelpers.loadFixture(deployOperatorsFixture);
 

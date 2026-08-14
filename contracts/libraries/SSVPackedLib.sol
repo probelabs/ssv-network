@@ -6,6 +6,8 @@ import {ISSVNetworkCore} from "../interfaces/ISSVNetworkCore.sol";
 
 library PackingLib {
 
+    // Implements: SW-REQ-260709-CRX1
+    // Implements: INT-REQ-260709-M7B2
     function _pack(uint256 value, uint256 scale) internal pure returns (uint64) {
         if (value > uint256(type(uint64).max) * scale) revert ISSVNetworkCore.MaxValueExceeded();
         if (value % scale != 0) revert ISSVNetworkCore.MaxPrecisionExceeded();

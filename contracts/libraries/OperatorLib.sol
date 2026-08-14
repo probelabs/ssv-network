@@ -49,6 +49,8 @@ library OperatorLib {
      * @param operator Operator storage reference
      * @param operatorId Operator ID
      */
+    // Implements: SYS-REQ-260709-0PS1
+    // Implements: INT-REQ-260709-XF01
     function updateSnapshotSt(
         ISSVNetworkCore.Operator storage operator,
         uint64 operatorId
@@ -108,6 +110,7 @@ library OperatorLib {
      * @notice Checks operator owner
      * @param operator Operator storage reference
      */
+    // Implements: SYS-REQ-260709-0PS1
     function checkOwner(ISSVNetworkCore.Operator storage operator) internal view {
         if (operator.snapshot.block == 0 && operator.ethSnapshot.block == 0) {
             revert ISSVNetworkCore.OperatorDoesNotExist();
@@ -230,6 +233,7 @@ library OperatorLib {
      * @return cumulativeIndex Cumulative index
      * @return cumulativeFee Cumulative fee
      */
+    // Implements: INT-REQ-260709-XF01
     function updateClusterOperators(
         uint64[] memory operatorIds,
         bool increaseValidatorCount,
@@ -392,6 +396,7 @@ library OperatorLib {
      * @return cumulativeIndex Cumulative index
      * @return cumulativeFee Cumulative fee
      */
+    // Implements: INT-REQ-260709-XF01
     function updateClusterOperatorsSSV(
         uint64[] memory operatorIds,
         bool increaseValidatorCount,
